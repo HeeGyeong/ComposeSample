@@ -710,7 +710,7 @@ Two consequences worth knowing:
 
 ## Version Requirements
 
-- **HotSwan 2.0.x–2.1.x (current: 2.1.0):** Kotlin 2.3.x–2.4.x, AGP 9.x (official), IntelliJ IDEA / Android Studio 2025.1+, device API 28+ — runs here on Kotlin 2.4.21 / AGP 9.5.3 / Gradle 9.9.2 (see "Current Status")
+- **HotSwan 2.0.x–2.1.x (current: 2.1.0):** Kotlin 2.3.x–2.4.x, AGP 9.x (official), IntelliJ IDEA / Android Studio 2025.1+, device API 28+ — runs here on Kotlin 2.4.21 / AGP 9.5.3 / Gradle 9.9.3 (see "Current Status")
 - **HotSwan 1.3.5–1.3.7:** Kotlin 2.4.0 or later (projects on Kotlin 2.2.x–2.3.x should stay on 1.3.4)
 - **HotSwan 1.2.1:** Kotlin 2.3.x — fails at compiler-extension registration on Kotlin 2.4.0
 - The Gradle plugin adds its runtime dependency and the required compiler flags itself — no extra dependency is needed. The only configuration block in this project is the `hotSwanCompiler { exclude(...) }` list for the Power-Assert example (see above)
