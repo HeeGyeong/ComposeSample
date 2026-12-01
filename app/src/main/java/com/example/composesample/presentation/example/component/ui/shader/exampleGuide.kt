@@ -43,6 +43,51 @@ package com.example.composesample.presentation.example.component.ui.shader
  */
 
 /**
+ * RuntimeColorFilter 카드 참고 자료 (#180, 2026-12-01 — AgslShaderTuningExampleUI 아래 ①~⑤,
+ * RuntimeColorFilterCards.kt · RuntimeColorFilterApi36.kt · RuntimeColorFilterLab.kt)
+ *
+ * ## 출처
+ * - 원문: Arda Kazancı, "Jetpack Compose 1.13 and Android Graphics: MeshGradientPainter, MorphPolygonShape, Progressive Blur, and
+ *   RuntimeColorFilter"(Android Weekly #753 — ADS 'Elevate your apps with the latest graphics features' 정리. #179 drawMesh 리본과 같은 글)
+ *   https://ardakazanci.com/posts/new-graphics-features-in-jetpack-compose-and-android/
+ * - RuntimeColorFilter(API 36): https://developer.android.com/reference/android/graphics/RuntimeColorFilter
+ * - 플랫폼 소스(android-16.0.0_r1): https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-16.0.0_r1/
+ *   graphics/java/android/graphics/Paint.java — setColorFilter(같은 객체면 캐시 mNativeColorFilter 를 그대로 둔다) · getNativeInstance(필터의
+ *   네이티브 핸들이 바뀌었을 때만 nSetColorFilter) / libs/hwui/jni/Paint.cpp setColorFilter(그 순간의 colorFilter->getInstance() 를 SkPaint 에) /
+ *   libs/hwui/ColorFilter.h RuntimeColorFilter::updateUniforms(빌더 값을 바꾸고 discardInstance — 필터 쪽 사본만 버림, 핸들은 그대로)
+ * - Compose 소스(1.13.0): ui-graphics AndroidColorFilter.android.kt(asComposeColorFilter — RuntimeColorFilter 는 equals 없는 불투명 래퍼) ·
+ *   CanvasDrawScope.configurePaint(`if (this.colorFilter != colorFilter) this.colorFilter = colorFilter`) · ui LayoutNodeDrawScope(Owner 하나에
+ *   CanvasDrawScope 하나 — "a single ComponentDrawScope is shared across composables") · Clip.kt(clipToBounds = graphicsLayer(clip = true)) ·
+ *   foundation Image.kt(Layout 에 clipToBounds — Image 는 늘 자기 레이어)
+ *
+ * ## 실측 (Pixel 8 API 36 에뮬레이터 debug · release(디버그 키 서명 · speed 컴파일) — 판정은 둘이 같음)
+ * - ① 기본: 원문의 그레이딩 셰이더를 Image(colorFilter = filter.asComposeColorFilter())로. 소프트웨어 Canvas 에 같은 필터로 그린 그림 =
+ *   CPU 식(96,000 픽셀 중 차이 0). 화면(GPU) 칸은 회색 여덟 칸 가운데 색 8개가 CPU 그림과 같고, 다른 곳은 칸 경계뿐이다
+ *   (Image 는 줄인 뒤 필터를 걸고, CPU 그림은 필터를 건 뒤 줄인다 — 비선형이라 경계만 다름)
+ * - ② inColor 는 프리멀티플라이드: 'rgb 를 불투명으로' 필터에 흰색 a = 255 · 128 · 64 → 255 · 128 · 64. 회색 #D0D0D0 a = 1 · 0.5 · 0.25 를 검은
+ *   바탕에 — ×a 판 (109,164,216) · (101,11,71) · (27,4,27), 안 곱한 판 (109,164,216) · (201,23,142) · (108,16,107), CPU 식과 같은 값(PixelCopy).
+ *   원문 셰이더는 밝기도 프리멀티플라이드 rgb 로 재서 같은 회색도 반투명할수록 어둡게 재진다 — 색상이 청록 → 분홍 → 남색으로 바뀐다
+ * - ③ 하위 트리: drawWithContent 안 saveLayer(Paint 색 필터) — 글자 · 이모지 · 그라데이션 · 버튼이 한꺼번에(레이어 한 장 비용)
+ * - ④ 원문의 Skia 함정은 참이다. 소프트웨어 Canvas: 값만 1 로 · 같은 객체 다시 넣기 → (128,128,128) 옛 값, null 뒤 다시 · 새 Paint →
+ *   (241,26,158), 다시 0 으로 → null 뒤 넣었던 Paint 는 분홍 그대로. 화면(0.5 로 처음 그린 뒤 0 → 1, debug 3회 · release 2회 같음):
+ *   A android Paint 같은 필터 다시 넣기 — 그리기 2 · #B94D8F(0.5)에 멈춤 / B null 뒤 다시 — 바뀜 / C Image(값마다 새 래퍼, 옆 칸과 함께) — 바뀜 /
+ *   D Image(래퍼 하나) — 그리기 0 · 멈춤 / E graphicsLayer renderEffect(값마다 새 효과) — 그리기 0(레이어 속성만) · 바뀜 /
+ *   F C 와 같은 Image 를 혼자 — 그리기 2 · 회색에 멈춤 / G 혼자 + 필터 둘 번갈아 — 바뀜.
+ *   F 의 이유(소스): Image 는 자기 레이어만 다시 기록되고, 그 그리기는 창 하나가 함께 쓰는 fillPaint 를 지난다. 래퍼가 새것이라 configurePaint 가
+ *   android Paint.setColorFilter(같은 필터)를 부르지만 Paint 는 같은 객체면 캐시를 비우지 않는다 — A 와 같은 함정. C 가 바뀐 것은 같은 프레임에
+ *   다른 그리기(슬라이더 등)가 fillPaint 의 필터를 바꿔 놓아서다 — 화면 구성에 기대는 동작이라 처방으로 쓰지 않는다.
+ *   처음 짠 판에는 'C 에 graphicsLayer() 하나 더' 칸이 있었다 — 그것도 바뀌어 원인을 찾다 Image 가 이미 자기 레이어라는 것(clipToBounds)을 확인했고,
+ *   그 칸을 '혼자 다시 그려지게(F)' 로 바꿨다. 그리기 횟수도 처음엔 Image 바깥(부모 레이어)에서 세서 D 가 '그리기 2' 로 보였다 → painter 안에서 센다
+ * - ⑤ 파싱: release 3회 — 같은 문자열 17~31µs · 매번 다른 문자열 17~32µs(문자열 기준 캐시 없음) · 만들어 둔 필터의 setFloatUniform 0.46~0.83µs
+ *   → 29~36배. RuntimeShader(같은 그레이딩) 20~34µs. 프로세스 첫 생성 215µs(debug 97~258µs — 어느 카드가 먼저 만드냐에 따라).
+ *   원문의 '인스턴스마다 수백 µs' 는 이 에뮬(호스트 CPU)에서 수십 µs, 비율은 원문의 약 40배와 비슷하다
+ * - API 33~35: RuntimeColorFilter 카드 대신 안내 카드 한 장(Pixel Tablet API 35 debug · release, 크래시 0)
+ * - HotSwan: RuntimeColorFilterApi36 · ColorGradeMath · RuntimeColorFilterLabKt 제외(CPU 거울 루프 12,666ms → 20.6ms 등 — ComposeHotReloadGuide.md)
+ * - 테스트: RuntimeColorFilterLabTest 9(JVM — 기대 색은 위 기기 값) · RuntimeColorFilterProbeTest 3(API 36 계측 — 입력 프리멀티플라이드 ·
+ *   같은 Paint 캐시 · 소프트웨어 = CPU 식. 플랫폼이 캐시를 고치면 두 번째가 깨진다)
+ */
+
+/**
  * 스크래치 아트 예제 참고 자료 (ScratchFoilExampleUI · ScratchFoilLab.kt)
  *
  * ## 개요

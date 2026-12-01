@@ -459,6 +459,28 @@ exclude("com.example.composesample.presentation.example.component.ui.media.picke
 
 If a screen freezes in debug only, search logcat for "Error was captured in composition" before suspecting the code.
 
+### A per-pixel CPU mirror and a microbenchmark — three shader classes are excluded
+
+Found while writing the `RuntimeColorFilter` cards of the AGSL example (#180). Card ① computes the same grading formula as the
+shader on the CPU for 96,000 pixels (the expected picture), and card ⑤ times `RuntimeColorFilter(...)` against
+`setFloatUniform(...)` in a loop. With the classes rewritten, on the Pixel 8 API 36 emulator (debug build):
+
+| | rewritten | excluded (current setup) | release |
+|---|---|---|---|
+| CPU mirror, 96,000 pixels | 12,666 ms | 20.6 ms | — |
+| `setFloatUniform` median (30 rounds) | 6.5-7.1 µs | 1.1 µs | 0.46-0.83 µs |
+| first-creation time kept in a `@Volatile` field of the object | stayed `-1` | recorded | recorded |
+
+The mirror runs off the main thread now, but 12.7 s would still have left the card empty for that long, and the benchmark
+measured the interpreter instead of the parse cost. The excluded names (the platform probes and benchmark, the formula
+object, and the file facade holding its private helpers):
+
+```groovy
+exclude("com.example.composesample.presentation.example.component.ui.shader.RuntimeColorFilterApi36")
+exclude("com.example.composesample.presentation.example.component.ui.shader.ColorGradeMath")
+exclude("com.example.composesample.presentation.example.component.ui.shader.RuntimeColorFilterLabKt")
+```
+
 ### `@Synchronized` loses its mutual exclusion under the dispatch rewrite — use a `synchronized` block
 
 Found while writing the Range download example (#139). Its fake server's `handle()` was marked `@Synchronized` so that

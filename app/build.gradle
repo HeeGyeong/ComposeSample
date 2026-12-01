@@ -103,6 +103,9 @@ android {
 // PickerLabState: 임베디드 포토 피커 실물 탭(#154)의 기록 상태. 기본 인자 now = SystemClock::uptimeMillis 를 인터프리터가 만든 객체로 넣으려다
 //   'field PickerLabState.now has type Function0, got com.skydoves.compose.hotswan…' IllegalArgumentException — Compose 가 live edit 오류로
 //   삼켜 그 뒤 화면이 갱신되지 않았다(View 판 실물 탭을 누르면 탭 줄 · 뒤로 가기 무반응, Pixel 8 API 36 에뮬 debug). 이 클래스만 빼면 정상.
+// RuntimeColorFilterApi36 · ColorGradeMath · RuntimeColorFilterLabKt: AGSL 예제의 RuntimeColorFilter 카드(#180) — 셰이더와 같은 식을
+//   9만 6천 픽셀에 도는 CPU 거울 루프가 재작성 아래 12,666ms(제외 뒤 20.6ms), 파싱 비용 카드의 setFloatUniform 이 6.5~7.1µs(제외 뒤 1.1µs ·
+//   release 0.46~0.83µs)로 재는 값이 인터프리터 비용에 묻혔다. 처음 만든 필터의 생성 시간(@Volatile 필드)은 -1 로 남았다(Pixel 8 API 36 에뮬 debug).
 hotSwanCompiler {
     exclude("com.example.composesample.presentation.example.component.architecture.development.test.PowerAssertChecksKt")
     exclude("com.example.composesample.presentation.example.component.architecture.development.test.PowerAssertViewModel")
@@ -138,6 +141,9 @@ hotSwanCompiler {
     exclude("com.example.composesample.presentation.example.component.ui.graphics.BlurPixelMath")
     exclude("com.example.composesample.presentation.example.component.ui.text.LineInkMath")
     exclude("com.example.composesample.presentation.example.component.ui.media.picker.PickerLabState")
+    exclude("com.example.composesample.presentation.example.component.ui.shader.RuntimeColorFilterApi36")
+    exclude("com.example.composesample.presentation.example.component.ui.shader.ColorGradeMath")
+    exclude("com.example.composesample.presentation.example.component.ui.shader.RuntimeColorFilterLabKt")
 }
 
 // Power-Assert(PowerAssertExample) — 단언 실패 메시지에 식의 중간값을 펼쳐 넣는 컴파일러 플러그인.

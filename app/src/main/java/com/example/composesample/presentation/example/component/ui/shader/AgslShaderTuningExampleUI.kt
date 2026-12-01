@@ -62,6 +62,9 @@ import java.util.Locale
  *   "그려진 픽셀 위에" 동작함을 보여줌
  *
  * minSdk 24 환경이므로 API 33 미만 단말에서는 placeholder UI 로 분기한다.
+ *
+ * 아래에는 API 36 의 `RuntimeColorFilter`(#180) 카드 다섯 장이 붙는다(RuntimeColorFilterCards.kt) — 기본 · 프리멀티플라이드 입력 ·
+ * 하위 트리(saveLayer) · 같은 필터를 같은 Paint 에 다시 넣기 · AGSL 파싱 비용. API 33~35 는 안내 카드 한 장.
  * (참고 자료/핵심 개념은 exampleGuide.kt 참조)
  */
 @Composable
@@ -249,6 +252,13 @@ private fun AgslSupportedContent() {
                 }
             }
         }
+
+        // #180 — 좌표로 색을 만드는 RuntimeShader 와 달리, 그려지는 픽셀의 색을 받아 바꾸는 RuntimeColorFilter(API 36)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            runtimeColorFilterItems()
+        } else {
+            item { RuntimeColorFilterUnavailableCard() }
+        }
     }
 }
 
@@ -315,7 +325,8 @@ private fun OverviewCard() {
         Text(
             text = "• RuntimeShader / RenderEffect.createRuntimeShaderEffect → API 33+\n" +
                 "• uniform shader contents 로 하위 콘텐츠를 sample 해 색 변조\n" +
-                "• 소스 편집 → runCatching 으로 컴파일 에러 캡처",
+                "• 소스 편집 → runCatching 으로 컴파일 에러 캡처\n" +
+                "• 아래 ①~⑤: 픽셀 색을 받아 바꾸는 RuntimeColorFilter → API 36+",
             fontSize = 12.sp,
             color = Color(0xFF616161)
         )

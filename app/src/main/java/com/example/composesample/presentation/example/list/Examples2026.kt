@@ -481,9 +481,9 @@ val examples2026 = listOf(
         exampleType = ConstValue.SharedElementDebugToolingExample
     ),
     ExampleObject(
-        lastUpdate = "26. 05. 27",
+        lastUpdate = "26. 12. 01",
         title = "AGSL Shader Live Tuning",
-        description = "RuntimeShader + renderEffect로 AGSL 셰이더 실시간 튜닝",
+        description = "RuntimeShader + renderEffect로 AGSL 셰이더 실시간 튜닝 + API 36 RuntimeColorFilter",
         blogUrl = "",
         exampleType = ConstValue.AgslShaderTuningExample
     ),
