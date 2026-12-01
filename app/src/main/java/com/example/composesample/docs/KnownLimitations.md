@@ -75,7 +75,7 @@ they appear and disappear without code changes; compare the issue list, not only
 | Issue | Count | Verdict |
 |-------|-------|---------|
 | `ObsoleteSdkInt` | 23 | **Do not "fix"** — same reason as above (debug minSdk 26 from HotSwan, release minSdk 24) |
-| `NewerVersionAvailable` | 1 | HotSwan compiler 2.2.0 (won't-do: the Gradle plugin must match the IDE plugin, see ComposeHotReloadGuide). kotlinx-serialization 1.13.0 (2 notices, DEP-CURRENCY-27) and `AndroidGradlePluginVersion` for Gradle 9.9.1 (1 notice, DEP-CURRENCY-28) went away on 2026-11-18 |
+| `NewerVersionAvailable` | 1 | HotSwan compiler 2.3.0 (2.2.0 until 2026-11-25; won't-do: the Gradle plugin must match the IDE plugin, see ComposeHotReloadGuide). kotlinx-serialization 1.13.0 (2 notices, DEP-CURRENCY-27) and `AndroidGradlePluginVersion` for Gradle 9.9.1 (1 notice, DEP-CURRENCY-28) went away on 2026-11-18 |
 | `GradleDependency` | 0 | biometric / biometric-compose 1.4.0-rc01 (2 notices) went away with DEP-CURRENCY-31 on 2026-11-23, and `AndroidGradlePluginVersion` for AGP 9.5.2 (2 notices, seen in the 2026-11-23 gate) with DEP-CURRENCY-36. The compose-bom / material / material3 notices (4) went away with DEP-CURRENCY-35 (BOM 2026.11.01, compileSdk 37.1); lifecycle 2.11.1 (4) and navigation3 1.2.2 (2) appeared on 2026-11-20 and went away the same day (DEP-CURRENCY-32 · 33) |
 | `OldTargetApi` | 1 | targetSdk 35 is the value `CLAUDE.md` fixes for this project |
 | `ReportShortcutUsage` (hint) | 1 | The shortcut example adds dynamic shortcuts but does not report their use; ranking hints are not part of that example |
