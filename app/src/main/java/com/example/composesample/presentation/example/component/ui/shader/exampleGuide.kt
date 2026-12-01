@@ -76,6 +76,9 @@ package com.example.composesample.presentation.example.component.ui.shader
  *   F 의 이유(소스): Image 는 자기 레이어만 다시 기록되고, 그 그리기는 창 하나가 함께 쓰는 fillPaint 를 지난다. 래퍼가 새것이라 configurePaint 가
  *   android Paint.setColorFilter(같은 필터)를 부르지만 Paint 는 같은 객체면 캐시를 비우지 않는다 — A 와 같은 함정. C 가 바뀐 것은 같은 프레임에
  *   다른 그리기(슬라이더 등)가 fillPaint 의 필터를 바꿔 놓아서다 — 화면 구성에 기대는 동작이라 처방으로 쓰지 않는다.
+ *   RuntimeShader 는 이 함정이 없다(형제 확인, 같은 소스): RuntimeShader.setFloatUniform 은 Java 쪽 Shader.discardNativeInstance 로 핸들을
+ *   버려, 다음 그리기에서 Paint.getNativeInstance 가 '핸들이 바뀜' 을 보고 새로 넣는다. RuntimeColorFilter 는 네이티브 쪽 사본만 버리고 Java 핸들은
+ *   그대로라 Paint 가 바뀐 줄 모른다 — 같은 객체에 유니폼을 바꿔 쓰는 스크래치 아트(ShaderBrush)는 그래서 괜찮다.
  *   처음 짠 판에는 'C 에 graphicsLayer() 하나 더' 칸이 있었다 — 그것도 바뀌어 원인을 찾다 Image 가 이미 자기 레이어라는 것(clipToBounds)을 확인했고,
  *   그 칸을 '혼자 다시 그려지게(F)' 로 바꿨다. 그리기 횟수도 처음엔 Image 바깥(부모 레이어)에서 세서 D 가 '그리기 2' 로 보였다 → painter 안에서 센다
  * - ⑤ 파싱: release 3회 — 같은 문자열 17~31µs · 매번 다른 문자열 17~32µs(문자열 기준 캐시 없음) · 만들어 둔 필터의 setFloatUniform 0.46~0.83µs
