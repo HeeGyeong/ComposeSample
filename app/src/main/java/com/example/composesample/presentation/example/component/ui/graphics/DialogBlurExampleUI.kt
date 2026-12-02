@@ -2,7 +2,6 @@ package com.example.composesample.presentation.example.component.ui.graphics
 
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.view.Window
 import android.view.WindowManager

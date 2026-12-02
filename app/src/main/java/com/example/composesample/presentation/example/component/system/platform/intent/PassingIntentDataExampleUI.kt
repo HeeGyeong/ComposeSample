@@ -2,7 +2,6 @@ package com.example.composesample.presentation.example.component.system.platform
 
 import android.content.Intent
 import android.os.Bundle
-import android.os.Parcelable
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
