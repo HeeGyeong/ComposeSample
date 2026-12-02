@@ -500,6 +500,27 @@ exclude('com.example.composesample.presentation.example.component.system.ai.appf
 The generated `SampleNoteAppFunctionService` and its abstract base are `Service` subclasses, which the plugin already leaves
 native (`FRAMEWORK_ENTRY_SUBCLASS`).
 
+### Code that takes a Compose `Matrix` reads a null array under the rewrite — the orbit loader's math and drawing are excluded
+
+Found while writing the 3D orbit loader (#192, Compose Loaders screen). Compose's `Matrix` is a `value class` over a
+`FloatArray`, so a function that takes one compiles to a method that takes the array (`originalPoints-jber4d0(…, float[], …)`).
+Under the rewrite, 5 of the 8 tests in `OrbitLoaderLabTest` failed in `testDebugUnitTest` with
+`NullPointerException: FALOAD on null` inside the app functions that read `matrix.values` (`originalPoints`, `OrbitFrame.update`,
+`mapReadout`); the matrix came from the app's own `orbitMatrix(tilt)`. With `-Photswan.dispatchRewriteEnabled=false` the same
+tests passed. The classes below are excluded: the files and classes that create or read the matrix, and the per-frame drawing
+and per-pixel loops of the same example, which should run at release speed. After the exclusion all 8 tests pass under the rewrite,
+and on the Pixel 8 API 36 emulator the debug build draws the same frames as release. The screen file
+(`OrbitLoaderCardsKt`), which only keeps the matrix in `remember` and passes it on, is still rewritten:
+
+```groovy
+exclude("com.example.composesample.presentation.example.component.ui.canvas.OrbitLoaderLabKt")
+exclude("com.example.composesample.presentation.example.component.ui.canvas.OrbitFrame")
+exclude("com.example.composesample.presentation.example.component.ui.canvas.OrbitPixelMath")
+exclude("com.example.composesample.presentation.example.component.ui.canvas.OrbitLoaderDrawingKt")
+exclude("com.example.composesample.presentation.example.component.ui.canvas.OrbitBrushCache")
+exclude("com.example.composesample.presentation.example.component.ui.canvas.OrbitIdRenderer")
+```
+
 ### `@Synchronized` loses its mutual exclusion under the dispatch rewrite — use a `synchronized` block
 
 Found while writing the Range download example (#139). Its fake server's `handle()` was marked `@Synchronized` so that

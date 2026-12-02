@@ -111,6 +111,20 @@ fun ComposeLoadersExampleUI(onBackEvent: () -> Unit) {
                     ButterflyLoader(color = Color(0xFFBB86FC))
                 }
             }
+            // (#192) 3D 궤도 로더 — 위 6종은 2D 곡선이라 그리는 순서가 상관없지만, 기울인 궤도는 깊이(z)로 순서를 정해야 한다.
+            // 원문 로더 · 깊이 실험 · 할당 측정은 OrbitLoaderCards.kt
+            item {
+                LoaderSection(
+                    title = "3D Orbit Loader (기울인 원 궤도)",
+                    formula = "z = y·sin(tilt),  p = c / (c − z),  z 순으로 그리기",
+                    description = "점 32개를 원 궤도에 놓고 rotateX(80°) 로 기울인 로더. 행렬로 얻은 z 로 원근 · 크기 · 그리는 순서" +
+                        "(멀리 있는 점부터 — 화가 알고리즘)를 정하고, 위아래 물결과 깊이 음영을 더합니다."
+                ) {
+                    OrbitLoader(modifier = Modifier.size(160.dp))
+                }
+            }
+            item { OrbitDepthLabCard() }
+            item { OrbitBenchCard() }
             item { Spacer(modifier = Modifier.height(32.dp)) }
         }
     }

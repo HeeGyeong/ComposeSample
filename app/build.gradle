@@ -144,6 +144,15 @@ hotSwanCompiler {
     exclude("com.example.composesample.presentation.example.component.ui.shader.RuntimeColorFilterApi36")
     exclude("com.example.composesample.presentation.example.component.ui.shader.ColorGradeMath")
     exclude("com.example.composesample.presentation.example.component.ui.shader.RuntimeColorFilterLabKt")
+    // 3D 궤도 로더(#192): Compose Matrix(FloatArray 를 감싼 value class)를 받아 values 를 읽는 계산 · 그리기가 재작성 아래
+    //   'NullPointerException: FALOAD on null' 로 실패했다(debug 단위 테스트 8개 중 5개, dispatchRewriteEnabled=false 면 통과).
+    //   Matrix 를 읽는 파일 · 클래스와, 프레임마다 도는 그리기 · 픽셀 반복문(OrbitPixelMath · OrbitIdRenderer · OrbitBrushCache)을 뺀다.
+    exclude("com.example.composesample.presentation.example.component.ui.canvas.OrbitLoaderLabKt")
+    exclude("com.example.composesample.presentation.example.component.ui.canvas.OrbitFrame")
+    exclude("com.example.composesample.presentation.example.component.ui.canvas.OrbitPixelMath")
+    exclude("com.example.composesample.presentation.example.component.ui.canvas.OrbitLoaderDrawingKt")
+    exclude("com.example.composesample.presentation.example.component.ui.canvas.OrbitBrushCache")
+    exclude("com.example.composesample.presentation.example.component.ui.canvas.OrbitIdRenderer")
     // AppFunctions(#169): KSP(appfunctions-compiler)가 만든 직렬화기 · inventory. 재작성되면 인터프리터가 '$NoteFactory' 를 등록하지 못해
     //   (빌드 로그 "BytecodeExtractor: skipping '$NoteFactory_INTERP'") debug 에서 toAppFunctionData 가 기본값(null)을 돌려주고,
     //   함수는 돌았는데 반환값 만들기가 실패해 호출자는 AppFunctionAppUnknownException("Something went wrong when executing an app function")

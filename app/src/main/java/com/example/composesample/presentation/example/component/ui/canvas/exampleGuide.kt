@@ -20,6 +20,39 @@ package com.example.composesample.presentation.example.component.ui.canvas
  * - 헤드 인덱스 기준 꼬리(trail) 방식: 뒤로 갈수록 alpha/radius 감소
  * - `Canvas.drawCircle` 반복 호출로 점 기반 트레일 렌더링
  *
+ * ### (2026-12-03 보강, #192) 3D 궤도 로더 — 깊이가 있는 로더
+ * - 원문: sinasamaki 'Orbit Loader' — https://www.sinasamaki.com/orbit-loader/ (코드 전문 공개, Android Weekly #755)
+ * - Compose Matrix 소스(ui-graphics-android 1.13.0 sources, Matrix.kt): https://dl.google.com/android/maven2/androidx/compose/ui/ui-graphics-android/1.13.0/
+ * - 위 6종은 2D 곡선이라 그리는 순서가 상관없다. 3D 궤도는 점 32개를 `Matrix().rotateX(tilt)` 로 기울이고,
+ *   `camera / (camera - z)` 로 원근을 직접 나누고, z 순으로 정렬해 먼 점부터 그린다(화가 알고리즘). 위아래 물결 · 깊이 음영(방사형 두 겹)을 더한다.
+ * - 코드: 원문 로더 · 깊이 실험 · 할당 측정 칸 = `OrbitLoaderCards.kt`, 계산 = `OrbitLoaderLab.kt`(단위 테스트 `OrbitLoaderLabTest`),
+ *   그리기 = `OrbitLoaderDrawing.kt`, 측정기 = `OrbitBenchMeter.kt`
+ *
+ * #### 소스로 확인한 것
+ * - `Matrix.map(point: Offset)` 은 행 0 · 1 · 3 만 읽는다 — 입력 z 를 0 으로 두고 x · y 만 돌려준다(w 로 나눔). z 가 나오는 열 2 는 계산하지 않아
+ *   원문은 `values` 로 `map3` 를 직접 쓴다. 기울기만 넣은 행렬은 w = 1 이라 두 함수의 x · y 가 같다(단위 테스트로 비트 단위 확인)
+ * - 행렬은 `this[row, column] = values[row * 4 + column]` · 점은 행 벡터 — `rotateX` 뒤 원 위의 점 (x, y, 0) → (x, y·cos t, y·sin t),
+ *   화면 아래쪽(y > 0)이 z > 0 = 가까운 쪽. 회전이 rotateX 하나뿐이면 z = y·sin(tilt) 로도 구해진다
+ * - `Brush.radialGradient` 는 프레임마다 새로 만들면 처음 칠할 때 `ShaderBrush.applyTo` 가 TransformShader · 색 LongArray ·
+ *   플랫폼 RadialGradient(네이티브 셰이더)까지 만든다(Brush.kt · AndroidShader.android.kt). 1.13 의 `ShaderBrush.transform` 을 바꿔도
+ *   셰이더의 로컬 행렬을 바꾸는 것이라 네이티브 셰이더는 다시 만들어진다 → 재사용판은 중심을 원점에 고정한 브러시 + 캔버스 변환(translate · scale)
+ * - 기울기 0 이면 depth = 0 → 가까움 (z + depth) / 2·depth = 0/0 = NaN. `coerceIn` 은 NaN 을 그대로 두고, sRGB `Color(…)` 는 알파를
+ *   `fastCoerceIn` 후 정수로 바꿔 NaN → 0 — 크래시 없이 그림자 겹만 사라진다(단위 테스트로 고정)
+ * - `sortedBy { it.z }` 의 비교자는 비교마다 `Float.valueOf` 를 두 번 부른다(release 컴파일 결과 javap)
+ *
+ * #### 실측(Pixel 8 API 36 에뮬 · 소프트웨어 GPU)
+ * - 픽셀 검사(오프스크린 240×240, 점마다 단색 · 안티에일리어싱 없음, 120프레임, debug · release 같음): 겹친 픽셀 18,752 중
+ *   z 순 0 · 화면 y 순 15,256(92/120 프레임) · 정렬 안 함 16,336(110/120). 물결을 끄면 화면 y 순 0 · 정렬 안 함 17,783(120/120)
+ *   → '아래가 가깝다'는 짐작은 물결(±0.2·반지름)이 기운 궤도 높이(반지름·cos 80° ≈ 0.17)보다 커지면 깨진다
+ * - 기울기 0° 는 그림자 겹이 사라지고, 1° 는 점 크기가 거의 같은데 위쪽 반이 거의 검다 — 가까움을 depth 로 나눠 늘 0~1 을 쓰기 때문(원문 식)
+ * - 같은 그림 세 가지를 2초 창으로 번갈아(release 디버그 키 서명 · speed 컴파일, 3라운드 × 2회):
+ *   로더 12개 — 로더 하나 그리기 원문 42~48µs · 배열 40~69µs · 브러시 재사용 18~23µs, UI 기록(DRAW_DURATION) 0.63~0.78 · 0.58~1.29 ·
+ *   0.29~0.34ms, 할당 프레임당 약 348 · 284 · 2KB 이하, GC 2초에 4 · 2~3 · 0회 / 로더 1개 — 83~178 · 89~159 · 36~39µs, 약 30 · 26 · 2KB 이하.
+ *   프레임 수는 세 가지가 같다(12개 85~90 · 1개 95~108 / 2초 — RenderThread 명령 8~10ms 가 정함)
+ *   → 할당의 약 80% 가 브러시(로더 하나 · 한 프레임 24KB, 브러시 하나 약 370B), 점 객체는 약 5KB. 점 객체만 없애면 시간은 그대로
+ * - debug 는 같은 측정이 로더 하나 140~680µs(5~14배) — HotSwan 재작성 아래에서는 Matrix 를 받는 코드가 'FALOAD on null' 로 실패해
+ *   계산 · 그리기 클래스를 제외했다(ComposeHotReloadGuide)
+ *
  * ## ParticleEmitterExampleUI (Canvas 기반 물리 파티클 시스템)
  * - 영감: https://github.com/PiotrPrus/ParticleEmitter (자체 구현은 외부 라이브러리 미사용)
  *

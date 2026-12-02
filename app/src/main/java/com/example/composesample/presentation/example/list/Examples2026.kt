@@ -271,9 +271,9 @@ val examples2026 = listOf(
         exampleType = ConstValue.CoroutineBridgesExample
     ),
     ExampleObject(
-        lastUpdate = "26. 04. 08",
+        lastUpdate = "26. 12. 03",
         title = "Compose Loaders (수학 곡선 애니메이션)",
-        description = "Canvas와 삼각함수로 구현한 수학 로딩 애니메이션 6종",
+        description = "Canvas와 삼각함수로 구현한 수학 로딩 애니메이션 6종 + 3D 궤도 로더(z 로 원근 · 크기 · 그리는 순서를 정하는 화가 알고리즘, 정렬을 바꿔 픽셀로 세기, 프레임마다 새로 만드는 브러시 · 점 객체의 비용 측정)",
         blogUrl = "",
         exampleType = ConstValue.ComposeLoadersExample
     ),
