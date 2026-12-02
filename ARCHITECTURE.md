@@ -13,7 +13,8 @@ ComposeSample
 ├── data        # Data layer (Repository implementations, API, Room)
 ├── domain      # Domain layer (Repository interfaces, UseCase, Model) — pure Kotlin(JVM)
 ├── Core        # Navigation interface
-└── Coordinator # Coordinator pattern implementation
+├── Coordinator # Coordinator pattern implementation
+└── companionlab # Kotlin companion blocks/extensions example (#126) — the only module compiled with an experimental flag
 ```
 
 ## Layer Dependency Rules
@@ -26,6 +27,7 @@ ComposeSample
 
 - Dependencies are wired at runtime via Koin; compile-time dependencies never go beyond the table above.
 - `Coordinator`/`Core` are auxiliary modules for abstracting screen transitions.
+- `companionlab` is an example-only module (pure Kotlin/JVM + one Java class). app depends on it and calls only its Java entry point `CompanionLab` (see ARCH-06).
 
 ---
 
@@ -46,6 +48,11 @@ ComposeSample
 ### ARCH-05 — Move UI-only models from domain to app
 - **Decision**: moved `ExampleObject`/`ExampleMoveType` from `domain.model` to the app `presentation.example.model` package (imports updated across 8 referencing files).
 - **Why**: example-list items and the move type are not business models but **UI/app-only concepts**. Only pure business models remain in domain.
+
+### ARCH-06 — Confine an experimental compiler flag to its own module (2026-12-02, #126)
+- **Decision**: the Kotlin companion blocks/extensions example lives in a new pure-Kotlin/JVM module `companionlab`, which alone is compiled with `-Xcompanion-blocks-and-extensions`. app depends on it but calls only the Java class `CompanionLab`, which exchanges JDK types (`String`, `List`, `Class`).
+- **Why**: Kotlin 2.4.21 has only this combined flag, and it marks **every** class of the compilation as pre-release (Kotlin metadata `xi` 48 → 50). A compiler without the flag refuses to load such a class when it is referenced ("was compiled by a pre-release version of Kotlin"). Turning it on in app would have marked the classes of every other example. A Java class carries no Kotlin metadata, so app's compiler never loads a pre-release class.
+- **Verified**: adding the module and the dependency left app's Kotlin/Java classes and KSP output byte-identical (9,095 files), the HotSwan SKIPPED list identical (104), and the resolved classpaths changed only by `project ':companionlab'` and the `kotlin-stdlib` 2.4.21 already in use. 2.4.21 rejects the block-only `-Xcompanion-blocks` ("flag is not supported by this version of the compiler"). The Kotlin blog says 2.5.0 has that flag and that only the combined flag produces pre-release binaries — when upgrading to 2.5.0, re-check; block-only code could then move back to app, while companion extensions would stay here.
 
 ### Auxiliary decisions
 - **DI-04**: the Koin registration of `ApiExampleViewModel` is now explicit via `named()` arguments (application/postApiInterface/ktorClient) instead of positional → removes the risk of argument-order mistakes.

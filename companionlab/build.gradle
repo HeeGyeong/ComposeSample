@@ -1,0 +1,38 @@
+// companionlab — Kotlin companion 블록 · companion 확장(실험) 예제(#126) 전용 모듈.
+//
+// 왜 모듈을 따로 두나:
+// Kotlin 2.4.21 에는 결합 플래그 -Xcompanion-blocks-and-extensions 하나뿐이고(블록만 켜는 -Xcompanion-blocks 는 "flag is not supported by
+// this version of the compiler" — 실측. 9/30 블로그는 2.5.0-Beta1 부터 그 플래그가 있고 pre-release 는 결합 플래그만 만든다고 적었다),
+// 이 플래그를 켠 컴파일 결과는 **전부 pre-release 로 표시**된다(Kotlin 메타데이터 xi 의 pre-release 비트 — 실측 48 → 50).
+// 플래그 없는 컴파일러는 그 클래스를 직접 참조하면 "was compiled by a pre-release version of Kotlin" 오류로 읽지 못한다.
+// app 에 켜면 다른 예제 220여 개의 클래스까지 전부 pre-release 가 되므로, 플래그는 이 모듈에만 켜고
+// app 은 Java 진입점(CompanionLab — JDK 타입만 주고받음)만 부른다. 그러면 app 의 컴파일 옵션 · 클래스 산출물은 그대로다
+// (모듈을 붙이기 전후 app 클래스 · KSP 산출물 해시 비교 — language/exampleGuide.kt 의 #126 절).
+//
+// Kotlin 2.5.0 정식으로 올릴 때, 블록만 쓰는 코드를 -Xcompanion-blocks 로 컴파일하면 pre-release 표시가 없는지 확인한다(없으면 블록 부분은 모듈 없이 둘 수 있다).
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+}
+
+kotlin {
+    // 다른 모듈과 같은 Java 툴체인
+    jvmToolchain(libs.versions.javaVersion.get().toInteger())
+    compilerOptions {
+        // 바이트코드 17 — app(config.gradle)과 같은 이유(debug HotSwan 인터프리터는 JDK 21 typeSwitch 를 못 돈다).
+        // 이 모듈은 HotSwan 대상이 아니지만 app 과 타깃을 맞춰 둔다.
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        freeCompilerArgs.add('-Xcompanion-blocks-and-extensions')
+    }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // 툴체인 21 로 17 바이트코드를 만들 때 --release 로 JDK 17 API 만 보게 한다(-source/-target 만 쓰면 bootclasspath 경고)
+    options.release = 17
+}
+
+// 테스트는 app 단위 테스트(CompanionLabTest)가 자바 진입점으로 한다 — 플래그 없는 쪽에서 부르는 모양 그대로

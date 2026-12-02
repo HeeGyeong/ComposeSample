@@ -26,7 +26,8 @@ ComposeSample
 ├── data       # Data layer (Repository implementations, API, Room)
 ├── domain     # Domain layer (Repository interfaces, UseCase, Model) — pure Kotlin
 ├── Core       # Navigation interface
-└── Coordinator # Coordinator pattern implementation
+├── Coordinator # Coordinator pattern implementation
+└── companionlab # Kotlin companion blocks example (#126) — only this module has the experimental compiler flag; app calls its Java entry point only (ARCHITECTURE.md ARCH-06)
 ```
 
 `presentation` package structure inside `app`:

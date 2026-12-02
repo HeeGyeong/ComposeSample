@@ -1081,5 +1081,12 @@ val examples2026 = listOf(
         description = "UI 밖에서 도는 Compose runtime 상태 계층 — 키 · 자동 정리 · 분기 수집 · DataStore 함정",
         blogUrl = "",
         exampleType = ConstValue.AppStateExample
+    ),
+    ExampleObject(
+        lastUpdate = "26. 12. 02",
+        title = "Kotlin companion 블록 · 확장 (실험)",
+        description = "companion { } 은 클래스 static, companion fun T.f() 는 파일 파사드 — 플래그는 모듈 하나에만",
+        blogUrl = "",
+        exampleType = ConstValue.KotlinCompanionBlocksExample
     )
 )

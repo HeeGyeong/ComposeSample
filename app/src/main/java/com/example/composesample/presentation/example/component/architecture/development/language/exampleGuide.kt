@@ -45,6 +45,40 @@ package com.example.composesample.presentation.example.component.architecture.de
  * - 컴파일러 플래그(Experimental): -Xcollection-literals / -Xcontext-parameters
  * - 두 기능 모두 Experimental → 전역 적용 금지, 예제(모듈/파일) 단위 opt-in 권장
  *
+ * ## Kotlin companion 블록 · 확장 — 실험 (KotlinCompanionBlocksExampleUI, #126 · 2026-12-02)
+ * - Kotlin 블로그 "The Companions to Come"(2026-09-30): https://blog.jetbrains.com/kotlin/2026/09/the-companions-to-come/
+ * - Kotlin 2.5.0 프리뷰 what's new(companion extensions and blocks 절, Beta2 부터): https://kotlinlang.org/docs/whatsnew-eap.html
+ * - AW #749 Nav Singh "The Evolution of Statics"(ProAndroidDev, RSS 본문): https://medium.com/proandroiddev/the-evolution-of-statics-say-goodbye-to-kotlin-companion-objects-dbe625b92896
+ * 구조(사용자 승인 2026-12-02 — 제약이던 컴파일러 플래그):
+ * - Kotlin 2.4.21 에는 결합 플래그 `-Xcompanion-blocks-and-extensions` 하나뿐 — 블록만 켜는 `-Xcompanion-blocks` 는 "flag is not supported by this version of the compiler"(실측). 블로그(9/30)는 2.5.0-Beta1 부터
+ *   `-Xcompanion-blocks`(블록만)와 결합 플래그 둘을 두고 **pre-release 바이너리는 결합 플래그만 만든다**고 적었다(2.5.0-RC2 what's new 의 opt-in 안내는 결합 플래그만).
+ *   이 플래그로 컴파일한 결과는 **블록을 안 쓴 클래스까지 전부 pre-release** 로 표시된다(Kotlin 메타데이터 xi 48 → 50, 2 비트).
+ *   플래그 없는 컴파일러는 그 클래스를 참조하면 "class '…Vector' was compiled by a pre-release version of Kotlin and cannot be loaded"
+ *   + "pre-release declarations were found in dependencies … or use '-Xskip-prerelease-check'" 오류. 클래스패스에 있기만 하면 괜찮다
+ * - 그래서 코드는 새 순수 Kotlin/JVM 모듈 `:companionlab`(플래그는 여기만)에 두고, app 은 그 모듈의 **자바 클래스 CompanionLab** 만 부른다 —
+ *   자바 클래스에는 Kotlin 메타데이터가 없어 app 컴파일러가 pre-release 클래스를 읽을 일이 없고, 주고받는 것도 String · List · Class 뿐
+ *   (ARCHITECTURE.md ARCH-06). 단독 2.4.21 컴파일러로 먼저 확인: 플래그 없는 소비자가 자바 진입점만 부르면 컴파일 · 실행되고 그 소비자의 xi 는 48
+ * - **다른 예제 영향 확인**(모듈 + 의존성만 붙이고 app 소스는 그대로 둔 단계): app 의 Kotlin · Java 클래스(debug · release · 단위 테스트) ·
+ *   KSP 생성 소스 9,095개 해시 동일(app Kotlin 컴파일 세 개는 --rerun 으로 강제 재실행), HotSwan SKIPPED 104 목록 동일, 소스 경고 4 그대로,
+ *   해석 그래프 8구성 중 app 6구성에 `project ':companionlab'` + 이미 쓰던 kotlin-stdlib 2.4.21 만 추가(data · domain · androidTest 런타임 그대로).
+ *   화면을 붙인 뒤 app 클래스도 xi 48(pre-release 아님). 게이트: 단위 471(기존 465 테스트별 결과 동일 + CompanionLabTest 6) · lint 25+Hint 1 그대로 ·
+ *   SKIPPED 104 그대로. Pixel 8 API 36 에뮬 debug(HotSwan) · release(서명) 화면 결과 동일, 메타데이터 xi 도 기기에서 모듈 50 · 화면 48, FATAL 0
+ * - 다음 확인: Kotlin 2.5.0 정식으로 올릴 때 블록만 쓰는 코드를 `-Xcompanion-blocks` 로 컴파일하면 pre-release 표시가 없는지 — 없으면 블록 부분은
+ *   모듈 없이 둘 수 있다. companion 확장은 블로그상 그때도 결합 플래그라 모듈에 남는다
+ * JVM 모양(단독 컴파일 javap · 기기 리플렉션 같음):
+ * - 블록 `companion { const val MAX_COMPONENT; val ZERO; private var created; fun of() }` → Vector 의 `public static final int MAX_COMPONENT` ·
+ *   `private static ZERO` + `public static getZERO()` · `private static created` · `public static of(int, int)`. **중첩 클래스 없음**(`Vector$Companion` 없음)
+ * - companion object → `LegacyVector$Companion` 클래스 + `public static Companion` 필드 + 바깥의 합성 `access$getZERO$cp()` · @JvmStatic 브리지
+ * - companion 확장 `companion fun Vector.unitX()` · `companion val Vector.UNIT_Y` · `companion fun StringBuilder.ofLines(vararg)` →
+ *   파일 파사드 `CompanionExtensionsKt` 의 `unitX()` · `getUNIT_Y()` · `ofLines(String[])` — **수신 매개변수 없음**(일반 확장은 수신이 첫 매개변수).
+ *   자바는 `CompanionExtensionsKt.unitX()` 로만 부른다(`Vector.unitX` 는 자바에 없음)
+ * 단독 2.4.21 컴파일러로 확인한 제약:
+ * - 블록은 값이 아니다: `parseAll(Vector, …)` → "classifier 'class Vector : Any' does not have a companion object, so it cannot be used as an expression".
+ *   인터페이스를 구현해 값으로 넘기는 경우는 companion object 를 남긴다
+ * - 블록 안 `init { }` → "illegal initializer inside companion block". 한 클래스에 companion object 와 블록을 함께 두는 것은 된다
+ * - 같은 파일, 수신만 다른 같은 이름 · 매개변수 · 반환의 companion 확장 → "platform declaration clash"(수신이 매개변수에 없음).
+ *   반환이 다르면 컴파일은 되지만 자바 호출이 모호(10-19 실측). @JvmName 이나 파일 분리
+ *
  * ## 민감 값·불법 상태를 타입으로 막기 (SensitiveTypesExampleUI)
  * - 본 예제 출처: https://blog.jetbrains.com/kotlin/2026/10/kotlinconf-recap-lessons-from-verifone-s-architect-on-kotlin-in-mission-critical-payments/
  *   (Yuri Geronimus, KotlinConf 2026 "Kotlin as a Safety Net" 정리 — 패턴 2·4·6·9 를 옮겼다)

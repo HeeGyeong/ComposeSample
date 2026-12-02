@@ -18,3 +18,5 @@ include ':data'
 include ':domain'
 include ':core'
 include ':coordinator'
+// Kotlin companion 블록 · 확장 예제(#126) — 실험 플래그를 이 모듈에만 켠다(companionlab/build.gradle)
+include ':companionlab'

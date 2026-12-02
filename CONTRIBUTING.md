@@ -27,7 +27,8 @@ ComposeSample
 ├── data        # 데이터 레이어 (Repository 구현체, API, Room)
 ├── domain      # 도메인 레이어 (Repository 인터페이스, UseCase, Model) — 순수 Kotlin(JVM)
 ├── core        # 네비게이션 인터페이스
-└── coordinator # Coordinator 패턴 구현체
+├── coordinator # Coordinator 패턴 구현체
+└── companionlab # Kotlin companion 블록 · 확장 예제(#126) — 실험 컴파일러 플래그는 이 모듈에만, app 은 자바 진입점만 부름
 ```
 
 ### 레이어 의존성 규칙
