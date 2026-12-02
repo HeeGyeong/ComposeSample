@@ -185,7 +185,9 @@ espressoCore = "3.7.0"
 # Ktor 3.5.2 가 coroutines 1.11.0 을 요구해 런타임·테스트 모두 1.11.0 으로 해석되므로 선언을 맞춘다(직전에는 coil 3.5.0 발 1.10.2).
 coroutineTest = "1.11.0"
 # 1.14.12(2026-11-12 패치 상향 — DEP-CURRENCY-26): 검증 타임아웃 · 제한 목(Map 인터페이스) · value class 매처 수정 — 프로젝트 사용(relaxed · mockkStatic · anyConstructed · slot)과 겹치지 않음.
-mockk = "1.14.12"
+# 1.14.13(2026-12-02 패치 상향 — DEP-CURRENCY-40, 12-01 배포): 프로젝트 사용과 겹치는 변경은 'capture slot 을 호출 기록 전에 채움'(#1623) ·
+#   '매처 없는 기록 블록을 한 번만 평가'(#1625 — every { Trace.endSection() }) 둘. 단위 테스트 465개 테스트별 결과 전후 동일, 해석 차이는 mockk 아티팩트뿐.
+mockk = "1.14.13"
 turbine = "1.2.1"
 runner = "1.7.0"
 rules = "1.7.0"
