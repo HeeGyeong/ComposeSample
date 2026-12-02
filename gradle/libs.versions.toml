@@ -69,7 +69,10 @@ navigation3 = "1.2.2"
 # 2026.11.01(2026-11-20 상향 — DEP-CURRENCY-35) = ui/runtime/foundation/animation/material 1.13.0 · material3 1.5.0
 # (ui · foundation minCompileSdk 37.1 · minAGP 9.1.0). 1.13 변경 중 영향 확인: 기본 프리페치가 창(window) 기반으로 · Modifier.border 새 구현 ·
 # 값 기반 BasicTextField · M2 TextField · M3 상태 없는 Slider deprecated · SecureTextField 기본 가림 System · EnterTransition.with 제거.
-composeBom = "2026.11.01"
+# 2026.12.00(2026-12-03 상향 — DEP-CURRENCY-41, 패치) = Compose 168 아티팩트 1.13.0 → 1.13.1 · material3 1.5.0 그대로. 바뀐 클래스는
+# animation-core AnimateAsState(label · typeConverter 가 바뀔 때 읽는 쪽 무효화) · foundation 캐시 창 6개(동등 비교에 isNonScrollCachingEnabled ·
+# 그리드 줄 높이 계산) 뿐 — 이 앱은 label 이 고정이고 캐시 창은 모드마다 한 번 만들어 결과가 같다.
+composeBom = "2026.12.00"
 
 # Lifecycle
 # androidx.lifecycle 은 atomic group 이라 runtime/livedata/viewmodel 스택 전체가 한 버전으로 움직인다.
@@ -131,7 +134,7 @@ coreKtx = "1.19.1"
 appcompat = "1.8.0"
 # Compose material 은 BOM 이 관리하는 아티팩트지만 core-dependencies.gradle 을 쓰는 모듈 일부가 BOM 플랫폼 없이 받으므로 버전을 명시한다.
 # → BOM 을 올릴 때 함께 올린다(2026-09-29 BOM 2026.09.00 상향 때 누락돼 1.11.4 선언 · 1.12.1 해석 드리프트가 남았다 — 2026-09-30 해소).
-material = "1.13.0"
+material = "1.13.1"
 material3 = "1.5.0"
 material3WindowSizeClass = "1.5.0"
 room = "2.8.5"

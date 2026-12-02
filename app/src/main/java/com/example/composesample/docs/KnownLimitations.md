@@ -19,7 +19,7 @@ A human-readable collection of **intentional deferrals, version constraints, and
 - **Current**: Compose runtime 1.12.1 (BOM 2026.09.00). Its Android `SnapshotStateSet.writeToParcel` writes the size and then only the first element (`if` where 1.13.0-alpha03 has `while`), so `rememberSaveable { mutableStateSetOf() }` - which `canBeSaved` accepts because the set is `Parcelable` - breaks once the set holds two or more elements and the Bundle is really parcelled (restoring after process death). Measured in the Remember Patterns example (#123): release restored `[빨강, null]` and logged "consumed X bytes, but Y expected" for the entries after it; debug threw `BadParcelableException` and showed an empty screen.
 - **Workaround in use**: the example stores the set with `rememberSerializable(serializer = SnapshotStateSetSerializer(...))`; no other screen saves a `SnapshotStateSet`.
 - **Revisit**: when the BOM moves to a stable Compose 1.13.
-- **Resolved upstream (2026-11-20)**: the BOM is now 2026.11.01 (Compose 1.13.0, DEP-CURRENCY-35); the 1.13.0 `SnapshotStateSet.android.kt` writes every element (`while`). The example keeps `rememberSerializable` (correct on any version) and its warning text now describes the bug as a 1.12.x issue.
+- **Resolved upstream (2026-11-20)**: the BOM moved to 2026.11.01 (Compose 1.13.0, DEP-CURRENCY-35; 2026.12.00 / Compose 1.13.1 since 2026-12-03, whose runtime classes are byte-identical to 1.13.0); the 1.13 `SnapshotStateSet.android.kt` writes every element (`while`). The example keeps `rememberSerializable` (correct on any version) and its warning text now describes the bug as a 1.12.x issue.
 
 ### ffmpeg commented out
 - **Current**: the encoding/decoding example under `system/media/ffmpeg` is fully commented out

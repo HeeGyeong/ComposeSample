@@ -14,7 +14,7 @@ A guide that helps Claude Code write consistent code in this project.
 - **Local DB**: Room
 - **Async**: Coroutine + Flow
 - **Target SDK**: 35 / Min SDK: 24
-- **Kotlin**: 2.4.21 / **ComposeBom**: 2026.11.01 (Compose 1.13.0, Material3 1.5.0)
+- **Kotlin**: 2.4.21 / **ComposeBom**: 2026.12.00 (Compose 1.13.1, Material3 1.5.0)
 
 ---
 
