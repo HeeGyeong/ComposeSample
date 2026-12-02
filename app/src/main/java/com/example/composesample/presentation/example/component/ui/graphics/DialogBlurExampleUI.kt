@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -63,6 +64,7 @@ import com.example.composesample.presentation.MainHeader
 import com.example.composesample.util.boldMarkup
 import com.example.composesample.util.component.ValueSlider
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
@@ -76,6 +78,8 @@ import java.util.Locale
  *   이 화면은 그 값을 실시간으로 읽어 보여주고, 꺼졌을 때 코드가 성공해도 화면이 그대로인 상황을 드러낸다.
  * - minSdk 24 인 프로젝트이므로 하위 폴백도 함께 만든다 — `GraphicsLayer` 로 배경을 캡처해
  *   소프트웨어 블러를 돌리고, 그 비용(ms)을 화면이 직접 잰다.
+ * - Compose 1.13 부터는 같은 일을 `DialogProperties`(blurBehindRadius · backgroundBlurRadius · scrimAlpha · windowShape)로
+ *   선언한다 — 7~9번 카드(DialogBlurPropertiesCards.kt)가 열린 창을 되읽어 1.13 구현이 창에 남기는 것을 보여 준다.
  * - 참고 자료(URL/핵심 개념)는 같은 폴더의 exampleGuide.kt 의 "Dialog Background Blur" 섹션 참고.
  */
 
@@ -201,6 +205,10 @@ fun DialogBlurExampleUI(onBackEvent: () -> Unit) {
             item { FallbackCard() }
             item { ComparisonCard() }
             item { PitfallCard() }
+            // Compose 1.13 — DialogProperties · PopupProperties 블러 선언과 창에 남는 것(#189, DialogBlurPropertiesCards.kt)
+            item { DialogPropertiesCard() }
+            item { BlurDisabledCard() }
+            item { MigrationPitfallCard() }
         }
     }
 }
@@ -354,7 +362,8 @@ private fun WindowBlurCard() {
         Spacer(modifier = Modifier.height(10.dp))
         BodyText(
             "두 값을 따로 움직여 보면 차이가 분명해진다 — **뒤 블러**는 다이얼로그 밖 화면 전체가 흐려지고, " +
-                "**배경 블러**는 다이얼로그 창이 덮은 영역 안에서만 일어난다. 어둡게(dim)는 블러와 별개로 겹쳐 적용된다."
+                "**배경 블러**는 다이얼로그 **창** 영역 안에서만 일어난다(이 다이얼로그는 usePlatformDefaultWidth = false 라 " +
+                "창이 화면 폭 띠다). 어둡게(dim)는 블러와 별개로 겹쳐 적용된다. Compose 1.13 부터는 7번 카드처럼 선언으로 건다."
         )
     }
 }
@@ -375,11 +384,19 @@ private fun BlurDialog(
 
         DisposableEffect(window, behindRadius, backgroundRadius, dim) {
             window?.apply {
-                // 배경 블러는 윈도우 배경이 반투명해야 보인다 — 완전 투명이면 블러를 얹을 바탕이 없다.
+                // 흰 70 배경을 깐다 — 하지만 Compose 1.13 Dialog 는 updateParameters(바깥 SideEffect)에서 창 배경을 다시 깔아
+                // 이 줄을 바로 덮는다(아래 '창 배경' 줄). 배경 블러 자체는 반투명 배경 없이도 걸린다(9번 카드)
                 setBackgroundDrawable(AndroidColor.argb(70, 255, 255, 255).toDrawable())
                 applyBlur(behindRadius, backgroundRadius, dim)
             }
             onDispose { }
+        }
+        // 창에 실제로 남은 배경 — Dialog 의 SideEffect 가 지나간 뒤 값을 보려고 짧게 되읽는다
+        val windowBackground by produceState("읽는 중…", window) {
+            while (true) {
+                value = window?.backgroundText() ?: "-"
+                delay(250)
+            }
         }
 
         Card(
@@ -398,6 +415,7 @@ private fun BlurDialog(
                 ResultRow("뒤 블러", "$behindRadius px")
                 ResultRow("배경 블러", "$backgroundRadius px")
                 ResultRow("dim", "%.2f".format(dim))
+                ResultRow("창 배경", windowBackground)
                 Spacer(modifier = Modifier.height(6.dp))
                 CaptionText(
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -531,7 +549,7 @@ private fun ComparisonCard() {
     SectionCard(title = "5. 무엇을 고를까") {
         TableRow("방식", "범위 / 비용 / 제약", isHeader = true)
         TableRow("blurBehindRadius", "다른 윈도우까지 / 시스템이 처리 / 31+ & 시스템 스위치")
-        TableRow("setBackgroundBlur", "내 윈도우 안 / 시스템이 처리 / 31+ & 반투명 배경 필요")
+        TableRow("setBackgroundBlur", "내 윈도우 안 / 시스템이 처리 / 31+ & 창이 translucent(Compose Dialog 기본)")
         TableRow("Modifier.blur", "그 컴포저블 / GPU / 31+, 하위는 무시")
         TableRow("캡처 + SW 블러", "캡처한 뷰 / CPU(축소 필수) / 정지 화면, 창 밖은 불가")
         Spacer(modifier = Modifier.height(10.dp))
@@ -564,9 +582,10 @@ private fun PitfallCard() {
                 "플래그도 함께 내려야 한다."
         )
         PitfallRow(
-            "배경 블러는 반투명 배경이 있어야 보인다",
-            "Compose Dialog 의 윈도우 배경은 기본이 투명이라 setBackgroundBlurRadius 를 걸 바탕이 없다. " +
-                "이 예제는 알파 70 짜리 ColorDrawable 을 깔아 두고 적용한다."
+            "배경 블러는 창이 translucent 여야 걸린다(배경 알파와는 무관)",
+            "플랫폼(DecorView)은 창이 translucent 인지와 isCrossWindowBlurEnabled 만 본다. Compose 다이얼로그 테마가 " +
+                "windowIsTranslucent = true 라 창 배경이 #00000000 이어도 걸린다(API 36 에뮬 실측). 9/14 에 '반투명 배경을 깔아야 " +
+                "보인다'고 적었던 것은 블러가 꺼진 기기에서 확인 없이 쓴 말이었다 — 3번 카드의 흰 70 배경은 1.13 에서 어차피 덮인다."
         )
         PitfallRow(
             "DialogWindowProvider 캐스팅은 구조 의존이다",

@@ -754,9 +754,9 @@ val examples2026 = listOf(
         exampleType = ConstValue.TextSelectionControlExample
     ),
     ExampleObject(
-        lastUpdate = "26. 09. 14",
+        lastUpdate = "26. 12. 02",
         title = "다이얼로그 배경 블러",
-        description = "뒤 윈도우·내 윈도우 배경·컴포저블 세 가지 블러의 차이와 API 31 미만 폴백",
+        description = "뒤 윈도우·내 윈도우 배경·컴포저블 세 가지 블러의 차이와 API 31 미만 폴백 + Compose 1.13 DialogProperties 블러",
         blogUrl = "",
         exampleType = ConstValue.DialogBlurExample
     ),

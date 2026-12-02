@@ -31,8 +31,10 @@ package com.example.composesample.presentation.example.component.ui.graphics
  *   이 값은 런타임에 바뀌므로 `addCrossWindowBlurEnabledListener(Consumer<Boolean>)` 로 구독한다
  *   (배터리 세이버 · 개발자 옵션 · 저사양 기기에서 실제로 꺼진다)
  * - `blurBehindRadius` 만 넣고 `FLAG_BLUR_BEHIND` 를 켜지 않으면 적용되지 않는다. 0 으로 되돌릴 때는 플래그도 함께 내린다
- * - `setBackgroundBlurRadius` 는 윈도우 배경이 **반투명**이어야 보인다. Compose Dialog 의 기본 배경은 투명이라
- *   `setBackgroundDrawable(ColorDrawable(반투명))` 을 깔아 줘야 한다
+ * - ~~`setBackgroundBlurRadius` 는 윈도우 배경이 반투명이어야 보인다~~ → **(2026-12-02 정정) 틀린 말이었다.** 플랫폼
+ *   DecorView.updateBackgroundBlurRadius 는 `mCrossWindowBlurEnabled && mWindow.isTranslucent()` 만 보고, Compose 다이얼로그 테마
+ *   (DialogWindowTheme · FloatingDialogWindowTheme)가 `windowIsTranslucent = true` 다. 창 배경이 #00000000 이어도 배경 블러가 걸린다
+ *   (Pixel 8 API 36 에뮬 실측, #189). 9/14 에는 블러가 꺼진 A72 에서 확인 없이 적었다
  * - **실기기 실측(SM-A725F / Android 13, API 33)**: `crossWindowBlurEnabled = false` — API 31+ 기기인데도 시스템이 꺼 뒀다.
  *   `blurBehindRadius=40` · `dimAmount=0.4` · `FLAG_BLUR_BEHIND`/`FLAG_DIM_BEHIND` 가 모두 정상 set 되고 되읽기까지 성공하지만
  *   화면에는 블러가 나오지 않는다 → **"코드는 성공하고 그림만 없다"** 의 실례
@@ -51,6 +53,45 @@ package com.example.composesample.presentation.example.component.ui.graphics
  * - 비용(API 30 에뮬, 904×303 캡처, 반지름 6, 총 시간): release(JIT) 축소 8 7~21ms · 축소 1 16~36ms. 픽셀 루프는
  *   `Dispatchers.Default` 에서 돌리고, 계산 object(SoftwareBlur)는 HotSwan 에서 뺐다 — 재작성 아래 debug 는 축소 8 약 170ms ·
  *   축소 1 약 9초였고 제외 뒤 16~82ms · 20~29ms. 이 크기에선 캡처 · 사본 비용이 커서 축소 배율의 효과가 총 시간에 작게 보인다
+ *
+ * ### Compose 1.13 `DialogProperties` · `PopupProperties` 블러 (#189, 2026-12-02 — 7~9번 카드)
+ * - 출처: Compose November '26 릴리스 블로그(2026-11-18) https://developer.android.com/blog/posts/jetpack-compose-november-2026-release
+ *   · API: https://developer.android.com/reference/kotlin/androidx/compose/ui/window/DialogProperties
+ *   · ui-android 1.13.0 sources AndroidDialog.android.kt(DialogProperties 190~193 · updateParameters 813~853 · DialogApi31Impl ·
+ *   WindowBackgroundShapeDrawable) · AndroidPopup.android.kt(PopupProperties 173~174 · updateParameters · PopupApi31Impl · setScrimAlpha)
+ *   · AndroidWindowInfo.android.kt(`WindowInfo.isCrossWindowBlurEnabled` · CrossWindowBlur) · 대조 1.12.1 sources(AndroidDialog 553)
+ *   · AOSP android-16.0.0_r1 core/java/com/android/internal/policy/DecorView.java(updateBackgroundBlurCorners · updateBackgroundBlurRadius · getBackground)
+ * - 네 인자: `blurBehindRadius: Dp`(뒤 화면 전체) · `backgroundBlurRadius: Dp`(창 영역 안) · `scrimAlpha: Float`(dim) ·
+ *   `windowShape: Shape?`(창 배경 outline → 배경 블러 모서리). 기본값은 `Dp.Unspecified` · `Float.NaN` · null, opt-in 없음.
+ *   **단위가 dp**(roundToPx) — 3번 카드의 손 코드는 px. 420dpi 에서 12dp = 32px, 16dp = 42px, 24dp = 63px
+ * - 1.13 구현(updateParameters): API 31+ 면 Specified 인 값만 `FLAG_BLUR_BEHIND` + `attributes.blurBehindRadius`(0 이하면 플래그만 내림) ·
+ *   `setBackgroundBlurRadius`, scrimAlpha 가 NaN 이 아니면 `setDimAmount`. **isCrossWindowBlurEnabled 는 보지 않고 대체도 없다**
+ * - `LocalWindowInfo.current.isCrossWindowBlurEnabled`(1.13 확장 속성) — 처음 읽을 때 리스너를 달고 바로 현재 값을 넣는 상태라
+ *   켜고 끄면 읽은 곳이 다시 그려진다. API 31 미만 · LazyWindowInfo 가 아닌 WindowInfo 는 늘 false
+ * - **실측(Pixel 8 API 36 에뮬 debug, 1080×2400 · 420dpi — 창 값은 열린 창에서 앱이 되읽음 · dumpsys window 와 같음,
+ *   화면은 screencap 의 FIND_EDGES 평균 '선명도')**:
+ *   ① 기본(12 · 30dp · 0.3 · 둥근 24dp): blurBehindRadius 32 · fl=DIM_BEHIND BLUR_BEHIND · dim 0.30 · 창 = 카드 788×1083 ·
+ *   블러 모서리 63px. 다이얼로그 밖 선명도 15.11 → 1.08
+ *   ② **Unspecified 는 '안 건드림'**: 연 채로 blurBehindRadius 를 Unspecified 로 바꾸면 32px · 플래그가 남고 화면도 1.08 그대로.
+ *   `0.dp` 는 플래그를 내려 12.26(dim 만). scrimAlpha 를 NaN 으로 돌려도 dim 0.30 이 남고 테마 기본 0.60 으로 안 돌아간다
+ *   ③ **windowShape 는 왼쪽 위 x 반경 하나**(WindowBackgroundShapeDrawable: Rounded → setRoundRect(bounds, topLeft.x),
+ *   Generic → API 30+ setPath) + DecorView 는 MODE_ROUND_RECT 일 때만 그 반경을 블러 모서리로 쓴다(경로면 0).
+ *   '왼쪽 위만 0'(0 · 84 · 84 · 84px) → 블러 모서리 0 이라 나머지 세 모서리 밖이 네모로 흐려지고, CutCornerShape → 직사각형 블러라
+ *   잘린 삼각형까지 흐려진다(뒤 블러 0.dp 로 두고 확대 캡처)
+ *   ④ **블러 영역은 카드가 아니라 창**: usePlatformDefaultWidth = false 면 창 1080×1083 ↔ 카드 788×1083 — 화면 폭 띠가 흐려지고
+ *   (띠 2.20 · 창 위 8.75) windowShape 모서리는 화면 가장자리에 생긴다. true(기본)면 창 = 카드
+ *   ⑤ windowShape = null 이면 창 배경 #00000000(setBackgroundDrawableResource(transparent)) 인데도 배경 블러가 걸린다(띠 2.09)
+ *   ⑥ **손으로 깐 창 배경은 덮인다**: 1.12.1 은 창 배경을 DialogWrapper init 에서 한 번만 투명으로 깔았지만 1.13 은 updateParameters
+ *   (Dialog 호출부 SideEffect 마다)에서 `setWindowBackgroundShape` 를 부른다. 3번 카드가 내용의 DisposableEffect 에서 깐 흰 70 배경은
+ *   화면에 없다 — 창 띠 픽셀 177 = 창 위 178(dim 0.3 만), 흰 70 이 남았다면 약 199. 3번 다이얼로그에 '창 배경' 되읽기 줄을 넣었다
+ *   ⑦ **블러를 끄면**(`settings put global disable_window_blurs 1` — API 36 셸의 `wm disable-blur 1` 은 SecurityException
+ *   "Package android does not belong to 2000"): isCrossWindowBlurEnabled false 가 카드에 바로 반영. 'scrim 0.1 고정' 다이얼로그도
+ *   42px · FLAG_BLUR_BEHIND · dim 0.10 이 **그대로 들어가지만** 뒤가 선명(6.97 → 6.67), 밝기 228.7 → 206.3 뿐. '블러 여부로 고름'
+ *   (`if (blurOn) 0.1f else 0.6f`)은 dim 0.60 · 밝기 91.5. 연 채로 다시 켜면 dim 0.10 으로 따라 바뀌고 블러가 나타난다(1.03)
+ * - PopupProperties(blurBehindRadius · scrimAlpha): Popup 은 갱신마다 `params.flags` 를 properties 에서 새로 만들고 scrim 0 이하면
+ *   FLAG_DIM_BEHIND 를 내린다 → **Dialog 와 반대로 Unspecified · NaN 이면 풀린다**. 실측(9번 카드 Popup, 12dp · 0.3 으로 열기):
+ *   blurBehindRadius 32 · fl=DIM_BEHIND BLUR_BEHIND · 선명도 12.90 → 1.07 → 연 채로 Unspecified 면 fl 에서 BLUR_BEHIND 가 빠지고
+ *   (반경 필드 32 는 남음) 10.58, NaN 이면 DIM_BEHIND 도 빠져 밝기 163.7 → 234.5(닫힌 화면과 같음)
  *
  * ## Mesh Gradient (MeshGradientPainter — Compose 1.12 신규)
  * - 공식 문서(Mesh gradients): https://developer.android.com/develop/ui/compose/graphics/draw/mesh-gradient
