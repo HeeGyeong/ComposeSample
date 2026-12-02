@@ -1088,5 +1088,12 @@ val examples2026 = listOf(
         description = "companion { } 은 클래스 static, companion fun T.f() 는 파일 파사드 — 플래그는 모듈 하나에만",
         blogUrl = "",
         exampleType = ConstValue.KotlinCompanionBlocksExample
+    ),
+    ExampleObject(
+        lastUpdate = "26. 12. 02",
+        title = "AppFunctions — 앱 기능을 에이전트 함수로",
+        description = "선언 · KSP 생성 · 자기 패키지 검색 · 실행 · 켜고 끄기 (API 36)",
+        blogUrl = "",
+        exampleType = ConstValue.AppFunctionsExample
     )
 )

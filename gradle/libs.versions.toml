@@ -319,6 +319,11 @@ photopicker = "1.0.0-alpha03"
 # 으로 끌어올려졌다(실측). alpha02 는 compose runtime 1.11.2 · coroutines 1.9.0 · serialization 1.7.3 만 요구.
 # aar-metadata minCompileSdk 37 · minAGP 9.1.0(충족). statestore-datastore alpha02 는 값 타입을 kotlin-reflect(allSupertypes)로 찾는다.
 appstate = "1.0.0-alpha02"
+# AppFunctions(#169, 2026-12-02 신규 — 사용자 승인) — 앱 기능을 에이전트용 함수로 노출(@AppFunctionServiceEntryPoint · @AppFunctionDeclaration)하고
+# 자기 패키지는 권한 없이 검색 · 실행. 1.0.0 정식(2026-11-18). aar-metadata minCompileSdk 37 · minAGP 9.1.0(충족) · minSdk 24.
+# 컴파일러는 KSP(app 에만). 본체가 끌고 오는 새 전이: appsearch 1.1.0 · appsearch-platform-storage · guava 32.0.1-android ·
+# kotlinx-coroutines-guava(전후 해석 대조 — system/ai exampleGuide.kt). appfunctions-testing 은 Robolectric 4.17-beta-3 을 끌고 와 넣지 않았다.
+appfunctions = "1.0.0"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "applicationVersion" }
@@ -500,6 +505,10 @@ appstateStatestore = { module = "androidx.appstate.statestore:statestore", versi
 appstateStatestoreDatastore = { module = "androidx.appstate.statestore:statestore-datastore", version.ref = "appstate" }
 appstateTransform = { module = "androidx.appstate.transform:transform", version.ref = "appstate" }
 appstateTransformTesting = { module = "androidx.appstate.transform:transform-testing", version.ref = "appstate" }
+
+# AppFunctions(#169) — 본체 + KSP 컴파일러(같은 version.ref)
+appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appfunctions" }
+appfunctionsCompiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "appfunctions" }
 
 [bundles]
 retrofit = [

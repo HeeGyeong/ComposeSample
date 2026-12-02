@@ -10,6 +10,7 @@ import com.example.composesample.presentation.example.component.architecture.dev
 import com.example.composesample.presentation.example.component.architecture.development.test.PowerAssertViewModel
 import com.example.composesample.presentation.example.component.architecture.development.tracing.CoroutineTracingViewModel
 import com.example.composesample.presentation.example.component.architecture.development.tracing.ProfilingManagerViewModel
+import com.example.composesample.presentation.example.component.system.ai.appfunctions.AppFunctionsViewModel
 import com.example.composesample.presentation.example.component.architecture.pattern.compositionLocal.CompositionLocalViewModel
 import com.example.composesample.presentation.example.component.architecture.pattern.mvi.MVIExampleViewModel
 import com.example.composesample.presentation.example.component.architecture.pattern.molecule.MoleculePresenterViewModel
@@ -104,6 +105,8 @@ val viewModelModule: Module = module {
     viewModel { CoroutineTracingViewModel(androidApplication()) }
     // filesDir(결과 파일)와 ProfilingManager 시스템 서비스 조회에 Application 컨텍스트가 필요하다
     viewModel { ProfilingManagerViewModel(androidApplication()) }
+    // AppFunctionManager.getInstance(context) · 패키지 이름에 Application 컨텍스트가 필요하다(#169)
+    viewModel { AppFunctionsViewModel(androidApplication()) }
     // A2UI 기본 카탈로그의 함수(openUrl)가 Application 컨텍스트를 쥔다
     viewModel { A2uiDemoViewModel(androidApplication()) }
     viewModel { CoroutineBridgesViewModel() }

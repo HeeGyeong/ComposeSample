@@ -376,6 +376,28 @@
                 tools:node="remove" />
         </provider>
 
+        <!-- AppFunctions(#169) — KSP(appfunctions-compiler)가 BaseSampleNoteAppFunctionService 에서 만든 구체 서비스.
+             BIND_APP_FUNCTION_SERVICE 는 시스템만 가진 권한이라 exported 여도 시스템(에이전트 · 자기 호출을 중계)만 바인딩한다.
+             스키마 XML 은 KSP 가 assets 에 만든다(sample_note_app_functions.xml). API 36 미만에서는 시스템이 이 서비스를 찾지 않는다. -->
+        <service
+            android:name=".presentation.example.component.system.ai.appfunctions.SampleNoteAppFunctionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_APP_FUNCTION_SERVICE"
+            tools:targetApi="36">
+            <property
+                android:name="android.app.appfunctions.schema"
+                android:value="app_functions_schema.xsd" />
+            <property
+                android:name="android.app.appfunctions.v2"
+                android:value="sample_note_app_functions.xml" />
+            <property
+                android:name="android.app.appfunctions"
+                android:value="sample_note_app_functions-v1.xml" />
+            <intent-filter>
+                <action android:name="android.app.appfunctions.AppFunctionService" />
+            </intent-filter>
+        </service>
+
     </application>
 
 </manifest>

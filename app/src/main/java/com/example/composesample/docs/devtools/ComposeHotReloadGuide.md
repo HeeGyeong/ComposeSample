@@ -481,6 +481,25 @@ exclude("com.example.composesample.presentation.example.component.ui.shader.Colo
 exclude("com.example.composesample.presentation.example.component.ui.shader.RuntimeColorFilterLabKt")
 ```
 
+### KSP-generated AppFunctions serializers break under the rewrite — the generated factory and inventory are excluded
+
+Found while writing the AppFunctions example (#169). The appfunctions KSP compiler generates, next to the service, a serializer
+for each `@AppFunctionSerializable` class (`$NoteFactory`) and an inventory of the declared functions. In the debug build the
+log printed `BytecodeExtractor: skipping '$NoteFactory_INTERP'`, and at run time `InterpreterDispatcher: class '$NoteFactory' not
+registered — returning default for 'toAppFunctionData(...)'`. The function itself ran (the note was saved), but building the
+return value got `null` back, so the caller received `AppFunctionAppUnknownException("Something went wrong when executing an
+app function")` for every function that returns an object or a list (Pixel 8 API 36 emulator). Release builds were never
+affected. With the two generated classes excluded, debug returns the same values as release. The names contain `$`, so the
+Groovy strings use single quotes:
+
+```groovy
+exclude('com.example.composesample.presentation.example.component.system.ai.appfunctions.$NoteFactory')
+exclude('com.example.composesample.presentation.example.component.system.ai.appfunctions.$BaseSampleNoteAppFunctionService_AppFunctionInventory')
+```
+
+The generated `SampleNoteAppFunctionService` and its abstract base are `Service` subclasses, which the plugin already leaves
+native (`FRAMEWORK_ENTRY_SUBCLASS`).
+
 ### `@Synchronized` loses its mutual exclusion under the dispatch rewrite — use a `synchronized` block
 
 Found while writing the Range download example (#139). Its fake server's `handle()` was marked `@Synchronized` so that

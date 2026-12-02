@@ -144,6 +144,12 @@ hotSwanCompiler {
     exclude("com.example.composesample.presentation.example.component.ui.shader.RuntimeColorFilterApi36")
     exclude("com.example.composesample.presentation.example.component.ui.shader.ColorGradeMath")
     exclude("com.example.composesample.presentation.example.component.ui.shader.RuntimeColorFilterLabKt")
+    // AppFunctions(#169): KSP(appfunctions-compiler)가 만든 직렬화기 · inventory. 재작성되면 인터프리터가 '$NoteFactory' 를 등록하지 못해
+    //   (빌드 로그 "BytecodeExtractor: skipping '$NoteFactory_INTERP'") debug 에서 toAppFunctionData 가 기본값(null)을 돌려주고,
+    //   함수는 돌았는데 반환값 만들기가 실패해 호출자는 AppFunctionAppUnknownException("Something went wrong when executing an app function")
+    //   을 받았다(Pixel 8 API 36 에뮬 — createNote · listNotes). 이름에 '$' 가 있어 작은따옴표 문자열.
+    exclude('com.example.composesample.presentation.example.component.system.ai.appfunctions.$NoteFactory')
+    exclude('com.example.composesample.presentation.example.component.system.ai.appfunctions.$BaseSampleNoteAppFunctionService_AppFunctionInventory')
 }
 
 // Power-Assert(PowerAssertExample) — 단언 실패 메시지에 식의 중간값을 펼쳐 넣는 컴파일러 플러그인.
@@ -271,6 +277,10 @@ dependencies {
     implementation(libs.appstateTransform)
     testImplementation(libs.appstateTransformTesting)
 
+    // AppFunctions 1.0.0 — 앱 기능을 에이전트용 함수로 노출 · 자기 패키지 검색 · 실행(#169). 컴파일러는 KSP 로 서비스 · 스키마 XML 을 만든다
+    implementation(libs.appfunctions)
+    ksp(libs.appfunctionsCompiler)
+
     // Unit Test
     testImplementation(libs.bundles.unitTest)
 
@@ -282,4 +292,8 @@ dependencies {
     // 가짜 EmbeddedPhotoPickerProvider — 실제 피커 서비스 없이 세션 · 콜백을 흉내(#154, 기기 조건은 실물과 같다: API 34 + 확장 15)
     androidTestImplementation(libs.photopickerEmbeddedTesting)
     debugImplementation(libs.testManifest)
+}
+// AppFunctions(#169) — 옛 색인기(Android 16 초기 AppSearch 모듈)용 v1 XML 도 만든다(sample_note_app_functions-v1.xml).
+ksp {
+    arg("appfunctions:generateV1Xml", "true")
 }
