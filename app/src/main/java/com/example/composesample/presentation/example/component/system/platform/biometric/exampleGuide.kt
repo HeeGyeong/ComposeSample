@@ -3,7 +3,7 @@ package com.example.composesample.presentation.example.component.system.platform
 /**
  * Biometric Auth in Compose 참고 자료
  *
- * ## androidx.biometric:biometric-compose:1.4.0-rc01
+ * ## androidx.biometric:biometric-compose:1.4.0
  * - 출처: https://navczydev.medium.com/biometric-auth-in-compose-made-easy-the-new-library-you-need-29814270506d
  * - 공식 릴리스 노트: https://developer.android.com/jetpack/androidx/releases/biometric
  *
@@ -21,6 +21,8 @@ package com.example.composesample.presentation.example.component.system.platform
  *   보관 객체로 감쌈), compileSdk 37 에서 R8 이 API 28 미만 FingerprintManager 콜백을 지우던 문제(이 앱 release 는 minify 꺼짐).
  *   Pixel 4 API 30 에뮬(임시 PIN + 지문 1개)에서 전후 같음 — 지문 성공 · 뒤로 취소 · HOME 왕복 뒤 성공/취소 · 다크 모드 재생성 뒤 성공 ·
  *   재생성 + 왕복 뒤 성공 모두 결과 1건씩(가로챔 0), rc01 에서 PIN 폴백 authType=1 · 사용자 지정 폴백 CustomFallbackSelected
+ * - 2026-12-03 rc01 → 1.4.0 정식 상향(DEP-CURRENCY-43). 노트는 출시 안내뿐이고, 두 aar 의 클래스(biometric 219 · compose 6) · 나머지 항목 ·
+ *   pom(버전 문자열 말고)이 바이트 동일 → 위 rc01 실측이 그대로 유효해 기기 대조는 하지 않았다
  * - 1.1.0(stable)은 Activity 기반 `BiometricPrompt`만 제공하며 Compose 통합 API 없음
  *
  * ### 핵심 API
