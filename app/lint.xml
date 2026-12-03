@@ -16,4 +16,13 @@
     <issue id="GradleDependency">
         <ignore regexp="androidx\.appstate" />
     </issue>
+    <!--
+        NewerVersionAvailable(Kotlin 2.4.21 → 2.5.0 알림만): Kotlin 2.5.0 은 HotSwan 컴파일러 플러그인(2.1.0 · 최신 2.3.0)이 없어진
+        IrPluginContext.getMessageCollector() 를 불러 debug 컴파일이 실패하고, Koin Compiler Plugin 1.2.3(최신)이 2.4.20 어댑터로 내려가
+        KOIN-D002 오탐을 내서 보류했다(DEP-CURRENCY-42, 2026-12-03 실측 — KnownLimitations 'Kotlin 2.5.0 — deferred'). 2.5.0 만 거르므로
+        2.5.x 패치나 2.6 이 나오면 다시 보인다. 두 플러그인이 2.5 를 지원하면 이 줄을 지우고 올린다.
+    -->
+    <issue id="NewerVersionAvailable">
+        <ignore regexp="org\.jetbrains\.kotlin\.[a-z.\-]+ than 2\.4\.21 is available: 2\.5\.0$" />
+    </issue>
 </lint>

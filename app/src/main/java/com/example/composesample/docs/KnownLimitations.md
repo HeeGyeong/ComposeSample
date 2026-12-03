@@ -82,8 +82,8 @@ they appear and disappear without code changes; compare the issue list, not only
 | Issue | Count | Verdict |
 |-------|-------|---------|
 | `ObsoleteSdkInt` | 23 | **Do not "fix"** — same reason as above (debug minSdk 26 from HotSwan, release minSdk 24) |
-| `NewerVersionAvailable` | 1 | HotSwan compiler 2.3.0 (2.2.0 until 2026-11-25; won't-do: the Gradle plugin must match the IDE plugin, see ComposeHotReloadGuide). kotlinx-serialization 1.13.0 (2 notices, DEP-CURRENCY-27) and `AndroidGradlePluginVersion` for Gradle 9.9.1 (1 notice, DEP-CURRENCY-28) went away on 2026-11-18 |
-| `GradleDependency` | 0 | biometric / biometric-compose 1.4.0-rc01 (2 notices) went away with DEP-CURRENCY-31 on 2026-11-23, and `AndroidGradlePluginVersion` for AGP 9.5.2 (2 notices, seen in the 2026-11-23 gate) with DEP-CURRENCY-36. The compose-bom / material / material3 notices (4) went away with DEP-CURRENCY-35 (BOM 2026.11.01, compileSdk 37.1); lifecycle 2.11.1 (4) and navigation3 1.2.2 (2) appeared on 2026-11-20 and went away the same day (DEP-CURRENCY-32 · 33) |
+| `NewerVersionAvailable` | 1 | HotSwan compiler 2.3.0 (2.2.0 until 2026-11-25; won't-do: the Gradle plugin must match the IDE plugin, see ComposeHotReloadGuide). kotlinx-serialization 1.13.0 (2 notices, DEP-CURRENCY-27) and `AndroidGradlePluginVersion` for Gradle 9.9.1 (1 notice, DEP-CURRENCY-28) went away on 2026-11-18. The four Kotlin 2.5.0 plugin notices (2026-12-03) are ignored in `app/lint.xml` because the upgrade is deferred (DEP-CURRENCY-42); molecule 2.3.0 went away with DEP-CURRENCY-44 |
+| `GradleDependency` | 0 | biometric / biometric-compose 1.4.0-rc01 (2 notices) went away with DEP-CURRENCY-31 on 2026-11-23, and `AndroidGradlePluginVersion` for AGP 9.5.2 (2 notices, seen in the 2026-11-23 gate) with DEP-CURRENCY-36. The A2UI (4) and Embedded Photo Picker (3) notices of 2026-12-03 went away the same day with DEP-CURRENCY-45 · 46. The compose-bom / material / material3 notices (4) went away with DEP-CURRENCY-35 (BOM 2026.11.01, compileSdk 37.1); lifecycle 2.11.1 (4) and navigation3 1.2.2 (2) appeared on 2026-11-20 and went away the same day (DEP-CURRENCY-32 · 33) |
 | `OldTargetApi` | 1 | targetSdk 35 is the value `CLAUDE.md` fixes for this project |
 | `ReportShortcutUsage` (hint) | 1 | The shortcut example adds dynamic shortcuts but does not report their use; ranking hints are not part of that example |
 
@@ -99,6 +99,13 @@ in release builds"), which made `assembleRelease` fail with three errors in
 `SharedElementDebugToolingExampleUI`. That screen exists to demonstrate the tool itself, so the calls cannot be removed;
 the check is suppressed on that one composable with a comment stating why. Found by the 2026-09-16 pre-work run —
 `assembleDebug` never surfaced it because lint-vital only runs on release.
+
+### LINT-KOTLIN25-NOTICE-01 — `NewerVersionAvailable` for Kotlin 2.5.0 only (2026-12-03)
+
+`app/lint.xml` ignores the four "newer version … than 2.4.21 is available: 2.5.0" notices for the Kotlin Gradle plugins
+(`kotlin.jvm`, `plugin.compose`, `plugin.power-assert`, `plugin.serialization`). The upgrade is deferred because two compiler
+plugins break on 2.5.0 (see "Kotlin 2.5.0 — deferred"). The pattern matches 2.5.0 alone, so a 2.5.x patch or 2.6 shows up
+again in lint; remove the entry when both plugins support Kotlin 2.5.
 
 ## Open bugs
 
