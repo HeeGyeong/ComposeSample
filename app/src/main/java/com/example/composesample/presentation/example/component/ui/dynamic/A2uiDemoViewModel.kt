@@ -2,7 +2,7 @@ package com.example.composesample.presentation.example.component.ui.dynamic
 
 import android.app.Application
 import androidx.a2ui.compose.runtime.A2uiMessageParser
-import androidx.a2ui.compose.ui.A2uiMessageProcessor
+import androidx.a2ui.compose.runtime.A2uiMessageProcessor
 import androidx.a2ui.compose.ui.catalog.A2uiBasicCatalogV1
 import androidx.a2ui.model.processor.A2uiMessageProcessor
 import androidx.a2ui.model.processor.A2uiSurfaceModel
@@ -45,7 +45,7 @@ internal data class A2uiLogLine(val kind: Kind, val text: String) {
  * 파싱과 처리 루프:
  * - 파싱은 processInput 대신 parse → processMessage 를 직접 부른다 — 파서는 모든 예외를 A2uiValidationException 으로 감싸고,
  *   processInput 은 그것을 A2uiClientErrorMessage 로 바꿔 outboundEvents(에이전트 쪽)로 보낸다. 이 예제는 거절을 화면 기록에
- *   바로 남기려고 직접 잡는다(1.0.0-alpha02 소스 — 직접 잡는 쪽도 A2uiException 밖의 예외까지 기록만 하고 넘긴다).
+ *   바로 남기려고 직접 잡는다(1.0.0-alpha02 · alpha03 소스 — 직접 잡는 쪽도 A2uiException 밖의 예외까지 기록만 하고 넘긴다).
  * - 처리 루프의 예외를 잡는다 — 엔진의 surface 처리는 A2uiException 만 잡고, 나머지는 collectMessages 를 끝낸다.
  *   잡지 않으면 viewModelScope 에서 앱이 죽는다.
  */

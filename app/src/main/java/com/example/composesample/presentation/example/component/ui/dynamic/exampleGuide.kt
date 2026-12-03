@@ -3,7 +3,7 @@ package com.example.composesample.presentation.example.component.ui.dynamic
 /**
  * Dynamic UI 예제 참고 자료
  *
- * ## A2uiRenderingExampleUI (#120 — A2UI 컴포넌트 트리 렌더링, androidx.a2ui 1.0.0-alpha02)
+ * ## A2uiRenderingExampleUI (#120 — A2UI 컴포넌트 트리 렌더링, androidx.a2ui 1.0.0-alpha03)
  * - 출처: Android Developers Blog, In-app agentic workflows(2026-09-28):
  *   https://android-developers.googleblog.com/2026/09/android-agentic-workflows.html
  *   · John O'Reilly, Rendering AI agent generated UI(Android Weekly #746): https://johnoreilly.dev/posts/a2ui-compose-koog/
@@ -13,6 +13,11 @@ package com.example.composesample.presentation.example.component.ui.dynamic
  *   · API: https://developer.android.com/reference/kotlin/androidx/a2ui/compose/ui/package-summary
  *   · https://developer.android.com/reference/kotlin/androidx/compose/material3/a2ui/package-summary
  *   — 아래 규칙은 a2ui-model · a2ui-engine · compose-runtime · compose-ui · material3-a2ui 1.0.0-alpha02 sources jar 로 확인했다
+ * - alpha03(2026-12-03 상향, DEP-CURRENCY-45): 노트의 변경은 카탈로그 정의(A2uiCoreCatalog 등)가 engine → model 로 이름을 바꿔 옮겨진 것과
+ *   A2uiOpenUrlFunction 이 http · https · mailto · tel 만 여는 것(이 대본엔 URL 열기 없음). 노트에 없는 변경 — 처리기 팩토리
+ *   A2uiMessageProcessor(...) 가 androidx.a2ui.compose.ui 에서 compose.runtime 으로 옮겨지고(인자 List<A2uiCatalogDefinition>),
+ *   A2uiRuntimeMessageProcessor · A2uiRuntimeCatalog 가 없어졌다. 파서(A2uiMessageParser)는 두 버전 소스가 같고 surface 처리는 여전히
+ *   A2uiException 만 잡는다. Pixel 8 API 36 에뮬 release 전후: 5단계 · 틀린 메시지 4 의 거절 위치 · 메시지가 글자까지 같다
  * - 의존성(2026-11-20 사용자 승인): androidx.a2ui:a2ui-model · androidx.a2ui.compose:compose-runtime · compose-ui ·
  *   androidx.compose.material3:material3-a2ui(전이 a2ui-engine · core-i18n 1.0.0). aar minCompileSdk 37, compose 계열은
  *   minCompileMinorSdk 1 · minAGP 9.1.0. module 이 compose 1.13.0-alpha03 · material3 1.5.0-alpha28 을 요구 — 그대로 넣으면 앱 전체
@@ -20,7 +25,7 @@ package com.example.composesample.presentation.example.component.ui.dynamic
  * - 흐름(KDoc 그대로):
  *   1) 카탈로그 — materialA2uiBasicCatalogV1(image, video, audioPlayer, functions = A2uiBasicCatalogV1.Functions(context)).
  *      Image · Video · AudioPlayer 는 렌더러(A2uiImageRenderer 등 fun interface)를 앱이 꼭 준다 — 이 예제는 URL 을 받지 않고 자리만 그린다
- *   2) 처리기 — A2uiMessageProcessor(listOf(catalog)), 보통 ViewModel 에
+ *   2) 처리기 — A2uiMessageProcessor(listOf(catalog))(alpha03: androidx.a2ui.compose.runtime), 보통 ViewModel 에
  *   3) collectMessages() 를 백그라운드 디스패처에서 — 이것이 돌아야 processMessage 로 넣은 메시지가 처리된다
  *   4) activeSurfaces(StateFlow) 를 모아 A2uiSurface(surface) — 로딩 · 오류 · 성공을 AnimatedContent 로 전환
  * - 메시지(v0.9): JSON 하나 = {"version":"v0.9", 봉투 하나} — createSurface(surfaceId, catalogId) · updateComponents(평평한 목록,

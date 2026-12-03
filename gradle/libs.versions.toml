@@ -100,7 +100,10 @@ lifecycleViewmodelNavigation3 = "2.11.1"
 # a2ui-model · a2ui-engine(전이) · compose-runtime · compose-ui · material3-a2ui 가 같은 버전으로 움직인다.
 # aar minCompileSdk 37 · compose 계열 minCompileMinorSdk 1 · minAGP 9.1.0 — module 이 compose 1.13.0-alpha03 · material3 1.5.0-alpha28 을
 # 요구해서 BOM 2026.11.01(1.13.0 · 1.5.0) 상향(DEP-CURRENCY-35)을 먼저 했다. 그대로 넣으면 앱 전체가 알파 Compose 로 끌려 올라간다.
-a2ui = "1.0.0-alpha02"
+# alpha03(2026-12-02, DEP-CURRENCY-45 — 사용자 승인 2026-12-03): compose 계열 minAGP 9.3.1(충족) · module 요구 그대로(해석 차이는 a2ui 6좌표뿐).
+# 노트의 변경(카탈로그 정의가 engine → model 로 이름 바꿔 이동 · openUrl 은 http/https/mailto/tel 만) 말고, 처리기 팩토리
+# A2uiMessageProcessor(...) 가 androidx.a2ui.compose.ui 에서 compose.runtime 으로 옮겨져 import 를 고쳤다(노트에 없음 — 컴파일 오류로 발견).
+a2ui = "1.0.0-alpha03"
 
 # Koin 4.2.2 (DI-01 해소, 2026-09-15). 3.x 대비 코드 영향:
 # ① koinViewModel 의 owner 파라미터 이름이 viewModelStoreOwner 로 바뀜 ② org.koin.androidx.compose.get 제거 → org.koin.compose.koinInject

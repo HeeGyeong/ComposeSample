@@ -36,7 +36,7 @@ import com.example.composesample.presentation.MainHeader
 import org.koin.androidx.compose.koinViewModel
 
 /**
- * A2UI 컴포넌트 트리 렌더링(#120) — 에이전트가 JSON 으로 보낸 UI 트리를 androidx.a2ui 1.0.0-alpha02 가 Material 3 Compose 로 그린다.
+ * A2UI 컴포넌트 트리 렌더링(#120) — 에이전트가 JSON 으로 보낸 UI 트리를 androidx.a2ui 1.0.0-alpha03 이 Material 3 Compose 로 그린다.
  * 에이전트는 미리 써 둔 대본(A2uiDemoScript)으로 흉내 내므로 네트워크 · Gemini 호출이 없다.
  */
 @Composable
@@ -235,7 +235,8 @@ private fun BadMessageCard(onSend: (A2uiDemoScript.BadCase) -> Unit) {
 private fun NotesCard() {
     A2uiCard(title = "정리", color = A2uiIndigo) {
         listOf(
-            "1.0.0-alpha02 — 알파 사이에도 API 가 바뀐다(alpha01 → 02 에서 카탈로그 함수 인자가 functions 로 바뀜).",
+            "1.0.0-alpha03 — 알파 사이에도 API 가 바뀐다(alpha01 → 02 에서 카탈로그 함수 인자가 functions 로, alpha02 → 03 에서 처리기 팩토리 " +
+                "A2uiMessageProcessor(...) 가 compose.ui 에서 compose.runtime 패키지로 옮겨짐 — 노트에 없는 이동이라 컴파일 오류로 알았다).",
             "compose-ui · material3-a2ui 는 Compose 1.13(compileSdk 37.1)을 요구한다. 이 앱은 BOM 2026.11.01 로 먼저 올린 뒤 넣었다 " +
                 "— 그대로 넣으면 앱 전체 Compose 가 1.13 알파로 끌려 올라간다.",
             "파서는 모든 예외를 A2uiValidationException(VALIDATION_FAILED)으로 감싼다. processInput(파서, json) 은 그것을 " +
