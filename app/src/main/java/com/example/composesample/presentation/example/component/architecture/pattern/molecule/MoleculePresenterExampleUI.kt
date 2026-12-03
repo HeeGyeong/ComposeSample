@@ -235,8 +235,9 @@ private fun MissingClockCard(viewModel: MoleculePresenterViewModel, running: Boo
                 "viewModelScope 에는 처리기가 없어 같은 실패가 앱 크래시가 된다."
         )
         MoleculeNote(
-            "실측: 재구성 루프가 시작하자마자 시계를 찾다 실패하고(처리기가 받는 진짜 원인), 그 정리 과정에서 컴포지션이 " +
-                "닫혀 launchMolecule 의 setContent 가 'The composition is disposed' 를 던진다 — 호출자가 보는 예외는 원인이 아니다."
+            "실측(molecule 2.3.0): 재구성 루프가 시작하자마자 시계를 찾다 실패하고, 그 진짜 원인은 처리기만 받는다. 호출자는 예외 없이 " +
+                "첫 값(42)을 받고 루프는 거기서 멈춘다 — 2.2.0 까지는 정리 과정에서 컴포지션이 닫혀 launchMolecule 의 setContent 가 " +
+                "'The composition is disposed' 를 호출자에게 던졌다(2.3.0 노트의 수정). 지금은 처리기를 보지 않으면 실패를 모른다."
         )
         Button(onClick = { viewModel.runClockExperiments() }, enabled = !running) {
             Text("시계 없이 / 있게 띄워 보기", fontSize = 12.sp)
