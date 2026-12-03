@@ -15,6 +15,9 @@ javaVersion = "21"
 # Kotlin & KSP
 # kotlin-compose 플러그인(Kotlin 2.x) 사용으로 kotlinCompilerExtension 선언 불필요.
 # 2.4.21(2026-10-08, 2.4.20 에서 패치 상향 — DEP-CURRENCY-07): JVM 리플렉션·JS·Wasm·Native·스크립트 버그 수정뿐. compose·power-assert·serialization 플러그인과 kotlin-test-junit 이 이 값을 따른다.
+# 2.5.0(2026-12-02)은 보류(DEP-CURRENCY-42, 2026-12-03 실측) — HotSwan 컴파일러 2.1.0(최신 2.3.0 도)이 2.5.0 에서 없어진
+# IrPluginContext.getMessageCollector() 를 불러 debug 컴파일이 NoSuchMethodError 로 실패하고, Koin Compiler Plugin 1.2.3(최신)은 검증 목록 밖이라
+# 2.4.20 어댑터로 내려가 다른 모듈의 정의(Navigation)를 못 찾아 KOIN-D002 오류 3건 — 두 플러그인이 2.5 를 지원하면 다시(KnownLimitations).
 kotlinVersion = "2.4.21"
 # KSP 2.3.13(2026-11-02, 2.3.12 에서 패치 상향) — Room 생성 코드 40개 파일과 다시 컴파일한 클래스 7,089개(app debug/release/unitTest · data)가
 # 상향 전과 바이트 동일, 다섯 모듈의 앱 컴파일·런타임·테스트·Room 프로세서 클래스패스 변화 0. 바뀌는 것은 KSP 도구 구성

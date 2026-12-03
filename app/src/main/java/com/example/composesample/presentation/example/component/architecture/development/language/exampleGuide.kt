@@ -63,8 +63,11 @@ package com.example.composesample.presentation.example.component.architecture.de
  *   해석 그래프 8구성 중 app 6구성에 `project ':companionlab'` + 이미 쓰던 kotlin-stdlib 2.4.21 만 추가(data · domain · androidTest 런타임 그대로).
  *   화면을 붙인 뒤 app 클래스도 xi 48(pre-release 아님). 게이트: 단위 471(기존 465 테스트별 결과 동일 + CompanionLabTest 6) · lint 25+Hint 1 그대로 ·
  *   SKIPPED 104 그대로. Pixel 8 API 36 에뮬 debug(HotSwan) · release(서명) 화면 결과 동일, 메타데이터 xi 도 기기에서 모듈 50 · 화면 48, FATAL 0
- * - 다음 확인: Kotlin 2.5.0 정식으로 올릴 때 블록만 쓰는 코드를 `-Xcompanion-blocks` 로 컴파일하면 pre-release 표시가 없는지 — 없으면 블록 부분은
- *   모듈 없이 둘 수 있다. companion 확장은 블로그상 그때도 결합 플래그라 모듈에 남는다
+ * - Kotlin 2.5.0 정식(2026-12-02) 단독 컴파일러로 확인(2026-12-03 — 프로젝트는 HotSwan · Koin 컴파일러 플러그인이 2.5.0 에서 깨져 2.4.21 유지,
+ *   KnownLimitations 'Kotlin 2.5.0 — deferred'): 블록만 켜는 `-Xcompanion-blocks` 산출물은 pre-release 가 아니다(xi 48), 결합 플래그는 여전히 xi 50.
+ *   다만 플래그 없는 소비자는 블록 멤버를 부르면 "the feature "companion blocks" is experimental" 오류(2.4.21 의 pre-release 오류 대신) —
+ *   블록을 app 으로 옮기면 app 에도 `-Xcompanion-blocks` 가 필요하다(pre-release 표시는 없음). companion 확장은 결합 플래그라 모듈에 남는다.
+ *   같은 이름 companion 확장 둘의 platform declaration clash 도 2.5.0 에서 그대로
  * JVM 모양(단독 컴파일 javap · 기기 리플렉션 같음):
  * - 블록 `companion { const val MAX_COMPONENT; val ZERO; private var created; fun of() }` → Vector 의 `public static final int MAX_COMPONENT` ·
  *   `private static ZERO` + `public static getZERO()` · `private static created` · `public static of(int, int)`. **중첩 클래스 없음**(`Vector$Companion` 없음)
