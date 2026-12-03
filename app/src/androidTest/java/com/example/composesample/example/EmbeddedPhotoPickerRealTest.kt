@@ -20,7 +20,6 @@ import androidx.photopicker.embedded.EmbeddedPhotoPickerView
 import androidx.photopicker.embedded.ExperimentalPhotoPickerApi
 import androidx.photopicker.embedded.compose.EmbeddedPhotoPicker
 import androidx.photopicker.embedded.compose.EmbeddedPhotoPickerState
-import androidx.photopicker.embedded.compose.ExperimentalPhotoPickerComposeApi
 import androidx.photopicker.embedded.compose.rememberEmbeddedPhotoPickerState
 import androidx.photopicker.embedded.testing.TestEmbeddedPhotoPickerProvider
 import androidx.photopicker.embedded.testing.TestEmbeddedPhotoPickerSession
@@ -56,7 +55,7 @@ private fun TestEmbeddedPhotoPickerProvider.only(): TestEmbeddedPhotoPickerSessi
 private fun TestEmbeddedPhotoPickerProvider.newer(than: TestEmbeddedPhotoPickerSession): TestEmbeddedPhotoPickerSession =
     (sessions - than).single() as TestEmbeddedPhotoPickerSession
 
-@OptIn(ExperimentalPhotoPickerComposeApi::class, ExperimentalPhotoPickerApi::class)
+@OptIn(ExperimentalPhotoPickerApi::class)
 class EmbeddedPhotoPickerRealTest {
 
     @get:Rule

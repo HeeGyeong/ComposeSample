@@ -60,7 +60,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.photopicker.embedded.EmbeddedPhotoPickerView
 import androidx.photopicker.embedded.ExperimentalPhotoPickerApi
 import androidx.photopicker.embedded.compose.EmbeddedPhotoPicker
-import androidx.photopicker.embedded.compose.ExperimentalPhotoPickerComposeApi
 import androidx.photopicker.embedded.compose.rememberEmbeddedPhotoPickerState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -69,7 +68,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /*
- * Embedded Photo Picker 실물 탭(#154) — photopicker-embedded(-compose) 1.0.0-alpha03.
+ * Embedded Photo Picker 실물 탭(#154) — photopicker-embedded(-compose) 1.0.0-beta01(아래 동작은 alpha03 에서 쟀다 — beta01 은 Compose 판의
+ * 실험 주석만 빠진 같은 소스이고 View 판은 클래스 바이트가 같다. 상향 전후 Pixel 8 API 36 에뮬에서 세션 · 선택 · 권한 기록 동일).
  * View 판 예제는 EmbeddedPhotoPickerView(AndroidView 로 감쌈), Compose 판 예제는 EmbeddedPhotoPicker + rememberEmbeddedPhotoPickerState.
  * 조건(API 34 + U 확장 15)이 안 되는 기기에서는 조건 카드만 보인다 — 피커 클래스를 부르는 코드는 조건 분기 안의 함수에만 있다.
  */
@@ -139,7 +139,6 @@ fun EmbeddedPickerComposeRealTab() {
 
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 @RequiresExtension(extension = Build.VERSION_CODES.UPSIDE_DOWN_CAKE, version = 15)
-@OptIn(ExperimentalPhotoPickerComposeApi::class)
 @Composable
 private fun ComposeRealPicker(support: EmbeddedPickerSupport) {
     val context = LocalContext.current

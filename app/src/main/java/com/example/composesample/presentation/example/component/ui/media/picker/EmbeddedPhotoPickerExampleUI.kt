@@ -77,7 +77,7 @@ import kotlin.random.Random
  * Embedded Photo Picker Example UI
  *
  * Android의 Embedded Photo Picker 패턴을 시뮬레이션하여 보여주는 예제입니다(Sheet · Ordered · Filter · Config — 어느 기기에서나).
- * 다섯째 '실물' 탭(#154)은 photopicker-embedded 1.0.0-alpha03 의 View EmbeddedPhotoPickerView 를 AndroidView 로 감싸 실제로 띄운다
+ * 다섯째 '실물' 탭(#154)은 photopicker-embedded 1.0.0-beta01 의 View EmbeddedPhotoPickerView 를 AndroidView 로 감싸 실제로 띄운다
  * (EmbeddedPickerRealCards.kt — API 34 + U 확장 15 기기에서만, 아니면 조건 카드).
  */
 @Composable

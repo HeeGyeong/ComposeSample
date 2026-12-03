@@ -73,11 +73,11 @@ import androidx.core.net.toUri
  *
  * 블로그의 핵심 패턴을 시뮬레이션합니다(앞 네 탭 — 어느 기기에서나 같은 흐름):
  * 1. 가용성 체크 (API 34 + SDK Extensions 15)
- * 2. BottomSheet 통합 아키텍처 + 펼침 상태 동기화(alpha03: state.isExpanded)
+ * 2. BottomSheet 통합 아키텍처 + 펼침 상태 동기화(alpha03 부터 state.isExpanded)
  * 3. 선택 동기화 오너십 모델 (앱 목록만 지우는 함정)
  * 4. URI 수명 관리 + 5,000 그랜트 제한
  *
- * 다섯째 '실물' 탭(#154)은 photopicker-embedded-compose 1.0.0-alpha03 의 EmbeddedPhotoPicker 를 실제로 띄운다
+ * 다섯째 '실물' 탭(#154)은 photopicker-embedded-compose 1.0.0-beta01 의 EmbeddedPhotoPicker 를 실제로 띄운다
  * (EmbeddedPickerRealCards.kt). 라이브러리 minSdk 는 24 — API 34 + U 확장 15 는 런타임에 SdkExtensions 로 가른다.
  */
 
@@ -158,7 +158,7 @@ fun EmbeddedPickerComposeExampleUI(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("BottomSheet\n통합", "선택\n동기화", "URI\n수명", "아키텍처", "실물\nalpha03").forEachIndexed { i, label ->
+            listOf("BottomSheet\n통합", "선택\n동기화", "URI\n수명", "아키텍처", "실물\nbeta01").forEachIndexed { i, label ->
                 PickerTab(
                     text = label,
                     isSelected = selectedTab == i,

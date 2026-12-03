@@ -324,7 +324,9 @@ moleculeRuntime = "2.3.0"
 # @RequiresApi(34) + @RequiresExtension(UPSIDE_DOWN_CAKE, 15) — 기기 조건은 런타임에 SdkExtensions 로 가른다.
 # module 런타임 요구: annotation 1.9.1 · compose runtime/ui 1.8.1 · coroutines 1.9.0 · stdlib 2.2.20 · (testing) androidx.test:core 1.7.0 — 전부 프로젝트 이하.
 # 같은 그룹의 photopicker-activity(PickVisualMedia 이관)는 activity 1.14.0-alpha03 을 요구해 넣지 않았다(앱 전체 activity 를 알파로 끌어올림).
-photopicker = "1.0.0-alpha03"
+# beta01(2026-12-02, DEP-CURRENCY-46 — 사용자 승인 2026-12-03): Compose 판 실험 주석(ExperimentalPhotoPickerComposeApi)이 없어지고 API 가 정식 —
+# 소스 차이는 그 주석 4줄뿐 · View 판 embedded 와 testing 은 클래스 바이트 동일 · compose minAGP 9.3.1(충족) · 해석 차이는 세 좌표뿐. opt-in 2곳 제거.
+photopicker = "1.0.0-beta01"
 
 # AppState(#163, 2026-11-27 신규 — 사용자 승인) — Compose runtime 을 UI 밖 상태 계층으로: StateStore(타입 키 저장소) · statestore-datastore
 # (PersistToDataStore 키를 파일에 동기화) · transform(헤드리스 컴포지션으로 파생 State) · transform-testing(transformTest).

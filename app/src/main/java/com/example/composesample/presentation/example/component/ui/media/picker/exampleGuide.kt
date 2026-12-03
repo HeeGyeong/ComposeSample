@@ -19,7 +19,10 @@ package com.example.composesample.presentation.example.component.ui.media.picker
  *   alpha03 실물(아래 #154 절)에서는 deselectUri 뒤 약 0.5초에 회수 콜백이 왔다 — 앱 목록은 회수 콜백 한 곳에서 지우고,
  *   앱 목록만 지우면 피커에 선택 · 권한이 남는다는 오너십 분리(피커=선택 가능 항목, 앱=선택 결과 표현·영속화)는 그대로
  *
- * ## #154 두 예제의 '실물' 탭 — photopicker-embedded(-compose) 1.0.0-alpha03 (EmbeddedPickerRealCards · EmbeddedPickerRealLab)
+ * ## #154 두 예제의 '실물' 탭 — photopicker-embedded(-compose) 1.0.0-beta01 (EmbeddedPickerRealCards · EmbeddedPickerRealLab)
+ * - beta01(2026-12-03 상향, DEP-CURRENCY-46): ExperimentalPhotoPickerComposeApi 가 없어지고 EmbeddedPhotoPicker · EmbeddedPhotoPickerState ·
+ *   rememberEmbeddedPhotoPickerState 가 정식 API — 소스 차이는 그 주석뿐이고 View 판 · testing 은 클래스 바이트 동일. 아래 실측은 alpha03 에서 했고
+ *   상향 전후 Compose 판 실물 탭(세션 열림 · 사진 2장 선택 · 권한 2건 · 오류 0)이 같았다
  * - 공식 문서(임베디드 포토 피커): https://developer.android.com/training/data-storage/shared/photo-picker/embedded
  * - 릴리스 노트(alpha03 — photopicker · photopicker-compose · photopicker-testing 이 -embedded · -embedded-compose · -embedded-testing 으로,
  *   rememberEmbeddedPhotoPickerState 의 inputs 제거 → key 블록, onError · surfacePackage · notifyVisibilityChanged): https://developer.android.com/jetpack/androidx/releases/photopicker
