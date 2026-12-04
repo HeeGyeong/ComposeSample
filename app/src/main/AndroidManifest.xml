@@ -127,9 +127,13 @@
 
         <!-- Blog example activity -->
         <!-- supportsPictureInPicture: 이 선언이 없으면 enterPictureInPictureMode 가 false 를 돌려주고 아무 일도 일어나지 않는다.
-             configChanges: PiP 진입/복귀는 화면 크기 변경이라, 선언하지 않으면 액티비티가 재생성되어 예제 상태가 초기화된다. (PictureInPictureExample) -->
+             configChanges: PiP 진입/복귀는 화면 크기 변경이라, 선언하지 않으면 액티비티가 재생성되어 예제 상태가 초기화된다. (PictureInPictureExample)
+             enableOnBackInvokedCallback: targetSdk 35 는 기본이 꺼짐이라, 켜지 않으면 엣지 스와이프가 진행률 없이 뒤로 가기 한 번으로만 온다 —
+             PredictiveBackHandler 의 progress 가 이벤트 없이 끝나 PredictiveBack 예제가 '진행률 0%' 인 채 닫혔다(Pixel 8 API 36 에뮬 실측).
+             액티비티 단위 선언은 API 34 부터 읽힌다(API 33 은 application 단위만) — 예제 호스트에만 켠다. -->
         <activity
             android:name=".presentation.example.BlogExampleActivity"
+            android:enableOnBackInvokedCallback="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:supportsPictureInPicture="true"
             android:theme="@style/Theme.ComposeSample"
