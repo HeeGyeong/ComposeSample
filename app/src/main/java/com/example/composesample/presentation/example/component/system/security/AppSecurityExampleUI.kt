@@ -46,7 +46,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.androidx.compose.koinViewModel
 import java.security.KeyStore
-import java.security.MessageDigest
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -58,8 +57,8 @@ import javax.crypto.spec.GCMParameterSpec
  * 3가지 보안 패턴을 한 화면에서 데모합니다.
  * 1) Certificate Pinning  — 실제 OkHttp CertificatePinner 로 공개 호스트에 TLS 요청 (핀 조회 / 일치 / 불일치)
  *    1-2) 인증서 차단 목록 — 같은 비밀 요청을 검사 자리(Interceptor · 네트워크 Interceptor · HostnameVerifier)만 바꿔 비교 
- * 2) Secure Storage      — AndroidKeyStore + AES-GCM 으로 평문 암호화/복호화 (EncryptedSharedPreferences 내부 동작과 동일)
- * 3) Play Integrity Mock — 토큰 디코딩 + verdict 필드 파싱 (실제 호출 없이 Mock JSON)
+ * 2) Secure Storage      — AndroidKeyStore + AES-GCM 으로 평문 암호화/복호화 (Keystore 키로 직접 암호화하는 최소 패턴)
+ * 3) Play Integrity Mock — verdict 필드를 읽어 판정하는 모양만(실제 호출 · 토큰 디코딩 없이 고정된 Mock 값)
  */
 @Composable
 fun AppSecurityExampleUI(onBackEvent: () -> Unit) {
@@ -437,7 +436,7 @@ private fun SecureStorageSection() {
     var error by remember { mutableStateOf<String?>(null) }
 
     SectionCard(title = "② Secure Storage (AndroidKeyStore + AES-GCM)") {
-        BodyText("EncryptedSharedPreferences 내부 동작과 동일한 패턴 — AndroidKeyStore 에 AES 키를 생성하여 export 불가능한 상태로 보관하고, AES-GCM 으로 평문을 암호화합니다. 키 자체는 앱 외부로 노출되지 않으며, IV 는 매 암호화마다 재생성해 저장해야 합니다.")
+        BodyText("Keystore 키로 직접 암호화하는 최소 패턴 — AndroidKeyStore 에 AES 키를 생성하여 export 불가능한 상태로 보관하고, AES-GCM 으로 평문을 암호화합니다(EncryptedSharedPreferences 는 이 위에 Tink 키셋을 한 겹 더 둔다). 키 자체는 앱 외부로 노출되지 않으며, IV 는 매 암호화마다 재생성해 저장해야 합니다.")
 
         Spacer(modifier = Modifier.height(8.dp))
         Text("평문", color = Color(0xFFB0BEC5), fontSize = 12.sp)
@@ -572,17 +571,14 @@ private data class MockIntegrityVerdict(
 )
 
 private fun mockVerdict(genuine: Boolean): MockIntegrityVerdict {
-    val nonce = "nonce-${System.currentTimeMillis()}"
-    val expectedHash = MessageDigest.getInstance("SHA-256")
-        .digest(nonce.toByteArray())
-        .joinToString("") { "%02x".format(it) }
-    // 검증 시연을 위해 서버 nonce 와 동일하다고 가정 (실제로는 서버가 응답 nonce 와 비교)
+    // Mock 이라 nonce 를 실제로 주고받지 않는다 — genuine 이면 '서버가 보낸 nonce 와 응답의 nonce 가 같았다'고 가정한다
+    // (실제로는 서버가 발급한 nonce 를 요청에 넣고, 응답 토큰 안의 nonce 와 서버에서 비교한다)
     return if (genuine) {
         MockIntegrityVerdict(
             appRecognitionVerdict = "PLAY_RECOGNIZED",
             deviceRecognitionVerdict = "MEETS_DEVICE_INTEGRITY",
             appLicensingVerdict = "LICENSED",
-            nonceMatched = expectedHash.isNotEmpty()
+            nonceMatched = true
         )
     } else {
         MockIntegrityVerdict(

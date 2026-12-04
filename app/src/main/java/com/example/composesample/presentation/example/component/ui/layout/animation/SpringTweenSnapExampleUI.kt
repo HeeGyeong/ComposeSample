@@ -80,7 +80,7 @@ fun SpringTweenSnapExampleUI(onBackEvent: () -> Unit) {
                     title = "spring 파라미터",
                     description = "dampingRatio: 바운스 강도\n" +
                             "  HIGH_BOUNCY(0.2) > MEDIUM_BOUNCY(0.5) > LOW_BOUNCY(0.75) > NO_BOUNCY(1.0)\n" +
-                            "stiffness: 이동 속도 (HIGH_BOUNCY > MEDIUM > LOW > VERY_LOW)\n" +
+                            "stiffness: 이동 속도 (StiffnessHigh > Medium > MediumLow > Low > VeryLow)\n" +
                             "visibilityThreshold: 목표와 이 값 차이 이하면 완료로 간주\n" +
                             "특징: 지속 시간 파라미터 없음 — 물리 법칙으로 자동 결정",
                     bgColor = Color(0xFFFFF8E1)
@@ -122,7 +122,7 @@ fun SpringTweenSnapExampleUI(onBackEvent: () -> Unit) {
                     title = "keyframes 패턴",
                     description = "durationMillis: 전체 시간\n" +
                             "value at timeMs: 특정 시점의 중간값 지정\n" +
-                            "value at timeMs using easing: 이전 구간 이징 지정\n" +
+                            "value at timeMs using easing: 그 키프레임에서 시작하는 구간의 이징 지정\n" +
                             "예: 0.dp at 0 → 240.dp at 300(오버슈팅) → 200.dp at 600",
                     bgColor = Color(0xFFEDE7F6)
                 )

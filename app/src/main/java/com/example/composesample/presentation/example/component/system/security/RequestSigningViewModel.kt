@@ -47,6 +47,7 @@ private const val HEADER_SIGNATURE = "X-Signature"
  *  - [Scenario.TAMPERED_BODY]     : 서명 후 바디를 바꿔치기 → 바디 해시가 달라져 서명 불일치
  *  - [Scenario.EXPIRED_TIMESTAMP] : 서명 자체는 유효하지만 타임스탬프가 창 밖 → 거절
  *  - [Scenario.REPLAY]            : 직전에 통과한 요청을 그대로 재전송 → 같은 nonce 라 거절
+ *    (허용 창 60초 안에서 — 창을 지난 재전송은 신선도 검사에서 먼저 걸린다)
  *
  * 마지막 시나리오가 중요한 이유: 서명만으로는 재전송을 막지 못한다. 가로챈 요청은 서명이 멀쩡하므로,
  * 서버가 nonce 를 기억하고 타임스탬프로 창을 좁혀야 비로소 한 번만 유효해진다.

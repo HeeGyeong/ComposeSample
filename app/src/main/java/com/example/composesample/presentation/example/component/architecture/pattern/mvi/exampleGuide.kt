@@ -17,7 +17,7 @@ package com.example.composesample.presentation.example.component.architecture.pa
  *
  * 추가 구성 요소 (3-layer MVI):
  * - UiEffect(SideEffect) — 1회성 이벤트 (토스트, 화면 전환, 스낵바)
- *   SharedFlow로 관리 (StateFlow는 재방출되므로 부적합)
+ *   Channel 로 관리(이 예제) — StateFlow 는 새 수집자에게 마지막 값을 다시 주므로 1회성 이벤트에 부적합
  *
  * 상태 설계 원칙:
  * - UiState는 항상 완전한 스냅샷 — 부분 상태 없음

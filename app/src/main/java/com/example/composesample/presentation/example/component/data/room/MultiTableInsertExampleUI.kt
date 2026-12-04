@@ -73,7 +73,7 @@ fun MultiTableInsertExampleUI(onBackEvent: () -> Unit) {
                   → 자식 DAO 4개 (Author/Post/Tag/PostTag) 가 보일러플레이트 없이 insert/insertAll 재사용
                 • db.withTransaction { ... } 으로 다중 테이블 insert 를 원자적으로 묶음
                   → 트랜잭션 도중 예외 발생 시 모든 테이블 변경 롤백
-                • In-memory DB 사용 (앱 재시작 시 초기화)
+                • In-memory DB 사용 (화면을 다시 열면 초기화)
                 """.trimIndent(),
                 fontSize = 13.sp,
                 fontFamily = FontFamily.Monospace

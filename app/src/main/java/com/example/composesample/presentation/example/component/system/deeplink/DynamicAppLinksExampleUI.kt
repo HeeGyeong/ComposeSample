@@ -406,7 +406,7 @@ private fun LiveTestTab() {
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
-                                text = "실제 링크를 클릭하여 동작을 확인하세요",
+                                text = "링크를 눌러 열어 봅니다 — 결과의 앱/웹 표시는 실제 판정이 아니라 기대값입니다",
                                 fontSize = 12.sp,
                                 color = Color.White.copy(alpha = 0.8f)
                             )
@@ -749,7 +749,7 @@ private fun PerformanceMetricsCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Dynamic App Links의 성능 메트릭을 실시간으로 측정합니다",
+                text = "성능 메트릭 화면의 모양을 보이는 예시입니다(수치는 고정된 예시 값)",
                 fontSize = 12.sp,
                 color = Color.White.copy(alpha = 0.8f)
             )

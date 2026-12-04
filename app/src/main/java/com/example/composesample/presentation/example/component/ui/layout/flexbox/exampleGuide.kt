@@ -52,10 +52,9 @@ package com.example.composesample.presentation.example.component.ui.layout.flexb
  *   IllegalStateException("Accessing shownItemCount before it is set") — release 는 화면 진입 크래시, debug 는 HotSwan
  *   live edit 가 삼켜 조용히 비었다(EX-FLOWOVERFLOW-01, 2026-09-29 수정). 이 예제는 라벨을 람다로 넘겨 drawBehind 에서
  *   그리고, 칩 크기는 가장 긴 문구로 미리 잡는다. ContextualFlowRow 는 인디케이터를 측정 중에 서브컴포즈해 해당 없음
- * - ⚠️ 이 프로젝트가 해석하는 foundation-layout 1.11.4(ComposeBom 2026.06.01) 기준, overflow 파라미터를 받는 FlowRow/FlowColumn/
+ * - ⚠️ 이 프로젝트가 해석하는 foundation-layout 1.13.1(ComposeBom 2026.12.00)에서도, overflow 파라미터를 받는 FlowRow/FlowColumn/
  *   ContextualFlowRow/ContextualFlowColumn 오버로드는 전부 `@Deprecated("The overflow parameter has been
- *   deprecated")` 로 표시돼 있다(javap 로 확인, replaceWith 없음 — 1.11.1 에서 처음 확인했고 1.11.4 에서도 동일). 그럼에도 이 버전에서 FlowRowOverflow 를
+ *   deprecated")` 로 표시돼 있다(javap 로 확인, replaceWith 없음 — 1.11.1 에서 처음 확인했고 1.11.4 · 1.13.1 에서도 동일). 그럼에도 이 버전에서 FlowRowOverflow 를
  *   전달할 수 있는 유일한 진입점이라 대체 API가 없어, 해당 호출부에만 `@Suppress("DEPRECATION")` 을 최소
- *   범위로 적용했다. Compose 1.12+ 로 올라가면(로컬 SDK android-37 미설치로 현재는 마이그레이션 보류)
- *   비-deprecated 대체 오버로드가 생겼는지 재확인할 것.
+ *   범위로 적용했다. 1.13.1 에도 overflow 를 받는 비-deprecated 대체 오버로드는 없다(2026-12-04 재확인).
  */

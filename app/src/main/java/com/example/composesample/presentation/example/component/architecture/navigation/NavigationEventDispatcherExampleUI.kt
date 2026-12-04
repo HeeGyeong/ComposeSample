@@ -475,8 +475,6 @@ private fun GatingCard(
     }
 }
 
-// ==================== 6. 함정 ====================
-
 // ==================== 6. 1.2.0 — 입력원이 핸들러 상태를 안다 ====================
 
 @Composable
@@ -635,7 +633,7 @@ private class GateAwareInput : NavigationEventInput() {
 
 @Composable
 private fun PitfallCard() {
-    SectionCard(title = "6. 걸리는 것들") {
+    SectionCard(title = "7. 걸리는 것들") {
         PitfallRow(
             "Local 을 채우지 않으면 바로 예외",
             "컴포저블 핸들러는 디스패처를 CompositionLocal 에서 찾는다. 루트를 만들 때는 " +
@@ -674,7 +672,7 @@ private fun PitfallCard() {
             "이 라이브러리는 Compose 버전의 하한을 건다",
             "navigationevent-compose 1.1.2·1.2.0 의 pom 은 compose ui/runtime 1.11.2 를 요구한다. BOM 이 1.11.1 을 " +
                 "가리키던 시절(2026.05.00)에는 높은 쪽이 이겨 그 둘만 1.11.2 로 올라가는 패치 스큐가 생겼고, " +
-                "BOM 2026.06.01(1.11.4)로 올린 지금은 BOM 쪽이 더 높아 스큐가 사라졌다. 실제로 쓰는 API(HostDefaultKey)는 " +
+                "BOM 2026.06.01(1.11.4)부터는 BOM 쪽이 더 높아 스큐가 사라졌다(지금은 1.13 대). 실제로 쓰는 API(HostDefaultKey)는 " +
                 "1.11.1 에도 있어 호환 요구일 뿐이지만, BOM 을 1.11.2 미만으로 내리면 다시 끌어올려진다."
         )
     }

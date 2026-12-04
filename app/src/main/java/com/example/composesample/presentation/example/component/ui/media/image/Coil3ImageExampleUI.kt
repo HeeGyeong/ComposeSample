@@ -337,8 +337,8 @@ private fun ImageLoaderCustomizationCard(imageLoader: ImageLoader) {
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "이 화면의 모든 이미지는 아래처럼 직접 구성한 ImageLoader 를 사용합니다. " +
-                    "메모리 캐시 비율, 디스크 캐시 크기/위치, crossfade 등을 한곳에서 제어합니다.",
+            text = "이 화면의 모든 이미지는 직접 구성한 ImageLoader(메모리 캐시 비율 · crossfade)를 사용합니다. " +
+                    "아래 코드는 거기에 디스크 캐시 크기/위치까지 한곳에서 구성하는 예입니다.",
             fontSize = 12.sp,
             color = Color(0xFF757575),
             lineHeight = 16.sp

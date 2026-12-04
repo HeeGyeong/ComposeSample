@@ -250,7 +250,8 @@ private fun SnapshotReadTrackingCard() {
             Text(
                 text = "MutableState 를 읽는 동안 Compose 는 '이 Composable 이 이 state 를 읽었다'를 스냅샷 시스템에 기록합니다. " +
                         "값이 바뀌면 그 state 를 읽은 Composable 만 무효화(리컴포즈)됩니다. 아래에서 A 만 올리면 B 카드의 " +
-                        "컴포지션 횟수는 그대로임을 확인하세요.",
+                        "컴포지션 횟수는 그대로입니다 — 여기서는 부모가 두 값을 읽어 넘기므로, B 가 건너뛰어지는 직접 이유는 " +
+                        "'파라미터가 그대로'라서입니다(읽은 스코프만 무효화되는 모습은 Composition Observer 예제).",
                 fontSize = 12.sp,
                 color = Color(0xFF757575),
                 lineHeight = 16.sp

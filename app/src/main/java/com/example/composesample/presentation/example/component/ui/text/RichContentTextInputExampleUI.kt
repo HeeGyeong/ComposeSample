@@ -105,7 +105,7 @@ private fun RichContentConceptCard() {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "receiveContent 개요",
+                text = "contentReceiver 개요",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF1976D2)
@@ -122,7 +122,7 @@ private fun RichContentConceptCard() {
 
             val comparisons = listOf(
                 Triple("일반 TextField", "텍스트 입력만 지원", "기본"),
-                Triple("receiveContent 적용", "텍스트 + 이미지/파일 수신", "Foundation 1.7+")
+                Triple("contentReceiver 적용", "텍스트 + 이미지/파일 수신", "Foundation 1.7+")
             )
             comparisons.forEach { (name, support, req) ->
                 Row(
@@ -157,7 +157,7 @@ private fun ReceiveContentTextFieldCard(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "receiveContent 적용 TextField",
+                text = "contentReceiver 적용 TextField",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF388E3C)
@@ -398,10 +398,10 @@ private fun ApiRequirementCard() {
             Spacer(modifier = Modifier.height(8.dp))
 
             val notes = listOf(
-                "Compose Foundation 1.7.0+ 에서 receiveContent 지원",
+                "Compose Foundation 1.7.0+ 에서 Modifier.contentReceiver 지원",
                 "API 33+ (Android 13)에서 키보드 이미지 삽입 지원",
                 "하위 버전에서는 클립보드 붙여넣기로만 수신 가능",
-                "hintMimeTypes: IME에 수신 가능 타입을 선언하는 힌트",
+                "받을 항목은 리스너 안에서 consume { } 으로 직접 고른다(힌트 인자 없음)",
                 "@ExperimentalFoundationApi 옵트인 필요"
             )
             notes.forEach { note ->

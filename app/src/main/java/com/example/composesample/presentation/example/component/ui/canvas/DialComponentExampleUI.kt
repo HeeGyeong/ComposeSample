@@ -194,7 +194,7 @@ private fun RangeDialCard() {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "2. Range Dial (225°~270°)",
+                text = "2. Range Dial (시작 225° · 범위 270°)",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF212121),

@@ -201,7 +201,7 @@ fun BiometricAuthExampleUI(onBackEvent: () -> Unit) {
 
             ScenarioCard(
                 title = "1) 기본 인증 (Class2, 폴백 없음)",
-                description = "폴백을 주지 않으면 라이브러리가 시스템 문구의 기본 취소 버튼을 붙인다. 누르면 Error로 종료. (alpha05 의 NegativeButton 은 alpha06+ 에서 internal 로 바뀌었다)",
+                description = "폴백을 주지 않으면 라이브러리가 시스템 문구의 기본 취소 버튼을 붙인다. 누르면 Error로 종료. (1.4.0 알파 초기의 NegativeButton 은 alpha06 에서 internal 이 되어 정식 1.4.0 에는 없다)",
                 buttonLabel = "기본 인증 시작",
                 enabled = availability.canAuthenticate,
                 onClick = { launcher.launch(basicRequest) }

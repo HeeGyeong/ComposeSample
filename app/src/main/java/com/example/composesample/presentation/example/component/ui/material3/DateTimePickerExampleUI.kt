@@ -26,7 +26,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DatePickerState
 import androidx.compose.material3.DateRangePicker
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
@@ -118,11 +117,11 @@ private fun OverviewCard() {
                 "시간대에 따라 하루가 밀린다 — 서울(UTC+9)과 LA(UTC-8)에서 밀리는 방향이 반대다."
         )
         Spacer(modifier = Modifier.height(6.dp))
-        TableRow("API", "material3 1.4.0", isHeader = true)
+        TableRow("API", "material3 1.5.0", isHeader = true)
         TableRow("DatePicker · DatePickerDialog", "안정 — DisplayMode(달력 · 입력), SelectableDates")
         TableRow("DateRangePicker", "안정 — selectedStart/EndDateMillis")
-        TableRow("TimePicker · TimeInput", "@ExperimentalMaterial3Api — TimePickerState(hour 0..23)")
-        TableRow("TimePickerDialog", "1.4.0 신규 · 안정 — 모드 전환 버튼(TimePickerDialogDefaults.DisplayModeToggle)")
+        TableRow("TimePicker · TimeInput", "안정(1.4 대에는 @ExperimentalMaterial3Api) — TimePickerState(hour 0..23)")
+        TableRow("TimePickerDialog", "1.4.0 에서 추가 · 안정 — 모드 전환 버튼(TimePickerDialogDefaults.DisplayModeToggle)")
         Spacer(modifier = Modifier.height(6.dp))
         CodeBlock(
             "// 읽기 — UTC 로\n" +
@@ -335,7 +334,6 @@ private fun DateRangeCard() {
 
 // ==================== 5. TimePicker ====================
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimePickerCard(pickedDateMillis: Long?) {
     val context = LocalContext.current

@@ -101,7 +101,7 @@ private fun OverviewCard() {
     SectionCard(
         title = "✨ New Shadow API — dropShadow / innerShadow",
         description = "Compose 1.9 에서 추가된 두 모디파이어는 Shadow 값 하나로 radius·spread·offset·color(또는 brush)·alpha·blendMode 를 모두 받는다. " +
-            "이 프로젝트가 쓰는 Compose 1.11.4 에서는 opt-in 없이 바로 쓸 수 있다.",
+            "이 프로젝트의 Compose(1.13)에서도 opt-in 없이 바로 쓸 수 있다.",
         containerColor = Color(0xFFE3F2FD)
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

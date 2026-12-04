@@ -139,7 +139,7 @@ private fun ConceptCard() {
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "⚠️ 실측: androidx.tracing:tracing 1.2.0 은 이 프로젝트의 debugRuntimeClasspath 에는 " +
+                text = "⚠️ 실측(작성 당시): androidx.tracing:tracing 1.2.0 은 이 프로젝트의 debugRuntimeClasspath 에는 " +
                         "이미 전이 해석돼 있었지만 debugCompileClasspath 에는 없어, Trace 클래스를 코드에서 " +
                         "직접 쓰려면 build.gradle 에 명시적 의존성 선언이 필요했습니다.",
                 fontSize = 11.sp,

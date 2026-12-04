@@ -81,8 +81,8 @@ fun ComposeTestingExampleUI(onBackEvent: () -> Unit) {
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Compose UI 테스트는 실기기 없이 JVM에서 실행 가능합니다.\n" +
-                                    "Semantics 트리를 통해 UI 요소를 찾고 상호작용합니다.",
+                            text = "Compose UI 테스트는 Semantics 트리를 통해 UI 요소를 찾고 상호작용합니다.\n" +
+                                    "아래 예시는 기기 · 에뮬레이터에서 도는 계측 테스트(androidTest)입니다.",
                             fontSize = 13.sp,
                             color = Color.White.copy(alpha = 0.9f),
                             lineHeight = 20.sp

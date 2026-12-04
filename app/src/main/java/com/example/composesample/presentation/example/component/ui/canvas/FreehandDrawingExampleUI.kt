@@ -1075,6 +1075,7 @@ private fun MviPatternCard() {
                             ))
                         }
                     )
+                    // 아래는 간추린 모양 — 실제 리듀서는 liveStroke null · 빈 스택을 먼저 검사한다
                     EndStroke -> state.copy(
                         strokes = state.strokes + state.liveStroke!!,
                         liveStroke = null,

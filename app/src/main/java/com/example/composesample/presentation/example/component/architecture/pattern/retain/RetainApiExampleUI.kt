@@ -373,7 +373,7 @@ private fun HeaderCard(onBackEvent: () -> Unit) {
                     color = Color(0xFF212121)
                 )
                 Text(
-                    text = "retain { } 실물 — runtime-retain 1.13.0",
+                    text = "retain { } 실물 — runtime-retain 1.13.1",
                     fontSize = 13.sp,
                     color = Color(0xFF757575)
                 )
@@ -819,7 +819,7 @@ private fun RegistryTab() {
 
         NoteCard(
             title = "목적지별 보존을 직접 만들 때",
-            text = "프로젝트의 navigation3 1.2.0 과 최신 1.3.0-alpha02 에는 retain 용 NavEntryDecorator 가 없습니다" +
+            text = "프로젝트의 navigation3 1.2.2 와 작성 당시 최신이던 1.3.0-alpha02 에는 retain 용 NavEntryDecorator 가 없습니다" +
                     "(aar 확인). 목적지 단위로 보존하려면 이 레지스트리를 목적지 키로 감싸고, 백스택에서 빠진 목적지는 " +
                     "clearChild 로 비워야 합니다 — 비우지 않으면 레지스트리가 폐기될 때까지 남습니다(KDoc)."
         )

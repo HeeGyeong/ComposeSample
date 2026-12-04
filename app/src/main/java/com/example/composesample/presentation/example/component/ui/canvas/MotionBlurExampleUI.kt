@@ -391,8 +391,7 @@ private fun BlurMaskFilterDemo() {
                     )
                     Text(
                         text = "Canvas의 Paint에 BlurMaskFilter를 설정하여 블러를 적용합니다.\n" +
-                                "drawWithContent와 Modifier.graphicsLayer의 조합으로 구현합니다.\n" +
-                                "softwareLayer = true 설정이 필수입니다.",
+                                "이 예제는 Canvas 와 graphicsLayer(compositingStrategy = Offscreen) 조합으로 그립니다.",
                         fontSize = 13.sp,
                         color = Color(0xFF757575),
                         lineHeight = 18.sp

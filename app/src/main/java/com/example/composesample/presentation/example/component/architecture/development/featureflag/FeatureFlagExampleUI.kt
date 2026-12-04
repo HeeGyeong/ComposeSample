@@ -288,7 +288,7 @@ private fun ConsumerPreviewCard(store: FeatureFlagStore) {
     // 구독을 위해 collectAsState 로 다시 읽음 → reactive 동작 시연
     val flags by store.flags.collectAsState()
 
-    // type-safe 조회: 잘못된 타입 접근이 컴파일 타임에 막힘
+    // 타입별 조회 — 값 타입이 다르면 as? 가 null 이라 기본값으로 떨어진다(런타임 검사)
     val profileEnabled = (flags[FeatureFlag.NewProfileUi.key] as? FlagValue.Bool)?.value ?: false
     val paymentBeta = (flags[FeatureFlag.PaymentBeta.key] as? FlagValue.Bool)?.value ?: false
     val homeLayout = (flags[FeatureFlag.HomeLayout.key] as? FlagValue.Choice)?.value ?: "list"

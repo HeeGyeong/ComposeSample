@@ -450,9 +450,8 @@ private fun CaveatsCard() {
                     "이벤트를 주입할 수 있는 default 테스트 훅으로 존재하지만 @ExperimentalIndirectPointerApi로 " +
                     "게이팅돼 있고(IndirectPointerInputModifierNode 자체와는 별도 opt-in), 프로덕션 예제 " +
                     "코드에서는 사용하지 않는다.\n" +
-                    "• 이 실기기(설치된 앱이 별도 사용자 프로필 소속이라 서명 충돌로 재설치 불가)에서는 " +
-                    "합성 이벤트 주입 → onIndirectPointerEvent() 도달 여부를 계측하지 못했다 — 원시 캡처 " +
-                    "카드는 프로브 컴파일까지만 검증됐고 실제 디스패치는 미검증 상태다.\n" +
+                    "• 합성 이벤트 주입 → onIndirectPointerEvent() 도달은 계측하지 못했다 — 원시 캡처 " +
+                    "카드는 프로브 컴파일까지만 확인했고, 실제 디스패치는 트랙패드가 연결된 기기에서 확인이 필요하다.\n" +
                     "• 실동작 2 상단(Press/Move/Release, Touch/Mouse/Stylus)는 이 기기 터치스크린으로도 " +
                     "바로 재현 가능 — 위 상자를 눌러보면 즉시 초록 칩이 켜진다.",
                 fontSize = 11.sp,

@@ -59,7 +59,7 @@ class MVIExampleViewModel(private val fetchDataUseCase: FetchDataUseCase) : View
             this[index] = newValue
         }
         reduce { it.copy(items = updatedItems) }
-        sendEffect(MVISideEffect.ShowToast("아이템 $index 변경됨"))
+        sendEffect(MVISideEffect.ShowToast("아이템 ${index + 1} 변경됨"))
     }
 
     // API 데이터 요청 및 처리

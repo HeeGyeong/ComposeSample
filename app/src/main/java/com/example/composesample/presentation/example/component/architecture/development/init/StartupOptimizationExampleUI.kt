@@ -174,12 +174,12 @@ private fun KoinLazySection() {
         CodeBlock(
             """// Koin 모듈 선언
 val appModule = module {
-    single { HeavyRepository(get()) }  // 앱 시작 시 즉시 생성
+    single { HeavyRepository(get()) }  // 처음 요청될 때 생성(createdAtStart = true 면 startKoin 때)
 }
 
 // ViewModel에서 사용
 class MyViewModel : ViewModel() {
-    // Application.onCreate() 시점에 이미 생성됨
+    // ViewModel 이 만들어지는 순간 함께 생성된다(쓰지 않아도)
     private val repo: HeavyRepository = get()
 }"""
         )

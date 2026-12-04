@@ -730,7 +730,7 @@ private fun PrebuiltBridgesSection() {
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(4.dp))
-        InfoText("lifecycle-livedata-ktx 제공. LiveData를 cold Flow로 변환합니다.\nLifecycle이 STARTED 이상일 때만 값을 방출합니다.")
+        InfoText("lifecycle-livedata-ktx 제공. LiveData를 cold Flow로 변환합니다.\n수집하는 동안만 LiveData 를 관찰합니다 — STARTED 조건은 asFlow 가 아니라 수집하는 쪽(collectAsStateWithLifecycle)의 것입니다.")
         Spacer(modifier = Modifier.height(6.dp))
         CodeBlock(
             """

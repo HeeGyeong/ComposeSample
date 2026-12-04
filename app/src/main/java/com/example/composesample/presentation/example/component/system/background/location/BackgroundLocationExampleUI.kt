@@ -189,8 +189,8 @@ private fun BgLocationPermissionCard(
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-            text = "포그라운드 위치 → 알림 → 백그라운드 위치 순서로만 받을 수 있습니다. " +
-                    "순서를 건너뛰면 시스템이 다이얼로그를 띄우지 않고 즉시 거부합니다.",
+            text = "백그라운드 위치는 포그라운드 위치를 받은 뒤에만 요청할 수 있습니다 — 건너뛰면 시스템이 " +
+                    "다이얼로그를 띄우지 않고 즉시 거부합니다. 알림 권한은 이 순서와 무관하지만, 없으면 서비스 알림이 보이지 않습니다.",
             fontSize = 12.sp,
             color = Color(0xFF757575),
             lineHeight = 16.sp
@@ -456,12 +456,15 @@ private fun BgLocationLifecycleCard() {
                     android:exported="false"
                     android:foregroundServiceType="location" />
 
-                // Service.onStartCommand
-                if (!hasLocationPermission()) { stopSelf(); return START_NOT_STICKY }
+                // Service.onStartCommand — startForeground 가 먼저, 권한 검사는 그 뒤
                 ServiceCompat.startForeground(
                     this, NOTIFICATION_ID, notification,
                     ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION  // API 29+
                 )
+                if (!hasLocationPermission()) {
+                    ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+                    stopSelf(); return START_NOT_STICKY
+                }
             """.trimIndent()
         )
     }
@@ -538,7 +541,7 @@ private fun BgLocationWorkerCard(permissions: BgPermissionState) {
         Text(
             text = "왜 Worker 를 포그라운드로 승격시키지 않았나\n" +
                     "expedited work 는 API 30 이하에서 WorkManager 자신의 SystemForegroundService 로 " +
-                    "승격되는데, work-runtime 2.11.2 의 매니페스트는 그 서비스에 foregroundServiceType 을 " +
+                    "승격되는데, work-runtime 2.12.0 의 매니페스트는 그 서비스에 foregroundServiceType 을 " +
                     "선언하지 않습니다. 위치 타입으로 승격하려면 라이브러리의 서비스 선언을 앱 매니페스트에서 " +
                     "override 해야 합니다. 그런 우회가 필요하다는 것 자체가 '지속 추적은 직접 만든 Service 의 " +
                     "몫'이라는 신호입니다.",

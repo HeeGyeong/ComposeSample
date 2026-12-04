@@ -64,8 +64,8 @@ package com.example.composesample.presentation.example.component.system.platform
  * - `Class3()`(Strong) — Crypto와 결합 가능, 단 API 28/29에서 DeviceCredential 폴백과 동시 사용 불가
  * - API 30 미만에서는 `credentialRequest`(Credential-only) 미지원
  *
- * ### 알파 단계 주의
- * - 1.4.x 라인은 전부 alpha — 향후 시그니처가 바뀔 수 있으므로 릴리스 노트 확인 후 업그레이드 권장
+ * ### 버전 이력
+ * - 1.4.0 은 2026-12-02 정식 — 이 예제는 alpha05 로 시작해 alpha07 · beta01 · rc01 을 거쳤다(아래는 그때의 마이그레이션 기록)
  * - alpha05 → alpha07 마이그레이션: `NegativeButton("취소")` 제거(폴백 생략 또는 `CustomOption`),
  *   `title =`/`authFallback =` 이름 인자 대신 위치 인자, `when(result)` 에 `CustomFallbackSelected` 분기 추가
  *

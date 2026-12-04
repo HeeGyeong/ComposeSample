@@ -192,7 +192,7 @@ fun RoomIndexExampleUI(onBackEvent: () -> Unit) {
         SectionCardIdx(title = "벤치마크 ② city='Seoul' ORDER BY age (등호+정렬)") {
             Text(
                 "복합 인덱스(city,age)는 city 로 탐색하고 age 순서 그대로 읽어 정렬이 필요 없다. 단일(age)은 age 순서로 " +
-                    "훑으며 city 를 거르다 LIMIT 에서 멈춰, 이 데이터(도시 10개)에선 복합과 비슷하게 나온다. 인덱스 없음은 전체 스캔 + 정렬용 임시 B-Tree",
+                    "훑으며 city 를 거르다 LIMIT 에서 멈춰, 이 데이터(도시 6개)에선 복합과 비슷하게 나온다. 인덱스 없음은 전체 스캔 + 정렬용 임시 B-Tree",
                 fontSize = 11.sp,
                 color = Color.DarkGray
             )

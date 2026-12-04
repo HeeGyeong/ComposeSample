@@ -544,7 +544,7 @@ private fun WrapAroundCard() {
         )
         Spacer(modifier = Modifier.height(8.dp))
         CaptionText(
-            "α=${WRAP_ALPHA} 로 위 8스텝을 돌리면 나이브 방식은 %.1f° 에서 끝난다 — 실제 방위(15°)와 정반대다."
+            "α=${WRAP_ALPHA} 로 위 8스텝을 돌리면 나이브 방식은 %.1f° 에서 끝난다 — 실제 방위(15°)와 크게 어긋난다."
                 .format(series.last().naive)
         )
     }

@@ -71,7 +71,7 @@ import com.example.composesample.presentation.MainHeader
 /**
  * Foundation Style API Example
  *
- * Compose 1.11 의 실험 API `androidx.compose.foundation.style` 를 시연한다.
+ * Compose 1.11 에서 들어온 실험 API `androidx.compose.foundation.style` 를 시연한다(1.12 에서 DSL 이 한 번 바뀌었다 — exampleGuide.kt).
  *
  * 이 API 의 핵심은 "디자인 토큰을 CompositionLocal 로 전파하는 것"이 아니라
  * **컴포넌트 하나의 상태별 스타일을 선언적으로 기술하는 것**이다 —
@@ -572,7 +572,7 @@ private fun CustomStateKeyCard() {
 
                 Style {
                     background(Gray)
-                    state(UrgentKey, Style { background(Red) }) { key, state ->
+                    state(UrgentKey, { background(Red) }) { key, state ->
                         state.get(key)          // 판정 람다
                     }
                 }
@@ -919,7 +919,7 @@ private fun SummaryCard() {
         Spacer(modifier = Modifier.height(10.dp))
         WarningBox(
             text = "전부 @OptIn(ExperimentalFoundationStyleApi::class) 가 필요한 실험 API 입니다. " +
-                    "1.11 기준 시그니처이며 안정화 전까지 바뀔 수 있습니다."
+                    "1.12 에서 DSL 이 한 번 바뀌었고(state(key, Style { }) → state(key, { })) 안정화 전까지 또 바뀔 수 있습니다."
         )
     }
 }

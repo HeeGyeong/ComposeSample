@@ -351,8 +351,8 @@ fun FadedText(
                 val lineLeftCoordinate = textLayout.getLineLeft(lineIndex)
                 val lineTopCoordinate = textLayout.getLineTop(lineIndex)
 
-                // 각 라인의 알파값 계산 (0부터 시작해서 점진적으로 증가)
-                val alpha = textStyle.color.alpha * lineIndex.toFloat() / textLayout.lineCount
+                // 각 라인의 알파값 계산 — 첫 줄 1/n 에서 마지막 줄 1(완전히 보임)까지
+                val alpha = textStyle.color.alpha * (lineIndex + 1).toFloat() / textLayout.lineCount
 
                 val lineText = text.substring(startCharIndex, endCharIndex)
                 drawText(

@@ -251,7 +251,7 @@ private fun RememberSerializableSection() {
         Spacer(modifier = Modifier.height(6.dp))
         WarningBox(
             text = "rememberSaveable { mutableStateSetOf() } 는 받아 주지만(canBeSaved=$setSavable) Compose 1.12.x 까지는 쓰면 안 됐다.\n" +
-                "SnapshotStateSet.writeToParcel 이 개수는 N 으로 쓰고 원소는 첫 번째 하나만 썼다(1.13.0-alpha03 에서 수정 — 이 앱은 지금 1.13.0).\n" +
+                "SnapshotStateSet.writeToParcel 이 개수는 N 으로 쓰고 원소는 첫 번째 하나만 썼다(1.13.0-alpha03 에서 수정 — 이 앱은 1.13 대라 고쳐진 뒤다).\n" +
                 "실측(원소 2개 → 홈 → 프로세스 종료 → 복귀): release 는 [빨강, null] 로 파랑 유실 + 뒤 항목까지 Parcel 경고, " +
                 "debug 는 BadParcelableException 으로 화면이 비었다. 원소 1개·다크 모드 재생성(직렬화 없음)은 멀쩡하다."
         )
@@ -350,7 +350,7 @@ private fun RememberUpdatedStateSection() {
 
     /**
      * ❌ 문제 패턴: LaunchedEffect 안에서 message를 직접 캡처
-     * key=Unit → 최초 1회만 실행. 이후 message가 바뀌어도 이펙트 안의 값은 업데이트되지 않음.
+     * 이펙트는 triggerCount 가 바뀔 때만 다시 시작한다. 도는 동안 message 가 바뀌어도 이펙트 안의 값은 시작할 때 잡은 그대로다.
      */
     val capturedMessage = message // 캡처 시점의 값
     LaunchedEffect(triggerCount) {
@@ -410,7 +410,7 @@ private fun RememberUpdatedStateSection() {
         Spacer(modifier = Modifier.height(12.dp))
 
         InfoBox(
-            text = "rememberUpdatedState는 내부적으로 SideEffect로 값을 업데이트합니다.\n" +
+            text = "rememberUpdatedState는 컴포지션마다 State의 value를 새 값으로 갱신합니다(remember { mutableStateOf(v) }.apply { value = v }).\n" +
                     "타이머, 애니메이션, 콜백 등 오래 실행되는 이펙트에서 유용합니다."
         )
     }
