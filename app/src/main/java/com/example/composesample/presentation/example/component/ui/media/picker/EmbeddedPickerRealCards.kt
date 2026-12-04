@@ -92,8 +92,14 @@ private val MAX_SELECTION_OPTIONS = listOf(1, 3, 5)
 /** 스크롤 안 피커 아래 여백 — 피커를 헤더 밑까지 밀어 올릴 손잡이 */
 private val SCROLL_PULL_SPACE = 560.dp
 
-/** 강조색(@ColorLong) — 피커 탭 칩 · 체크 표시에 칠해진다 */
-private val PICKER_ACCENT: Long = android.graphics.Color.pack(0xFF1976D2.toInt())
+/**
+ * 강조색(@ColorLong) — 피커 탭 칩 · 체크 표시에 칠해진다.
+ * android.graphics.Color.pack(int) 는 API 26 부터라 파일 최상위 값으로 부르면 release(minSdk 24)의 API 24 · 25 기기에서
+ * 이 파일의 클래스 초기화가 NoSuchMethodError 로 죽는다(실물 탭이 '조건 카드'를 보이기도 전에). sRGB 의 pack(int) 는
+ * ARGB 32비트를 위쪽 32비트에 두는 것이라 같은 값을 직접 만든다 — 계측 테스트(EmbeddedPhotoPickerRealTest)가 pack 결과와 같은지 본다.
+ */
+internal const val PICKER_ACCENT_ARGB: Int = 0xFF1976D2.toInt()
+internal val PICKER_ACCENT: Long = (PICKER_ACCENT_ARGB.toLong() and 0xFFFFFFFFL) shl 32
 
 /** 잰 기기 — 두 탭 카드 제목에 쓴다 */
 private const val MEASURED_ON = "Pixel 8 API 36 · U 확장 17 에뮬레이터, debug"

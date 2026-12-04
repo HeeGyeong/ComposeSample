@@ -107,8 +107,8 @@ private fun OverviewCard() {
             Text(
                 text = "단순 입력을 넘어 문서 편집기 수준 패턴: 1~4 는 Undo/Redo, Selection 조작, " +
                         "AnnotatedString 미리보기, 멀티 커서 시뮬레이션. 5~9 는 서식(굵게 · 기울임 · 밑줄)을 " +
-                        "TextFieldState 안에 두는 서식 편집 — foundation 1.12.1 의 TextFieldBuffer.addStyle · " +
-                        "TrackedRange · ExpandPolicy 를 지금 버전 그대로 씁니다. 모두 단일 진실 원천(TextFieldState) 위에서 동작합니다.",
+                        "TextFieldState 안에 두는 서식 편집 — foundation 1.12 에서 들어온 TextFieldBuffer.addStyle · " +
+                        "TrackedRange · ExpandPolicy 를 그대로 씁니다. 모두 단일 진실 원천(TextFieldState) 위에서 동작합니다.",
                 fontSize = 13.sp,
                 color = Color(0xFF424242),
                 lineHeight = 19.sp
@@ -244,14 +244,15 @@ private fun SelectionManipulationCard() {
                 Button(
                     onClick = {
                         // 선택 영역을 대문자로 치환
+                        // 선택은 뒤에서 앞으로 잡으면 start > end 다(Shift+←, 핸들 교차) — min/max 로 읽는다
                         val sel = state.selection
                         if (!sel.collapsed) {
                             val replaced = state.text
-                                .substring(sel.start, sel.end)
+                                .substring(sel.min, sel.max)
                                 .uppercase()
                             state.edit {
-                                replace(sel.start, sel.end, replaced)
-                                selection = TextRange(sel.start, sel.start + replaced.length)
+                                replace(sel.min, sel.max, replaced)
+                                selection = TextRange(sel.min, sel.min + replaced.length)
                             }
                         }
                     },
@@ -263,7 +264,7 @@ private fun SelectionManipulationCard() {
                         val sel = state.selection
                         if (!sel.collapsed) {
                             state.edit {
-                                replace(sel.start, sel.end, "")
+                                replace(sel.min, sel.max, "")
                             }
                         }
                     },

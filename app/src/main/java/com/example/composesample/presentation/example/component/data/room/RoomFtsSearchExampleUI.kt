@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.data.room
 
+import android.database.SQLException
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -163,8 +164,15 @@ fun RoomFtsSearchExampleUI(onBackEvent: () -> Unit) {
                             }
                             val q = query.trim()
                             status = "MATCH 측정 중… (워밍업 1회 + ${BENCH_ROUNDS}회 반복)"
-                            matchResult = runSearch(db, q, SQL_MATCH, arrayOf(q, LIMIT)) { ftsDao.searchMatch(q, LIMIT) }
-                            status = "MATCH 완료"
+                            // MATCH 는 검색어를 FTS 질의식으로 해석한다 — 'kotlin OR' 처럼 식이 끝나지 않으면
+                            // SQLiteException(malformed MATCH expression)이라 LIKE 와 달리 입력만으로 던질 수 있다
+                            try {
+                                matchResult = runSearch(db, q, SQL_MATCH, arrayOf(q, LIMIT)) { ftsDao.searchMatch(q, LIMIT) }
+                                status = "MATCH 완료"
+                            } catch (e: SQLException) {
+                                matchResult = null
+                                status = "MATCH 검색식 오류: ${e.message}"
+                            }
                         }
                     },
                     modifier = Modifier.weight(1f),

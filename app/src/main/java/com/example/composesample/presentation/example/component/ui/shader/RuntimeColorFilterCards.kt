@@ -639,6 +639,8 @@ private fun ParseCostCard() {
 
 // ==================== 공통 조각 ====================
 
+// WindowCapture(PixelCopy)는 API 26 부터 — 부르는 카드가 전부 API 36 전용이라 같은 표시를 단다
+@RequiresApi(Build.VERSION_CODES.BAKLAVA)
 private suspend fun readCenter(window: android.view.Window, bounds: MeasuredBounds): Int? {
     val r = bounds.bounds
     val cx = (r.left + r.right) / 2f

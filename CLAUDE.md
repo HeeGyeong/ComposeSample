@@ -305,7 +305,8 @@ Either way, upgrade **one library family per commit**:
 2. Compare the release notes' behaviour changes against how the project uses the library
 3. Diff the resolved classpaths (debug/release runtime, compile, unit test, androidTest; KSP output where relevant)
 4. Run the examples that use it on a device before and after the upgrade and compare the results
-5. Gate (`assembleDebug assembleRelease testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug`) → CHANGELOG → commit → push
+5. Gate (`assembleDebug assembleRelease testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:lintRelease`) → CHANGELOG → commit → push
+   - `:app:lintRelease` is needed next to `lintDebug`: the debug variant's merged minSdk is 26 (HotSwan runtime), so only the release variant (minSdk 24) reports `NewApi` for API 25/26 calls
 
 After upgrading a debug-global tool (HotSwan) or several libraries, also run the full-screen render audit.
 

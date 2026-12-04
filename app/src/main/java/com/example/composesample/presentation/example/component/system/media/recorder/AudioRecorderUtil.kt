@@ -30,23 +30,35 @@ fun resumeMediaRecorder(
         resume()
     }
 }
+
+/**
+ * 녹음을 끝낸다. 받은 데이터가 없으면(시작 직후 종료) stop() 이 RuntimeException("stop failed")을 던지고
+ * 출력 파일은 쓸 수 없는 상태로 남는다 — 그때는 false 를 돌려주고 호출자가 파일을 지운다.
+ */
 fun finishMediaRecorder(
     mediaRecorder: MutableState<MediaRecorder?>,
-) {
-    mediaRecorder.value?.apply {
-        stop()
-        reset()
-        release()
-        mediaRecorder.value = null
-    }
+): Boolean {
+    val recorder = mediaRecorder.value ?: return true
+    val stopped = runCatching { recorder.stop() }
+        .onFailure { Log.e("AudioRecorder", "녹음 종료 실패: ${it.message}", it) }
+        .isSuccess
+    runCatching { recorder.reset() }
+    recorder.release()
+    mediaRecorder.value = null
+    return stopped
 }
 
+/**
+ * 녹음을 시작하고 성공 여부를 돌려준다.
+ * RECORD_AUDIO 권한이 없으면 setAudioSource 가 RuntimeException("setAudioSource failed")을, 준비 · 시작 단계는
+ * IOException · IllegalStateException 을 던진다 — 어느 쪽이든 레코더를 놓고 만들던 파일을 지운 뒤 false.
+ */
 fun startMediaRecorder(
     context: Context,
     outputFile: MutableState<File?>,
     mediaRecorder: MutableState<MediaRecorder?>,
-) {
-    try {
+): Boolean {
+    return try {
         // API 31(S)+ 부터 context-aware constructor 권장. 이하 단말은 deprecated no-arg 사용.
         mediaRecorder.value = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             MediaRecorder(context)
@@ -64,9 +76,25 @@ fun startMediaRecorder(
             prepare()
             start()
         }
+        true
     } catch (e: IOException) {
-        Log.e("AudioRecorder", "녹음 시작 실패: ${e.message}", e)
+        abandonRecording(e, outputFile, mediaRecorder)
+    } catch (e: RuntimeException) {
+        abandonRecording(e, outputFile, mediaRecorder)
     }
+}
+
+private fun abandonRecording(
+    cause: Exception,
+    outputFile: MutableState<File?>,
+    mediaRecorder: MutableState<MediaRecorder?>,
+): Boolean {
+    Log.e("AudioRecorder", "녹음 시작 실패: ${cause.message}", cause)
+    mediaRecorder.value?.release()
+    mediaRecorder.value = null
+    outputFile.value?.delete()
+    outputFile.value = null
+    return false
 }
 
 fun createOutputFile(context: Context): File {
@@ -94,8 +122,14 @@ fun startMediaPlayer(
     outputFile: MutableState<File?>,
     isPlaying: MutableState<Boolean>,
 ) {
-    mediaPlayer.value = MediaPlayer
-        .create(context, outputFile.value?.absolutePath?.toUri())
+    // create() 는 파일이 비었거나 읽을 수 없으면 null 을 돌려준다
+    val player = MediaPlayer.create(context, outputFile.value?.absolutePath?.toUri())
+    if (player == null) {
+        Log.e("AudioRecorder", "재생할 수 없는 파일: ${outputFile.value?.absolutePath}")
+        isPlaying.value = false
+        return
+    }
+    mediaPlayer.value = player
         .apply {
             setAudioAttributes(
                 AudioAttributes

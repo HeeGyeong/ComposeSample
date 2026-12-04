@@ -1,8 +1,12 @@
 package com.example.composesample.presentation.example.component.system.media.recorder
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.media.MediaPlayer
 import android.media.MediaRecorder
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.example.composesample.presentation.MainHeader
 import com.example.composesample.util.noRippleClickable
 import com.example.composesample.util.noRippleSingleClickable
@@ -47,6 +52,26 @@ fun AudioRecorderExampleUI(
     val outputFile = remember { mutableStateOf<File?>(null) }
     val isPlaying = remember { mutableStateOf(false) }
     val isPause = remember { mutableStateOf(false) }
+
+    // 권한 거부 안내 한 줄
+    val notice = remember { mutableStateOf("") }
+
+    fun startRecording() {
+        isPause.value = false
+        isRecoding.value = startMediaRecorder(
+            context = context,
+            mediaRecorder = mediaRecorder,
+            outputFile = outputFile
+        )
+        notice.value = if (isRecoding.value) "" else "녹음을 시작하지 못했습니다."
+    }
+
+    // RECORD_AUDIO 는 런타임 권한 — 없이 setAudioSource 를 부르면 RuntimeException 으로 앱이 죽는다
+    val recordPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) startRecording() else notice.value = "마이크 권한이 없어 녹음할 수 없습니다."
+    }
 
     // Composable 이탈 시 MediaRecorder/MediaPlayer 네이티브 리소스 해제. 누락 시 네이티브 메모리 누수.
     DisposableEffect(Unit) {
@@ -98,7 +123,13 @@ fun AudioRecorderExampleUI(
                                 .size(36.dp)
                                 .noRippleSingleClickable {
                                     isRecoding.value = false
-                                    finishMediaRecorder(mediaRecorder)
+                                    isPause.value = false
+                                    // 받은 데이터 없이 끝나면 파일을 쓸 수 없다 — 지우고 처음 상태로
+                                    if (!finishMediaRecorder(mediaRecorder)) {
+                                        outputFile.value?.delete()
+                                        outputFile.value = null
+                                        notice.value = "녹음된 내용이 없습니다."
+                                    }
                                 },
                             imageVector = Icons.Filled.Check,
                             contentDescription = ""
@@ -112,7 +143,8 @@ fun AudioRecorderExampleUI(
                                 .noRippleSingleClickable {
                                     // 이미 저장 된 파일이 있으면 파일 제거
                                     if (outputFile.value != null) {
-                                        outputFile.value!!.deleteOnExit()
+                                        // deleteOnExit 는 프로세스가 정상 종료될 때만 지워 Android 에서는 파일이 쌓인다
+                                        outputFile.value?.delete()
 
                                         outputFile.value = null
                                         isRecoding.value = false
@@ -123,15 +155,12 @@ fun AudioRecorderExampleUI(
 
                                         // 플레이어 종료.
                                         closeMediaPlayer(mediaPlayer)
+                                    } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                                        PackageManager.PERMISSION_GRANTED
+                                    ) {
+                                        startRecording()
                                     } else {
-                                        // 권한 체크 필요함.
-                                        isRecoding.value = true
-
-                                        startMediaRecorder(
-                                            context = context,
-                                            mediaRecorder = mediaRecorder,
-                                            outputFile = outputFile
-                                        )
+                                        recordPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                                     }
                                 },
                             imageVector = if (outputFile.value != null) {
@@ -142,6 +171,11 @@ fun AudioRecorderExampleUI(
                             contentDescription = ""
                         )
                     }
+                }
+
+                if (notice.value.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(text = notice.value)
                 }
 
                 if (isRecoding.value) {

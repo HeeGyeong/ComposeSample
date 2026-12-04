@@ -17,6 +17,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.photopicker.embedded.EmbeddedPhotoPickerView
+import com.example.composesample.presentation.example.component.ui.media.picker.PICKER_ACCENT
+import com.example.composesample.presentation.example.component.ui.media.picker.PICKER_ACCENT_ARGB
 import androidx.photopicker.embedded.ExperimentalPhotoPickerApi
 import androidx.photopicker.embedded.compose.EmbeddedPhotoPicker
 import androidx.photopicker.embedded.compose.EmbeddedPhotoPickerState
@@ -71,6 +73,12 @@ class EmbeddedPhotoPickerRealTest {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
                 SdkExtensions.getExtensionVersion(Build.VERSION_CODES.UPSIDE_DOWN_CAKE) >= 15
         )
+    }
+
+    @Test
+    fun 강조색은_플랫폼_pack_결과와_같다() {
+        // 화면 코드는 API 26 전용인 Color.pack 을 부르지 않고 같은 값을 직접 만든다(release minSdk 24)
+        assertEquals(android.graphics.Color.pack(PICKER_ACCENT_ARGB), PICKER_ACCENT)
     }
 
     @Test

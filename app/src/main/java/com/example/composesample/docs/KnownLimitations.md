@@ -41,6 +41,14 @@ below it is **151 issues, 0 errors**. Since 2026-09-22 `:app:lintDebug` is part 
 the `lint-vital` check inside `assembleRelease` only looks at fatal issues, and an Error-level finding
 (`StateFlowValueCalledInComposition`) had passed it into a commit. The current baseline is at the end of this section.
 
+Since 2026-12-04 `:app:lintRelease` is part of the gate as well. `lintDebug` analyses the debug variant, whose merged minSdk is 26
+(HotSwan runtime), so a call that needs API 25 or 26 is invisible to it: a file-level `android.graphics.Color.pack(int)` (API 26)
+in the Embedded Photo Picker cards had been in the tree since #154 and would have failed class initialisation on API 24/25
+release builds (AUDIT-01). The first `lintRelease` run reported 3 `NewApi` errors (that call, plus a helper in the
+RuntimeColorFilter cards that called the API 26 `WindowCapture` object without the annotation its API 36 callers carry);
+both are fixed and the release report is now 0 errors. Its warnings are a subset of the debug list (13 `ObsoleteSdkInt`
+instead of 23, since release really is minSdk 24).
+
 **Fixed (behaviour or correctness):**
 
 | Issue | Where | Why it mattered |
