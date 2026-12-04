@@ -22,6 +22,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.composesample.presentation.example.component.system.platform.intent.PassingIntentDataActivity
 import com.example.composesample.presentation.example.component.system.platform.intent.PassingIntentDataExampleUI
 import org.hamcrest.CoreMatchers.allOf
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -103,7 +104,7 @@ class PassingIntentDataExampleTest {
         composeTestRule
             .onNodeWithContentDescription(BackButtonDescription)
             .performClick() // 클릭 이벤트를 발생시킴
-        assert(backButtonClicked) // 클릭 이벤트 발생 확인
+        assertTrue("뒤로가기 콜백이 불려야 합니다", backButtonClicked) // 클릭 이벤트 발생 확인
     }
 
     /**
@@ -118,6 +119,8 @@ class PassingIntentDataExampleTest {
     fun test_button_state_changes() {
 
         Intents.init() // 인텐트 테스트 초기화
+        // 검증이 실패해도 release 가 불리도록 try/finally — 안 그러면 뒤 테스트의 Intents.init() 이 연쇄 실패한다
+        try {
 
         // Type 1 버튼 상태 및 클릭 테스트
         composeTestRule.onNodeWithText("Passing Intent Data Type 1")
@@ -137,7 +140,9 @@ class PassingIntentDataExampleTest {
             )
         )
 
-        Intents.release() // 인텐트 테스트 종료
+        } finally {
+            Intents.release() // 인텐트 테스트 종료
+        }
     }
 
     /**
@@ -158,7 +163,7 @@ class PassingIntentDataExampleTest {
             .assertExists() // 루트 노드가 존재하는지 확인
             .onChildren() // 자식 노드를 찾음
             .fetchSemanticsNodes().size.let { childCount ->
-                assert(childCount > 0) { "최소 1개 이상의 자식 노드가 있어야 합니다" }
+                assertTrue("최소 1개 이상의 자식 노드가 있어야 합니다", childCount > 0)
             }
 
         // 주요 UI 요소들의 존재 확인

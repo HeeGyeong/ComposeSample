@@ -16,6 +16,8 @@ import com.example.composesample.presentation.example.component.architecture.dev
 import com.example.composesample.presentation.example.component.architecture.development.init.InitTestViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -24,6 +26,12 @@ import org.junit.runner.RunWith
 /**
  * InitTestExampleTest Class를 실행하는 경우,
  * 이하의 @Test 함수는 순차적으로 실행되지 않는다.
+ *
+ * 단언은 JUnit 것을 쓴다 — Kotlin 의 assert() 는 JVM 단언이 켜져 있을 때만 던지는데 기기(ART)에서는 꺼져 있어
+ * 값이 틀려도 통과한다.
+ *
+ * 상태 검증 테스트들이 보는 [viewModel] 은 이 테스트가 직접 만든 인스턴스다. 화면(InitTestExampleUI)은 koinViewModel() 로
+ * 자기 인스턴스를 따로 쓰므로, 이 테스트들이 확인하는 것은 화면이 아니라 ViewModel 의 초기화 횟수 규칙이다.
  */
 @RunWith(AndroidJUnit4::class)
 class InitTestExampleTest {
@@ -78,7 +86,7 @@ class InitTestExampleTest {
             .performClick()
 
         // Then
-        assert(backButtonClicked) { "Back button click should trigger callback" }
+        assertTrue("Back button click should trigger callback", backButtonClicked)
     }
 
     // LaunchedEffect가 트리거될 때 모든 로딩 상태를 검증
@@ -96,12 +104,12 @@ class InitTestExampleTest {
 
         // Then
         // StateFlow 값 검증
-        assert(viewModel.isLaunchedEffectLoading.value) { "LaunchedEffectLoading should be true" }
-        assert(viewModel.isViewModelInitLoading.value) { "ViewModelInitLoading should be true" }
-        assert(viewModel.isInitLoading.value) { "InitLoading should be true" }
+        assertTrue("LaunchedEffectLoading should be true", viewModel.isLaunchedEffectLoading.value)
+        assertTrue("ViewModelInitLoading should be true", viewModel.isViewModelInitLoading.value)
+        assertTrue("InitLoading should be true", viewModel.isInitLoading.value)
 
         // isTestLoadingCount 값 검증
-        assert(viewModel.testLoadingCount.value == 3) { "TestLoadingCount should be 3" }
+        assertEquals("TestLoadingCount should be 3", 3, viewModel.testLoadingCount.value)
 
         verify_loading_count_increments_on_subsequent_trigger()
     }
@@ -114,7 +122,7 @@ class InitTestExampleTest {
         viewModel.isInitLoading.first { it } // collect가 해제되지 않으므로 동작 X
 
         // Then
-        assert(viewModel.testLoadingCount.value == 4) { "TestLoadingCount should be 4" }
+        assertEquals("TestLoadingCount should be 4", 4, viewModel.testLoadingCount.value)
 
         verify_loading_count_after_viewmodel_reset()
     }
@@ -129,7 +137,7 @@ class InitTestExampleTest {
         newViewModel.isInitLoading.first { it }
 
         // Then
-        assert(newViewModel.testLoadingCount.value == 3) { "Loading count should be 3 after ViewModel reset" }
+        assertEquals("Loading count should be 3 after ViewModel reset", 3, newViewModel.testLoadingCount.value)
     }
 
     // 화면 회전 후에도 로딩 상태가 유지되는지 검증
@@ -153,8 +161,8 @@ class InitTestExampleTest {
             viewModel.isInitLoading.first { it }
 
             // Then
-            assert(viewModel.isLaunchedEffectLoading.value) { "LaunchedEffect loading should remain true after rotation" }
-            assert(viewModel.testLoadingCount.value == 3) { "Loading count should be 3 after rotation" }
+            assertTrue("LaunchedEffect loading should remain true after rotation", viewModel.isLaunchedEffectLoading.value)
+            assertEquals("Loading count should be 3 after rotation", 3, viewModel.testLoadingCount.value)
         }
     }
 
@@ -171,6 +179,6 @@ class InitTestExampleTest {
         viewModel.isInitLoading.first { it }
 
         // Then
-        assert(viewModel.testLoadingCount.value == 3) { "TestLoadingCount should be 3" }
+        assertEquals("TestLoadingCount should be 3", 3, viewModel.testLoadingCount.value)
     }
 }
