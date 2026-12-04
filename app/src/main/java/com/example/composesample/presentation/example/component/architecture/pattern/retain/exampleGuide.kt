@@ -26,7 +26,8 @@ package com.example.composesample.presentation.example.component.architecture.pa
  * - recreate()·다크 모드: remember 새 객체·0 · rememberSaveable 값 복원 · retain/ViewModel 같은 객체·값,
  *   진행 중 2초 작업은 retain/ViewModel 에서 이어져 완료되고 remember 는 onForgotten 에서 취소
  * - 헤더 ← 로 예제를 닫고 다시 열기: retain 은 닫을 때 onExitedComposition → onRetired, 다시 열면 새 객체 /
- *   ViewModel 은 같은 객체·값 (예제 화면의 ViewModelStoreOwner 는 BlogExampleActivity)
+ *   ViewModel 은 같은 객체·값 (비교 카드의 ViewModelStoreOwner 는 BlogExampleActivity — 2026-12-04 부터 예제 화면의 기본 owner 는
+ *   예제 범위라, 이 카드만 액티비티를 owner 로 직접 지정해 같은 대조를 유지한다)
  * - 시스템 뒤로가기: 2026-11-18(UX-SYSBACK-01)부터 헤더 ← 와 같은 경로 — 닫을 때 retain onExitedComposition → onRetired ·
  *   remember onForgotten, ViewModel 은 남고 목록에서 뒤로가기로 BlogExampleActivity 가 끝날 때 onCleared(Pixel 4 API 30 에뮬 debug ·
  *   release 재측정). 그 전에는 시스템 뒤로가기가 액티비티를 바로 끝내 onExitedComposition → onForgotten → onRetired → onCleared 가 한 번에 왔다

@@ -400,6 +400,7 @@ fun Screen(viewModel: FeatureViewModel) {
 
 ### ViewModel scope rule
 - Use a single ViewModel per top-level feature (e.g. Live)
+- An example's `koinViewModel()` / `viewModel()` is scoped to that example: the host gives each open example its own `ViewModelStoreOwner` and clears it when the example closes (`onCleared` runs then; a configuration change keeps the instance). See ARCH-07 in `ARCHITECTURE.md`
 - Do not split sub-features (Streaming, Chat, Settings) into separate ViewModels
 
 ---

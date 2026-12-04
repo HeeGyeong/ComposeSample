@@ -67,7 +67,7 @@ import com.example.composesample.presentation.MainHeader
 fun PerItemViewModelExampleUI(onBackEvent: () -> Unit) {
     // Provider·수작업 매니저는 LazyColumn 밖(화면 수준)에 둔다. 섹션이 들어 있는 lazy 항목 안에 두면 그 항목이 스크롤로
     // 화면 밖에 나갈 때 함께 컴포지션을 떠나, 공식 API 도 clearAllKeys() 로 전부 비워진다(실측).
-    // 키를 주지 않으면 이 호출 위치의 composite key hash 로 부모(액티비티) Store 안의 상태를 찾는다.
+    // 키를 주지 않으면 이 호출 위치의 composite key hash 로 부모(이 예제 화면의 owner) Store 안의 상태를 찾는다.
     val provider: ViewModelStoreProvider = rememberViewModelStoreProvider()
     val manualStores = remember { PerKeyViewModelStores() }
     DisposableEffect(manualStores) { onDispose { manualStores.clearAll() } }

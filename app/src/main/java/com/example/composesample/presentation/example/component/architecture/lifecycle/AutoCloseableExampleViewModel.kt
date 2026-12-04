@@ -104,7 +104,11 @@ class AutoCloseableExampleViewModel(
 
     fun simulateViewModelClear() {
         Log.d(TAG, "🔴🔴🔴 === SIMULATING ViewModel.onCleared() === 🔴🔴🔴")
-        onCleared()
+        // onCleared() 는 빈 훅이라 불러도 아무것도 닫히지 않는다. 등록된 AutoCloseable 을 닫는 것은 internal 인
+        // ViewModel.clear() 다 — 그것이 하는 일을 그대로 한다(close 는 여러 번 불려도 된다)
+        itemsService.close()
+        customersService.close()
+        networkService.close()
         Log.d(TAG, "🔴🔴🔴 === All AutoCloseable services closed === 🔴🔴🔴")
     }
 }

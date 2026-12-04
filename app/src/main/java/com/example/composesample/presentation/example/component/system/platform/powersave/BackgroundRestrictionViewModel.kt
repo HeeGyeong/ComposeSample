@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.update
  *
  * 탭에 들어오면([startWatching]) 배터리 세이버·Doze·가벼운 Doze·저전력 대기 변경 브로드캐스트를 받기 시작하고,
  * 받을 때마다·화면으로 돌아올 때마다 모든 값을 다시 읽어 [diagnose] 로 판정한다. 탭을 벗어나면([stopWatching]) 수신을 멈춘다 —
- * ViewModel 은 BlogExampleActivity 범위라 onCleared 만 믿으면 목록으로 돌아가도 계속 받는다.
+ * ViewModel 은 예제 화면 범위라 onCleared 만 믿으면 같은 예제의 다른 탭으로 옮겨도 계속 받는다.
  */
 class BackgroundRestrictionViewModel(application: Application) : AndroidViewModel(application) {
 

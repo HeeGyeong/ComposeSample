@@ -6,6 +6,7 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -33,9 +34,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -159,6 +162,23 @@ fun BlogExampleScreen(
         if (exampleOpen) exampleType.value = "" else blogExampleViewModel.setSubCategoryList("")
     }
 
+    // 열린 예제마다 ViewModel 저장소를 따로 준다(lifecycle 2.11 ViewModelStoreProvider — PerItemViewModel 예제와 같은 API).
+    // 전에는 예제의 koinViewModel() · viewModel() 이 전부 이 액티비티 저장소에 들어가, 예제를 닫아도 onCleared 가 오지 않고
+    // 액티비티가 끝날 때까지 루프 · 바인딩 · 리스너가 남았다(멀티프로세스 예제를 닫고 15초 뒤에도 :remote 프로세스가 살아 있었다 — 실측).
+    // - Provider 는 상태를 액티비티 저장소 안에 두므로 구성 변경(다크 모드 · 언어)으로 재생성돼도 같은 ViewModel 이 돌아온다
+    // - owner 가 컴포지션을 떠나도 저장소는 비워지지 않는다 → 예제가 닫힐 때 clearKey 로 직접 비운다.
+    //   재생성 중(isChangingConfigurations)에는 비우지 않는다 — 곧 같은 예제가 다시 컴포즈된다
+    val exampleViewModelStores = rememberViewModelStoreProvider()
+    val hostActivity = LocalActivity.current
+    val openExampleKey = if (exampleOpen) exampleType.value else ""
+    DisposableEffect(openExampleKey) {
+        onDispose {
+            if (openExampleKey.isNotEmpty() && hostActivity?.isChangingConfigurations != true) {
+                exampleViewModelStores.clearKey(openExampleKey)
+            }
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         ExampleListContent(
             searchText = searchText,
@@ -174,6 +194,7 @@ fun BlogExampleScreen(
         ExampleCaseUI(
             exampleType = exampleType,
             exampleMoveType = exampleMoveType,
+            viewModelStores = exampleViewModelStores,
         ) {
             exampleType.value = ""
         }

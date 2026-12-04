@@ -53,8 +53,8 @@ class ProcessExitAnalysisViewModel(application: Application) : AndroidViewModel(
     }
 
     /**
-     * 화면에 들어올 때 기본 처리기 앞에 끼운다 — ViewModel 은 BlogExampleActivity 범위라
-     * onCleared 에서만 떼면 다른 예제로 옮겨 가도 처리기가 남는다.
+     * 화면에 들어올 때 기본 처리기 앞에 끼우고 나갈 때 뗀다(화면의 DisposableEffect).
+     * 전역 처리기를 바꾸는 일이라 ViewModel 수명(onCleared)이 아니라 화면이 보이는 동안에만 걸어 둔다.
      */
     fun attachCrashRecorder() {
         val current = Thread.getDefaultUncaughtExceptionHandler()

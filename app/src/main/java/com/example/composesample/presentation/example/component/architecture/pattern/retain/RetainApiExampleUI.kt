@@ -68,8 +68,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -206,8 +208,10 @@ private class DemoCounter(kind: String) : RememberObserver, RetainObserver {
 }
 
 /**
- * 비교용 ViewModel — 이 앱에서 예제 화면의 ViewModelStoreOwner 는 BlogExampleActivity 다.
+ * 비교용 ViewModel — 이 카드는 owner 로 BlogExampleActivity 를 직접 지정한다.
  * 그래서 예제를 닫아도 남아 있다가 BlogExampleActivity 가 끝날 때 onCleared 가 불린다.
+ * (2026-12-04 부터 예제 화면의 기본 owner 는 예제 범위라 닫을 때 비워진다 — 'owner 가 살아 있으면 남는다'를
+ *  retain 과 대조하려면 예제보다 오래 사는 owner 가 필요해 액티비티를 준다)
  */
 private class RetainCompareViewModel : ViewModel() {
     val name = "ViewModel#${RetainEventLog.nextNumber("ViewModel")}"
@@ -448,8 +452,10 @@ private fun RecreationTab(onRecreate: () -> Unit) {
     val remembered = remember { DemoCounter("remember") }
     var savedCount by rememberSaveable { mutableIntStateOf(0) }
     val retained = retain { DemoCounter("retain") }
-    // private 클래스라 기본 팩토리(리플렉션)가 아니라 initializer 로 만든다 — PerItemViewModel 예제와 같은 방식
-    val viewModel: RetainCompareViewModel = viewModel { RetainCompareViewModel() }
+    // private 클래스라 기본 팩토리(리플렉션)가 아니라 initializer 로 만든다 — PerItemViewModel 예제와 같은 방식.
+    // owner 는 액티비티 — 예제 범위 기본 owner 에 두면 닫을 때 함께 비워져 retain 과의 차이가 보이지 않는다
+    val activityOwner = LocalActivity.current as? ViewModelStoreOwner ?: checkNotNull(LocalViewModelStoreOwner.current)
+    val viewModel: RetainCompareViewModel = viewModel(viewModelStoreOwner = activityOwner) { RetainCompareViewModel() }
     val viewModelCount by viewModel.count.collectAsStateWithLifecycle()
     val viewModelWork by viewModel.work.collectAsStateWithLifecycle()
 
@@ -976,10 +982,10 @@ private fun ComparisonTableCard() {
         val rows = listOf(
             Triple("클래스", "ViewModel() 상속", "일반 클래스"),
             Triple("만들기", "viewModel { … }", "retain { … }"),
-            Triple("묶이는 곳", "ViewModelStoreOwner\n(이 앱: BlogExampleActivity)", "컴포지션 위치 +\nRetainedValuesStore"),
+            Triple("묶이는 곳", "ViewModelStoreOwner\n(이 카드: BlogExampleActivity)", "컴포지션 위치 +\nRetainedValuesStore"),
             Triple("정리 콜백", "onCleared()", "onRetired()\nonUnused()"),
             Triple("재생성(다크 모드)", "같은 객체", "같은 객체"),
-            Triple("← · 뒤로가기로 닫으면", "남음(액티비티 종료 때 onCleared)", "곧바로 onRetired"),
+            Triple("← · 뒤로가기로 닫으면", "owner 가 살아 있으면 남음\n(이 카드: 액티비티 종료 때 onCleared)", "곧바로 onRetired"),
             Triple("프로세스 종료", "사라짐 → SavedStateHandle", "사라짐 → rememberSaveable"),
             Triple("직렬화", "불필요", "불필요"),
         )
