@@ -356,6 +356,16 @@ exclude("com.example.composesample.presentation.example.component.architecture.d
 exclude("com.example.composesample.presentation.example.component.architecture.development.tracing.TypeCounter")
 ```
 
+The trigger card added to the same example later (#193) excludes its snapshot parser for the same reason. `parseTriggerTrace`
+walks a system-triggered trace snapshot (17-20 MB, about 0.7 million ftrace events) once; on the Pixel_8_API_36 emulator the
+debug app took 266 s for one snapshot under the rewrite. With the two classes below excluded the debug app took 0.3-1.3 s
+and the release build after `compile -m speed` 0.6-1.4 s on the same emulator, while the host was heavily loaded:
+
+```groovy
+exclude("com.example.composesample.presentation.example.component.architecture.development.tracing.ProfilingTriggerLabKt")
+exclude("com.example.composesample.presentation.example.component.architecture.development.tracing.TraceCursor")
+```
+
 The same card shows how much of a debug app's Java heap HotSwan itself holds. A heap dump of the running debug app had
 4.9-5.6 million objects, and the five classes with the most instances were all `org.objectweb.asm.tree.*`
 (`VarInsnNode` 718,500, `LabelNode` 540,840, `InsnNode` 436,233, `MethodInsnNode` 431,079); the release build of the same

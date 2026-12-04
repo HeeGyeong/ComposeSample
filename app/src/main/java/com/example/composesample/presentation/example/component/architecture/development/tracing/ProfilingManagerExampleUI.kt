@@ -1,5 +1,8 @@
 package com.example.composesample.presentation.example.component.architecture.development.tracing
 
+import android.os.Process
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -40,6 +44,8 @@ import org.koin.androidx.compose.koinViewModel
 
 private val ProfilerBlue = Color(0xFF1565C0)
 private val LegacyOrange = Color(0xFFE65100)
+private val TriggerPurple = Color(0xFF6A1B9A)
+private val AnrRed = Color(0xFFC62828)
 
 @Composable
 fun ProfilingManagerExampleUI(onBackEvent: () -> Unit) {
@@ -66,7 +72,7 @@ fun ProfilingManagerExampleUI(onBackEvent: () -> Unit) {
             item { BurstCard(viewModel) }
             item { GlobalResultsCard(viewModel) }
             item { HeapDumpCard(viewModel) }
-            item { TriggerCard() }
+            item { TriggerCard(viewModel) }
             item { SummaryCard() }
         }
     }
@@ -248,7 +254,9 @@ private fun GlobalResultsCard(viewModel: ProfilingManagerViewModel) {
             if (!viewModel.supported) "API 35 미만 — 수신기를 등록하지 않음"
             else if (history.isEmpty()) "아직 받은 결과 없음"
             else history.take(8).joinToString("\n") { o ->
-                "${o.tag.ifEmpty { "(태그 없음)" }}: ${o.errorCode}" + (o.filePath?.let { " · ${it.substringAfterLast('/')}" } ?: "")
+                "${o.tag.ifEmpty { "(태그 없음)" }}: ${o.errorCode}" +
+                    (if (o.triggerType != 0) " · 트리거 ${triggerTypeLabel(o.triggerType)}" else "") +
+                    (o.filePath?.let { " · ${it.substringAfterLast('/')}" } ?: "")
             }
         )
         Note("files/profiling 에 남은 결과 ${files.first}개 · ${files.second}바이트")
@@ -414,23 +422,182 @@ private fun mbText(bytes: Long): String {
 }
 
 @Composable
-private fun TriggerCard() {
-    SectionCard(title = "⑥ API 36 — 시스템이 알아서 기록하는 트리거", color = Color(0xFF6A1B9A)) {
+private fun TriggerCard(viewModel: ProfilingManagerViewModel) {
+    val results by viewModel.triggerResults.collectAsStateWithLifecycle()
+    val startInfos by viewModel.startInfos.collectAsStateWithLifecycle()
+    val log by viewModel.triggerLog.collectAsStateWithLifecycle()
+    val coldArmed by viewModel.coldArmed.collectAsStateWithLifecycle()
+    val activity = LocalActivity.current as? ComponentActivity
+    val supported = viewModel.triggersSupported
+    var cooldownHours by remember { mutableIntStateOf(0) }
+
+    SectionCard(title = "⑥ API 36 — 시스템이 알아서 기록하는 트리거", color = TriggerPurple) {
         Note(
-            "Android 16 부터는 앱이 관심 있는 사건을 등록해 두면 시스템이 상시 돌던 백그라운드 트레이스에서 그 순간을 잘라 넘겨준다 " +
-                "— API 36 은 앱 완전 표시(reportFullyDrawn) · ANR 두 가지, android-37 SDK 에는 콜드 스타트 · OOM · 강제 종료 등이 더 있다. " +
-                "결과는 ④ 의 전역 수신기로 온다. 이 예제의 기기에는 API 36 이 없어 실행하지 않고 형태만 적는다."
+            "앱이 관심 있는 사건을 등록해 두면, 시스템이 상시 돌리는 백그라운드 시스템 트레이스(링 버퍼)를 그 순간 복제해 앱 몫만 남겨 넘겨준다. " +
+                "API 36 은 APP_FULLY_DRAWN · ANR 두 가지(android-37 SDK 에는 콜드 스타트 · OOM · 강제 종료 등이 더 있다). " +
+                "결과는 요청 콜백이 없어 ④ 의 전역 수신기로만 온다."
         )
         Code(
-            "// API 36 (android.os.ProfilingTrigger)\n" +
-                "val trigger = ProfilingTrigger.Builder(ProfilingTrigger.TRIGGER_TYPE_APP_FULLY_DRAWN)\n" +
-                "    .setRateLimitingPeriodHours(1)\n" +
+            "ProfilingTrigger.Builder(ProfilingTrigger.TRIGGER_TYPE_ANR)\n" +
+                "    .setRateLimitingPeriodHours(1)   // 트리거마다 쿨다운\n" +
                 "    .build()\n" +
-                "context.getSystemService(ProfilingManager::class.java)\n" +
-                "    .addProfilingTriggers(listOf(trigger))\n" +
-                "// 결과의 getTriggerType() 도 API 36 — API 35 에서 부르면 NoSuchMethodError(실측)"
+                "profilingManager.addProfilingTriggers(listOf(...))  // 앱을 다시 켜도 · 재부팅해도 남는다\n" +
+                "profilingManager.removeProfilingTriggersByType(intArrayOf(...))\n" +
+                "profilingManager.clearProfilingTriggers()"
+        )
+        Note(
+            "백그라운드 트레이스가 돌고 있지 않으면 사건은 조용히 버려진다. 시스템은 트리거를 등록한 앱이 있을 때 18~30시간마다 " +
+                "무작위로 30분짜리 트레이스를 돌린다(AOSP Profiling 모듈 기본값). 로컬에서 보려면 트리거를 등록한 뒤 아래 명령으로 시험 모드를 켠다 " +
+                "— 하루짜리 트레이스가 바로 시작되고 시스템 한도를 건너뛴다(트리거 쿨다운은 그대로). " +
+                "순서가 중요하다: 등록하기 전에 켜면 트레이스가 시작되지 않고, 그 뒤에 등록해도 시작되지 않는다(실측 — 껐다 다시 켜면 시작)."
+        )
+        Code(
+            "adb shell device_config put profiling_testing \\\n" +
+                "    system_triggered_profiling.testing_package_name com.example.composesample\n" +
+                "# 끝나면\n" +
+                "adb shell device_config delete profiling_testing \\\n" +
+                "    system_triggered_profiling.testing_package_name"
+        )
+
+        Text("1. 등록", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TriggerPurple)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            TRIGGER_COOLDOWN_CHOICES.forEach { hours ->
+                FilterChip(
+                    selected = cooldownHours == hours,
+                    onClick = { cooldownHours = hours },
+                    label = { Text("쿨다운 ${hours}시간", fontSize = 11.sp) }
+                )
+            }
+        }
+        Button(
+            onClick = { viewModel.addTriggers(cooldownHours) },
+            enabled = supported,
+            colors = ButtonDefaults.buttonColors(containerColor = TriggerPurple)
+        ) {
+            Text(
+                text = if (supported) "APP_FULLY_DRAWN · ANR 등록" else "API 36 이상에서만 (이 기기 ${viewModel.apiLevel})",
+                color = Color.White,
+                fontSize = 12.sp
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { viewModel.removeFullyDrawnTrigger() }, enabled = supported) {
+                Text("APP_FULLY_DRAWN 만 제거", fontSize = 11.sp)
+            }
+            OutlinedButton(onClick = { viewModel.clearTriggers() }, enabled = supported) {
+                Text("모두 제거", fontSize = 11.sp)
+            }
+        }
+
+        Text("2. 사건 만들기", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TriggerPurple)
+        OutlinedButton(
+            onClick = {
+                val first = activity?.fullyDrawnReporter?.isFullyDrawnReported == false
+                activity?.reportFullyDrawn()
+                viewModel.noteReportedHere(first)
+            },
+            enabled = supported && activity != null
+        ) { Text("이 화면에서 reportFullyDrawn()", fontSize = 12.sp) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = coldArmed,
+                onClick = { viewModel.armColdStart(!coldArmed) },
+                enabled = supported,
+                label = { Text("다음 콜드 스타트에서 보고", fontSize = 11.sp) }
+            )
+            OutlinedButton(
+                onClick = {
+                    // 콜드 스타트를 만들려면 프로세스가 없어야 한다 — 최근 앱에서 밀어도 프로세스는 캐시로 남을 수 있다
+                    activity?.finishAffinity()
+                    Process.killProcess(Process.myPid())
+                },
+                enabled = supported && activity != null
+            ) { Text("앱 프로세스 끝내기", fontSize = 11.sp) }
+        }
+        Button(
+            onClick = { viewModel.freezeMainThread() },
+            enabled = supported,
+            colors = ButtonDefaults.buttonColors(containerColor = AnrRed)
+        ) {
+            Text("ANR 만들기 — 메인 스레드 ${ANR_BLOCK_MS / 1000}초 멈춤", color = Color.White, fontSize = 12.sp)
+        }
+        Note(
+            "클릭은 그 터치 이벤트를 처리하는 도중에 불려, 누른 이벤트 자체가 ${INPUT_DISPATCH_TIMEOUT_MS / 1000}초 안에 끝나지 않아 ANR 이 된다 " +
+                "(화면을 더 누를 필요 없음 — 'Waited 5001ms for MotionEvent'). ANR 대화상자에서 '기다리기' 면 이 실행에서, '앱 닫기' 면 " +
+                "다음 실행에서 이 화면을 열어 수신기를 등록할 때 결과가 온다. 콜드 스타트 보고는 예약 → 프로세스 끝내기 → 런처에서 다시 실행 → 이 화면 열기."
+        )
+
+        Text("3. 받은 트리거 결과", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TriggerPurple)
+        Mono(
+            if (!supported) "API 36 미만 — 트리거 없음"
+            else if (results.isEmpty()) "아직 없음"
+            else results.take(4).joinToString("\n\n") { triggerResultText(it) }
+        )
+        Text("4. 이 앱의 프로세스 시작 기록 (ApplicationStartInfo)", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TriggerPurple)
+        Mono(
+            if (!supported) "API 36 미만"
+            else if (startInfos.isEmpty()) "기록 없음"
+            else startInfos.joinToString("\n") { startInfoText(it) }
+        )
+        OutlinedButton(onClick = { viewModel.refreshStartInfo() }, enabled = supported) {
+            Text("시작 기록 다시 읽기", fontSize = 11.sp)
+        }
+        if (log.isNotEmpty()) {
+            Mono(log.joinToString("\n") { "+${secondsText(viewModel.sinceOpenedMs(it.atMs))}초  ${it.text}" })
+        }
+        Note(
+            "실측(Pixel 8 API 36 에뮬, Profiling 모듈 360527520, debug · release 같음): 시험 모드 없이는 등록해도 백그라운드 트레이스가 없어 ANR 결과 0. " +
+                "시험 모드에서 ANR 은 막기 시작 8.6~17.3초 뒤 결과가 넘어왔다(ANR 선언 5초 + 처리 1~2.6초 + 복제 · 앱 몫 거르기). 읽기 0.3~1.4초. " +
+                "파일은 앱 몫 17~20MB(복제 원본 34~37MB — 32MB 링 버퍼가 가득)이고 사건 전 83~197초를 담았다 — 시스템이 바쁠수록 짧다. " +
+                "남은 앱 구간은 이 앱 것뿐(다른 앱 0)이고, 방금 끝낸 이 앱의 이전 프로세스 구간도 함께 남았다."
+        )
+        Note(
+            "• 이 화면(WARM 실행)의 reportFullyDrawn — 시스템은 'Fully drawn … +4m3s' 를 기록하지만 결과는 없다. 두 번째 호출은 시스템에 가지 않는다.\n" +
+                "• 콜드 스타트의 reportFullyDrawn — 0.4~1.0초 뒤 복제됐고, 그 프로세스에는 수신기가 없어 보관됐다가 이 화면을 열자 0.1초 만에 왔다.\n" +
+                "• 쿨다운 1시간 — 두 번째 ANR 은 조용히 버려지고, 같은 트리거를 다시 등록하면 초기화된다.\n" +
+                "• APP_FULLY_DRAWN 만 제거 — 콜드 스타트 보고에도 복제 없음, ANR 은 그대로 온다. 모두 제거하면 ANR 도 없음.\n" +
+                "• 등록한 적 없는데 제거 — 앱은 아무 일 없고 시스템 서버 로그에만 NullPointerException(oneway 호출).\n" +
+                "• ANR 뒤 앱이 죽어도 결과는 보관 → 다음 실행에서 이 화면을 열자 0.5초. 앱을 다시 설치해도 등록은 남았다."
         )
     }
+}
+
+private val TRIGGER_COOLDOWN_CHOICES = listOf(0, 1)
+
+private fun triggerResultText(r: TriggerResultRun): String = buildString {
+    val o = r.outcome
+    appendLine("${triggerTypeLabel(o.triggerType)} · 오류 코드 ${o.errorCode} ${profilingErrorLabel(o.errorCode)}")
+    o.errorMessage?.let { appendLine("메시지 $it") }
+    if (o.tag.isNotEmpty()) appendLine("태그 ${o.tag}")
+    o.filePath?.let { appendLine("파일 ${it.substringAfterLast('/')} · ${mbText(o.fileBytes)}") }
+    r.eventAtMs?.let { at ->
+        val pidNote = if (r.eventPid == Process.myPid()) "이 프로세스" else "이전 프로세스 pid ${r.eventPid}"
+        appendLine("사건 → 시스템이 넘김 ${secondsText(r.receivedAtMs - at)}초 ($pidNote)")
+    }
+    if (r.parsing) appendLine("파일 읽는 중...")
+    r.parseError?.let { appendLine("파일 읽기 실패 $it") }
+    val s = r.summary ?: return@buildString
+    appendLine("패킷 ${s.packets} · ftrace 사건 ${s.ftraceEvents} · 담긴 구간 ${secondsText(s.spanMs)}초 · 읽기 ${r.parseMs}ms")
+    appendLine("앱 트레이스 print ${s.printEvents} · 구간 시작 — 이 앱 ${s.appSlices} · 다른 프로세스 ${s.otherProcesses}개 ${s.otherSlices}")
+    TRIGGER_TRACE_MARKERS.forEach { m ->
+        val hit = s.markers[m]
+        appendLine(
+            "  $m " + if (hit == null) "없음" else "${hit.count}회 · 처음 찍힌 뒤 스냅숏 끝까지 ${secondsText(s.markerToEndMs(m) ?: 0)}초"
+        )
+    }
+}.trimEnd()
+
+private fun startInfoText(s: StartInfoRow): String =
+    "pid ${s.pid} ${startTypeLabel(s.startType)} · ${startReasonLabel(s.reason)}" +
+        (if (s.forceStopped) " · 강제 중지 뒤" else "") +
+        " · 첫 프레임 " + (s.firstFrameMs?.let { "${it}ms" } ?: "-") +
+        " · FULLY_DRAWN " + (s.fullyDrawnMs?.let { "${it}ms" } ?: "-") +
+        if (s.pid == Process.myPid()) "  ← 이 프로세스" else ""
+
+/** 소수 첫째 자리 초 — String.format 의 기본 로캘을 피한다 */
+private fun secondsText(ms: Long): String {
+    val tenths = (ms + 50) / 100
+    return "${tenths / 10}.${tenths % 10}"
 }
 
 @Composable
@@ -443,6 +610,8 @@ private fun SummaryCard() {
                 "• 결과의 Java 프레임 이름으로 '메인 스레드에서 Gson 파싱' 같은 문제를 앱 밖 도구 없이 찾을 수 있다.\n" +
                 "• 힙 덤프도 시스템이 앱을 fork 한 복제 프로세스에서 찍어 앱은 잠깐만 멈추고(앱 안 hprof 는 덤프 내내 멈춤), 결과는 값 없는 참조 그래프라 작다. " +
                 "아직 수거 안 된 객체도 들어가니 개수를 셀 때는 GC 를 먼저 요청한다.\n" +
+                "• API 36 트리거는 사건 순간 상시 돌던 시스템 트레이스를 복제한다 — 트레이스가 없을 때(평소 대부분)의 사건은 버려지고, " +
+                "결과는 전역 수신기로만 온다(앱이 죽었으면 다음 등록 때). APP_FULLY_DRAWN 은 콜드 스타트의 보고만 센다.\n" +
                 "• API 35 타입(ProfilingResult)은 버전 분기 안에서만 다루고, 화면 상태는 앱 데이터 클래스로 옮긴다."
         )
     }

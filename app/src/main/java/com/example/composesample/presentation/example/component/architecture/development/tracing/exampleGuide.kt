@@ -130,7 +130,72 @@ package com.example.composesample.presentation.example.component.architecture.de
  * - API 30: ② · ③ 버튼은 'API 35 이상에서만'으로 꺼지고 전역 수신기는 등록하지 않는다. release 로 진입 · 레거시 실행 · 나가기 · 재진입 크래시 0
  *   (이 API 30 에뮬 이미지는 dex2oat32 가 없어 AOT 컴파일이 안 된다 — release 는 JIT 상태로 확인).
  * - API 36 ProfilingTrigger 는 TRIGGER_TYPE_APP_FULLY_DRAWN · ANR 두 가지, android-37 SDK 에는 COLD_START · OOM · KILL_* 등이 더 있다(javap).
- *   이 예제의 기기에는 API 36 이 없어 화면에 코드 형태만 둔다.
+ *   ⑥ 카드는 처음에 기기가 없어 코드 형태만 뒀다 → #193 에서 API 36 에뮬로 실제 실행(아래 절).
+ *
+ * ## API 36 시스템 트리거를 실제로 받기 (#193, 2026-12-04 · ⑥ 카드, ProfilingTriggerLab.kt · ProfilingTriggerProbe.kt)
+ * - 트리거: https://developer.android.com/topic/performance/tracing/profiling-manager/trigger-based-capture
+ * - 로컬 디버그(시험 모드 device_config · cmd profiling_service): https://developer.android.com/topic/performance/tracing/profiling-manager/debug-mode
+ * - 한도: https://developer.android.com/topic/performance/tracing/profiling-manager/will-my-profile-always-be-collected
+ * - AOSP Profiling 모듈(android16-release): https://android.googlesource.com/platform/packages/modules/Profiling/+/refs/heads/android16-release/service/java/com/android/os/profiling/
+ *   ProfilingService.java(startSystemTriggeredTrace · processTriggerInternal · addTrigger · removeProfilingTriggers) · Configs.java(generateSystemTriggeredTraceConfig)
+ * - 트리거를 보내는 곳(frameworks/base android16-release): services/core/java/com/android/server/am/ActivityManagerService.java
+ *   (onReportFullyDrawn — ApplicationStartInfo 가 START_TYPE_COLD 일 때만 APP_FULLY_DRAWN) · services/core/java/com/android/server/am/AnrHelper.java
+ *   (appNotResponding 을 끝낸 뒤 ANR) · 계기: Android Weekly #755 Santiago Mattiauda 'Diagnostics and Telemetry'
+ *
+ * 소스로 확인한 동작(실측 전에 읽음 — 아래 실측과 모두 일치):
+ * - 트리거는 사건 순간 상시 돌던 시스템 트레이스(perfetto 링 버퍼 32MB)를 --clone-by-name 으로 복제해 앱 몫만 남겨(trace_redactor) 넘긴다.
+ *   그 트레이스는 트리거를 등록한 앱이 있을 때 18~30시간마다 무작위로 30분 돈다(DEFAULT_SYSTEM_TRIGGERED_TRACE_MIN/MAX_PERIOD_SECONDS ·
+ *   30분 기본 길이) — 그 밖의 사건은 앱에 아무것도 알리지 않고 버린다. 시험 모드(device_config profiling_testing
+ *   system_triggered_profiling.testing_package_name)는 하루짜리 트레이스를 곧바로 시작하고 그 패키지의 시스템 한도를 건너뛴다.
+ * - 시험 모드는 켜는 순간 한 번 트레이스를 시작하려 하는데, 등록한 앱이 없으면 시작하지 않는다. addProfilingTriggers 는 트레이스를
+ *   시작하지 않는다 → 등록 뒤에 켜야 한다.
+ * - 쿨다운(setRateLimitingPeriodHours)은 트리거마다 마지막 수집 시각과 비교한다. 같은 종류를 다시 등록하면 마지막 시각 0 인 새 기록으로 바뀐다.
+ * - IProfilingService 의 트리거 메서드는 모두 oneway — 시스템 쪽 실패는 앱에 돌아오지 않는다. 결과는 요청 콜백이 없어 전역 수신기로만,
+ *   받는 쪽이 없으면 보관했다가 다음 registerForAllProfilingResults 때 넘긴다.
+ * - 같은 프로세스에서 전역 수신기를 해제한 뒤 결과가 오면, 시스템은 파일을 넘기지만 앱 쪽 ProfilingManager 가 'No callbacks' 로 버린다
+ *   (프레임워크 ProfilingManager.sendResult) — 이 예제는 화면이 열려 있는 동안만 수신기를 두므로, 트리거를 운영에 쓸 때는 공식 가이드처럼
+ *   앱 시작 뒤 한 번 등록해 둔다. 이 경로는 재현 순서를 만들기 어려워 실측하지 않았다.
+ *
+ * 구성:
+ * - 등록 · 제거(ProfilingApi36 — API 36 타입은 이 객체 안에서만), 사건 만들기 세 가지:
+ *   ① 이 화면의 reportFullyDrawn(WARM 실행) ② '다음 콜드 스타트에서 보고' 예약 → '앱 프로세스 끝내기' → 런처에서 다시 실행하면
+ *   MainActivity.onCreate 의 ProfilingTriggerProbe.reportIfArmed 가 첫 프레임 뒤 한 번 보고(예약이 없으면 아무 일도 하지 않음 — 프로세스
+ *   시작 10초 안의 첫 생성만) ③ ANR — 클릭에서 메인 스레드를 15초 막는다. 막는 구간은 Trace.beginSection("cs193_main_block").
+ * - 결과는 ④ 의 전역 수신기로 받아, 받은 시각을 flowOn(Default) 위쪽 map 에서 찍는다(메인이 막혀 있어도 넘겨받은 순간). 사건 시각은
+ *   SharedPreferences 에 elapsedRealtime 으로 남겨 다음 프로세스에서 받아도 비교한다.
+ * - 파일 읽기(parseTriggerTrace): Trace.packet=1 → TracePacket.ftrace_events=1 → FtraceEventBundle.event=2 → FtraceEvent.timestamp=1 ·
+ *   print=3 → PrintFtraceEvent.buf=2. 앱 Trace 구간은 "B|<프로세스 id>|이름" 으로 들어온다(FtraceEvent.pid 는 스레드 id 라 프로세스는 문자열로 가른다).
+ *   18MB 안팎이라 위치만 옮기는 커서(TraceCursor)로 읽는다. 기기 파일을 독립 파이썬 파서로 읽어 패킷 15,921 · ftrace 685,717 · print 168,198 ·
+ *   구간 131.6초 · 프로세스별 구간 수까지 같았다. ⚠️ 첫 커서는 lengthEnd 를 `pos + varint()` 로 써서 길이를 읽기 전 위치에 더했다
+ *   (wire type 3 오류) — 단위 테스트가 이것을 잡는지 버그를 되살려 확인했다(6 중 2 실패).
+ * - HotSwan: 이 파서는 재작성 아래 기기 debug 에서 266초 → 파일 · 커서를 빼서 0.3~1.3초(app/build.gradle · ComposeHotReloadGuide.md).
+ * - ApplicationStartInfo(API 35)로 이 앱의 최근 시작 기록(유형 · 이유 · 첫 프레임 · FULLY_DRAWN)을 같이 보인다 — 시스템이 APP_FULLY_DRAWN 을
+ *   판단할 때 읽는 기록이다.
+ *
+ * 실측 (2026-12-04, Pixel_8_API_36 에뮬 — Profiling 모듈 versionCode 360527520, debug · release(디버그 키 서명, compile -m speed) 같은 결과):
+ * - 이 이미지에는 문서의 `cmd profiling_service`(add-trigger · trigger 등)가 없다('No shell command implementation') · dumpsys 도 비어 있다
+ *   → 시험 모드 device_config 와 logcat(perfetto FlushAndCloneSession · 'Wrote … profile_trigger_<종류>_<시각>') · ps 로 본다.
+ * - 시험 모드 없이: 등록해도 perfetto 없음 → ANR 이 나도 결과 0, 앱에 알림 없음.
+ * - 시험 모드: 등록 뒤 켜자 system_triggered_session perfetto 가 바로 떴다. 켠 뒤 등록하면 뜨지 않고 ANR 도 버려졌다(껐다 켜면 뜸).
+ *   등록을 모두 지워도 이미 뜬 트레이스는 계속 돈다.
+ * - ANR: 클릭이 터치 이벤트 처리 도중에 불려 그 이벤트 자체가 'Waited 5001ms for MotionEvent' 로 ANR — 화면을 더 누를 필요 없다
+ *   (adb input tap 은 이벤트 처리가 끝날 때까지 돌아오지 않았다). 'Completed ANR … in 643~2,629ms' 뒤 복제, 막기 시작부터 결과까지
+ *   8.6~17.3초. 호스트 과부하(부하 평균 80~108) 때 ANR 처리만 50.6초가 걸렸고, 그 뒤 대화상자가 '기다리기'를 눌러도 새 창으로 다시 떠서
+ *   '앱 닫기'로 정리했다. 15초 멈춤에서 대화상자는 약 7초 떠 있다가 앱이 회복되자 스스로 닫혔다.
+ * - 파일: 복제 원본 33.7~36.6MB(32MB 링 버퍼가 가득) → 앱 몫 16.8~20MB · .perfetto-trace. 담긴 구간 83~197초(시스템이 바쁠수록 짧다).
+ *   앱 구간은 이 앱 것만(다른 앱 0) — 단 방금 끝낸 이 앱의 이전 프로세스 구간(39,018)도 남았다(앱 단위로 거른다). cs193_main_block 은
+ *   매번 들어 있었고 시작 6.0~7.8초 뒤에 스냅숏이 끝났다.
+ * - APP_FULLY_DRAWN: 이 화면(WARM)의 reportFullyDrawn 은 시스템이 'Fully drawn … BlogExampleActivity: +4m3s68ms' 를 남겨도 결과 없음,
+ *   두 번째 호출은 로그도 없다(Activity 가 한 번만 보냄). 콜드 스타트(LaunchState COLD)의 보고는 'Fully drawn MainActivity +2s223ms' 직후
+ *   복제(스냅숏 끝이 보고 0.4~1.0초 뒤 · bindApplication 포함) → MainActivity 에는 수신기가 없어 보관 → 이 화면을 열자 0.1초 만에 도착.
+ *   ⚠️ 설치 직후엔 Glance 위젯의 MY_PACKAGE_REPLACED 수신기가 프로세스를 먼저 띄워(시작 기록 COLD · 브로드캐스트) 그 뒤 실행은 WARM 이다.
+ * - 쿨다운 1시간: 첫 ANR 결과 · 54초 뒤 두 번째 ANR 은 버려짐 · 다시 등록하자 다음 ANR 결과(초기화). 쿨다운 0 은 연달아 받았다(시험 모드).
+ * - APP_FULLY_DRAWN 만 제거: 콜드 스타트 보고('Fully drawn … +7s494ms')에도 복제 없음, ANR 은 결과. 모두 제거: ANR 도 복제 없음.
+ * - 등록 없이 removeProfilingTriggersByType: 앱은 아무 일 없고 system_server 에 'Caught a RuntimeException from the binder stub
+ *   implementation … NullPointerException … SparseArray.indexOfKey … ProfilingService.removeProfilingTriggers(ProfilingService.java:1196)'.
+ *   clearProfilingTriggers 는 오류 없음.
+ * - 앱이 죽어도: ANR 완료 직후 프로세스를 죽이자 복제는 그 뒤에 일어났고, 다음 프로세스에서 이 화면을 열자 0.5초 만에 왔다(이전 pid 의 구간 · 마커 그대로).
+ * - 앱을 다시 설치(업데이트)해도 등록은 남았다 — 재등록 없이 ANR 결과.
  *
  * ## Java 힙 덤프 — 떠난 화면이 남긴 객체 세기 (#174, 2026-11-13 · ⑤ 카드, HeapDumpLab.kt)
  * - 요청 방법(JavaHeapDumpRequestBuilder · 결과 .perfetto-java-heap-dump):

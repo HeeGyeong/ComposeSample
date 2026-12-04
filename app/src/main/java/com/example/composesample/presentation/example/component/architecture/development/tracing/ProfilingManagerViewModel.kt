@@ -1,16 +1,21 @@
 package com.example.composesample.presentation.example.component.architecture.development.tracing
 
 import android.annotation.SuppressLint
+import android.app.ActivityManager
 import android.app.Application
+import android.app.ApplicationStartInfo
 import android.content.Context
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.Debug
 import android.os.Handler
 import android.os.Looper
+import android.os.ProfilingManager
 import android.os.ProfilingResult
+import android.os.ProfilingTrigger
 import android.os.Process
 import android.os.SystemClock
+import android.os.Trace
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
 import androidx.core.os.JavaHeapDumpRequestBuilder
@@ -27,6 +32,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -61,6 +67,27 @@ data class ProfilingOutcome(
     val fileBytes: Long,
     /** 요청부터 콜백까지(전역 수신기로 받은 것은 -1) */
     val elapsedMs: Long,
+    /** 시스템 트리거로 생긴 결과면 그 종류(API 36 getTriggerType), 요청 결과 · API 35 는 0 */
+    val triggerType: Int = 0,
+    /** 시스템이 결과를 넘긴 때(elapsedRealtime) — 메인 스레드가 막혀 있어도 그 순간을 남기려고 수신 스레드에서 찍는다 */
+    val receivedAtMs: Long = 0,
+)
+
+/** ⑥ 카드 — 이 화면이 한 일. 시각은 elapsedRealtime */
+data class TriggerLogLine(val atMs: Long, val text: String)
+
+/** ⑥ 카드 — 전역 수신기로 받은 트리거 결과 한 건 */
+data class TriggerResultRun(
+    val outcome: ProfilingOutcome,
+    val receivedAtMs: Long,
+    /** 이 결과를 부른 사건(콜드 스타트 보고 · 메인 스레드 막기 시작)의 시각과 그때 pid — 기록이 없으면 null */
+    val eventAtMs: Long?,
+    val eventPid: Int,
+    val summary: TriggerTraceSummary?,
+    val parseMs: Long,
+    val parseError: String?,
+    /** 파일을 읽는 중 — 받은 즉시 한 줄을 먼저 보이고 다 읽으면 바꾼다 */
+    val parsing: Boolean = false,
 )
 
 /** ProfilingManager Java 힙 덤프 한 번 */
@@ -125,6 +152,18 @@ class ProfilingManagerViewModel(application: Application) : AndroidViewModel(app
     private val _resultFiles = MutableStateFlow(countResultFiles())
     val resultFiles: StateFlow<Pair<Int, Long>> = _resultFiles.asStateFlow()
 
+    // ---- ⑥ API 36 트리거 ----
+    val triggersSupported: Boolean = apiLevel >= Build.VERSION_CODES.BAKLAVA
+    private val openedAtMs = SystemClock.elapsedRealtime()
+    private val _triggerLog = MutableStateFlow<List<TriggerLogLine>>(emptyList())
+    val triggerLog: StateFlow<List<TriggerLogLine>> = _triggerLog.asStateFlow()
+    private val _triggerResults = MutableStateFlow<List<TriggerResultRun>>(emptyList())
+    val triggerResults: StateFlow<List<TriggerResultRun>> = _triggerResults.asStateFlow()
+    private val _startInfos = MutableStateFlow<List<StartInfoRow>>(emptyList())
+    val startInfos: StateFlow<List<StartInfoRow>> = _startInfos.asStateFlow()
+    private val _coldArmed = MutableStateFlow(ProfilingTriggerProbe.isArmed(application))
+    val coldArmed: StateFlow<Boolean> = _coldArmed.asStateFlow()
+
     private val json: String by lazy { buildUsersJson(PROFILE_USERS) }
     private val legacyJson: String by lazy { buildUsersJson(LEGACY_USERS) }
 
@@ -135,10 +174,122 @@ class ProfilingManagerViewModel(application: Application) : AndroidViewModel(app
                 ProfilingApi35.allResults(application).collect { outcome ->
                     _history.value = listOf(outcome) + _history.value
                     _resultFiles.value = countResultFiles()
+                    if (outcome.triggerType != 0) onTriggerResult(outcome)
                 }
             }
         }
+        refreshStartInfo()
     }
+
+    // ==================== ⑥ API 36 트리거 ====================
+
+    fun addTriggers(cooldownHours: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return
+        ProfilingApi36.addTriggers(getApplication(), cooldownHours)
+        log("addProfilingTriggers — APP_FULLY_DRAWN · ANR, 쿨다운 ${cooldownHours}시간")
+    }
+
+    fun removeFullyDrawnTrigger() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return
+        ProfilingApi36.removeTrigger(getApplication(), TRIGGER_APP_FULLY_DRAWN)
+        log("removeProfilingTriggersByType(APP_FULLY_DRAWN)")
+    }
+
+    fun clearTriggers() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return
+        ProfilingApi36.clearTriggers(getApplication())
+        log("clearProfilingTriggers")
+    }
+
+    /** 화면이 액티비티의 reportFullyDrawn 을 부른 뒤 — [firstReport] 는 그 액티비티가 아직 보고하지 않았던 경우 */
+    fun noteReportedHere(firstReport: Boolean) {
+        log(
+            if (firstReport) "이 화면에서 reportFullyDrawn — 이 액티비티의 첫 보고"
+            else "reportFullyDrawn 다시 — 이 액티비티는 이미 보고해 시스템에 보내지 않는다"
+        )
+        viewModelScope.launch {
+            // 시스템이 보고를 시작 기록에 붙이는 데 잠깐 걸린다
+            delay(START_INFO_SETTLE_MS)
+            refreshStartInfo()
+        }
+    }
+
+    fun armColdStart(armed: Boolean) {
+        ProfilingTriggerProbe.arm(getApplication(), armed)
+        _coldArmed.value = armed
+        log(if (armed) "다음 콜드 스타트에서 reportFullyDrawn 예약" else "콜드 스타트 예약 취소")
+    }
+
+    /**
+     * ANR 만들기 — 버튼 클릭(메인 스레드)에서 불러 [ANR_BLOCK_MS] 동안 막는다. 그 클릭의 터치 이벤트가 5초 안에 처리되지 않아
+     * 시스템이 ANR 을 선언한다. 막는 구간은 Trace 구간으로 남겨 시스템 스냅숏에 담겼는지 본다.
+     */
+    fun freezeMainThread() {
+        val at = SystemClock.elapsedRealtime()
+        ProfilingTriggerProbe.recordBlock(getApplication(), at)
+        log("메인 스레드 ${ANR_BLOCK_MS / 1000}초 멈춤 시작")
+        Trace.beginSection(MAIN_BLOCK_SECTION)
+        try {
+            Thread.sleep(ANR_BLOCK_MS)
+        } finally {
+            Trace.endSection()
+        }
+        log("멈춤 끝")
+    }
+
+    fun refreshStartInfo() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return
+        _startInfos.value = ProfilingApi36.startInfos(getApplication(), START_INFO_ROWS)
+    }
+
+    private fun onTriggerResult(outcome: ProfilingOutcome) {
+        val app = getApplication<Application>()
+        val receivedAt = outcome.receivedAtMs
+        val event = when (outcome.triggerType) {
+            TRIGGER_ANR -> ProfilingTriggerProbe.lastBlock(app)
+            TRIGGER_APP_FULLY_DRAWN -> ProfilingTriggerProbe.lastColdReport(app)
+            else -> null
+        }
+        log("결과 도착 — 트리거 ${triggerTypeLabel(outcome.triggerType)} · 오류 코드 ${outcome.errorCode}")
+        val received = TriggerResultRun(
+            outcome = outcome,
+            receivedAtMs = receivedAt,
+            eventAtMs = event?.first,
+            eventPid = event?.second ?: 0,
+            summary = null,
+            parseMs = 0,
+            parseError = null,
+            parsing = outcome.filePath != null,
+        )
+        _triggerResults.value = listOf(received) + _triggerResults.value
+        refreshStartInfo()
+        val path = outcome.filePath ?: return
+        viewModelScope.launch {
+            val start = SystemClock.uptimeMillis()
+            var summary: TriggerTraceSummary? = null
+            var error: String? = null
+            try {
+                // 사건을 만든 프로세스(다음 실행에서 받았다면 이전 pid)의 구간만 센다
+                val appPid = received.eventPid.takeIf { it > 0 } ?: Process.myPid()
+                summary = withContext(Dispatchers.Default) { parseTriggerTrace(File(path).readBytes(), appPid) }
+            } catch (e: java.io.IOException) {
+                error = e.toString()
+            } catch (e: IllegalStateException) {
+                error = e.toString() // 모르는 wire type
+            } catch (e: IndexOutOfBoundsException) {
+                error = e.toString() // 잘린 파일
+            }
+            val done = received.copy(summary = summary, parseMs = SystemClock.uptimeMillis() - start, parseError = error, parsing = false)
+            _triggerResults.value = _triggerResults.value.map { if (it === received) done else it }
+        }
+    }
+
+    private fun log(text: String) {
+        _triggerLog.value = (_triggerLog.value + TriggerLogLine(SystemClock.elapsedRealtime(), text)).takeLast(TRIGGER_LOG_LINES)
+    }
+
+    /** 이 화면을 연 때부터 — 로그 표기용 */
+    fun sinceOpenedMs(atMs: Long): Long = atMs - openedAtMs
 
     fun runLegacy(mode: LegacyTraceMode) = launchExclusive(mode.label) {
         val app = getApplication<Application>()
@@ -345,6 +496,55 @@ class ProfilingManagerViewModel(application: Application) : AndroidViewModel(app
         /** 기기 · 빌드에 따라 hprof 가 350~560MB 였다(API 35 에뮬 debug) */
         const val HPROF_MIN_FREE_BYTES = 2_048L * MB
         const val THREAD_NAME_SETTLE_MS = 100L
+        const val START_INFO_SETTLE_MS = 500L
+        const val START_INFO_ROWS = 4
+        const val TRIGGER_LOG_LINES = 12
+    }
+}
+
+/** API 36 타입(ProfilingTrigger · ProfilingResult.getTriggerType · ApplicationStartInfo 조회)은 이 객체 안에서만 다룬다 */
+@RequiresApi(Build.VERSION_CODES.BAKLAVA)
+private object ProfilingApi36 {
+
+    fun addTriggers(context: Context, cooldownHours: Int) {
+        val triggers = listOf(ProfilingTrigger.TRIGGER_TYPE_APP_FULLY_DRAWN, ProfilingTrigger.TRIGGER_TYPE_ANR).map { type ->
+            ProfilingTrigger.Builder(type).setRateLimitingPeriodHours(cooldownHours).build()
+        }
+        context.getSystemService(ProfilingManager::class.java)?.addProfilingTriggers(triggers)
+    }
+
+    fun removeTrigger(context: Context, type: Int) {
+        context.getSystemService(ProfilingManager::class.java)?.removeProfilingTriggersByType(intArrayOf(type))
+    }
+
+    fun clearTriggers(context: Context) {
+        context.getSystemService(ProfilingManager::class.java)?.clearProfilingTriggers()
+    }
+
+    fun triggerTypeOf(result: ProfilingResult): Int = result.triggerType
+
+    /** 이 앱의 최근 프로세스 시작 기록 — 시스템이 APP_FULLY_DRAWN 트리거를 판단할 때 읽는 것과 같은 기록 */
+    fun startInfos(context: Context, max: Int): List<StartInfoRow> =
+        context.getSystemService(ActivityManager::class.java)
+            ?.getHistoricalProcessStartReasons(max)
+            ?.map { it.toRow() }
+            .orEmpty()
+
+    private fun ApplicationStartInfo.toRow(): StartInfoRow {
+        val ts = startupTimestamps
+        val launch = ts[ApplicationStartInfo.START_TIMESTAMP_LAUNCH]
+        fun sinceLaunch(key: Int): Long? {
+            val t = ts[key] ?: return null
+            return if (launch == null) null else (t - launch) / 1_000_000
+        }
+        return StartInfoRow(
+            pid = pid,
+            startType = startType,
+            reason = reason,
+            forceStopped = wasForceStopped(),
+            firstFrameMs = sinceLaunch(ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME),
+            fullyDrawnMs = sinceLaunch(ApplicationStartInfo.START_TIMESTAMP_FULLY_DRAWN),
+        )
     }
 }
 
@@ -386,8 +586,9 @@ private object ProfilingApi35 {
             cont.invokeOnCancellation { signal.cancel() }
         }
 
+    // map 은 flowOn 위쪽이라 Default 에서 돈다 — 화면(메인)이 막혀 있어도 받은 시각이 그때 찍힌다
     fun allResults(context: Context): Flow<ProfilingOutcome> =
-        registerForAllProfilingResults(context).map { it.toOutcome(-1) }
+        registerForAllProfilingResults(context).map { it.toOutcome(-1) }.flowOn(Dispatchers.Default)
 
     private fun ProfilingResult.toOutcome(elapsedMs: Long) = ProfilingOutcome(
         tag = tag.orEmpty(),
@@ -396,6 +597,9 @@ private object ProfilingApi35 {
         filePath = resultFilePath,
         fileBytes = resultFilePath?.let { File(it).length() } ?: 0,
         elapsedMs = elapsedMs,
+        // getTriggerType 은 API 36 — API 35 에서 부르면 NoSuchMethodError(#172 실측)
+        triggerType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) ProfilingApi36.triggerTypeOf(this) else 0,
+        receivedAtMs = SystemClock.elapsedRealtime(),
     )
 }
 

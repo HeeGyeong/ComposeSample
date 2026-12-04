@@ -1013,9 +1013,9 @@ val examples2026 = listOf(
         exampleType = ConstValue.DateTimePickerExample
     ),
     ExampleObject(
-        lastUpdate = "26. 11. 13",
+        lastUpdate = "26. 12. 04",
         title = "ProfilingManager 프로파일링",
-        description = "앱 밖에서 기록하는 ProfilingManager 샘플링 · 힙 덤프와 앱 안 도구의 대조",
+        description = "앱 밖에서 기록하는 ProfilingManager 샘플링 · 힙 덤프 · API 36 시스템 트리거(ANR · 콜드 스타트)와 앱 안 도구의 대조",
         blogUrl = "",
         exampleType = ConstValue.ProfilingManagerExample
     ),

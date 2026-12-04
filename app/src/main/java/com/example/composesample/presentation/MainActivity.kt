@@ -26,6 +26,7 @@ import androidx.core.net.toUri
 import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.lifecycleScope
 import com.example.composesample.presentation.example.BlogExampleActivity
+import com.example.composesample.presentation.example.component.architecture.development.tracing.ProfilingTriggerProbe
 import com.example.composesample.presentation.example.component.system.ui.widget.StreaksWidget
 import com.example.composesample.presentation.example.component.system.ui.widget.SmallWidget
 import com.example.composesample.presentation.example.component.system.ui.widget.MediumWidget
@@ -41,6 +42,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         updateWidget()
+        // ProfilingManager 예제 ⑥(#193): 예제에서 '다음 콜드 스타트에서 보고'를 예약했을 때만 첫 프레임 뒤 reportFullyDrawn 한 번
+        ProfilingTriggerProbe.reportIfArmed(this, savedInstanceState)
 
         setContent {
             Surface(
