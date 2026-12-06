@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -314,22 +315,28 @@ private fun LiveUpdateDemoCard(
     // POST_NOTIFICATIONS 는 이 예제 화면이 런타임에 요청하고, 거부 상태면 버튼이 비활성화된다.
     // lint 는 그 흐름을 따라가지 못해 오탐을 낸다.
     @SuppressLint("MissingPermission")
-    fun postNotification() {
+    fun postNotification(with: LiveUpdateOptions = options) {
         createLiveUpdateChannel(context)
         NotificationManagerCompat.from(context)
-            .notify(LIVE_UPDATE_NOTIFICATION_ID, buildLiveUpdateNotification(context, options))
+            .notify(LIVE_UPDATE_NOTIFICATION_ID, buildLiveUpdateNotification(context, with))
         notifyCount++
         isPosted = true
     }
 
     // 자동 진행 — 알림을 매 프레임 갱신하면 시스템이 스로틀링하므로 800ms 간격으로만 다시 그린다.
+    // 이펙트는 options 가 바뀌어도 다시 시작하지 않는다(키는 autoAdvance · progressMax) — 그래서 최신 options 를 따로 가리킨다.
+    // 파라미터 options 를 그대로 쓰면 시작할 때의 값으로만 계산해 진행률이 한 칸(+5)에서 멈추고, 도는 동안 바꾼 옵션도 되돌려졌다
+    val currentOptions by rememberUpdatedState(options)
     LaunchedEffect(autoAdvance, progressMax) {
         while (autoAdvance) {
             delay(800L)
-            val next = if (options.progress >= progressMax) 0 else options.progress + 5
-            onOptionsChange(options.copy(progress = next.coerceAtMost(progressMax)))
+            val now = currentOptions
+            val next = now.copy(
+                progress = (if (now.progress >= progressMax) 0 else now.progress + 5).coerceAtMost(progressMax)
+            )
+            onOptionsChange(next)
             if (isPosted && hasPermission) {
-                postNotification()
+                postNotification(next)
             }
         }
     }

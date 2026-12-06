@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.architecture.pattern.coroutine
 
+import java.util.concurrent.atomic.AtomicInteger
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -96,11 +96,10 @@ fun CoroutineExampleUI(onBackEvent: () -> Unit) {
 /**
  * coroutine Scope 실행 순서 체크.
  *
- * 별다른 작업을 하지 않으면 launch 시 Dispacther.Default에서 실행.
- * Default는 CPU 집약적인 작업에 최적화된 스레드 풀을 사용해서, 일반적으로 빠르게 실행될 수 있음.
+ * 여기서 받는 scope 는 rememberCoroutineScope() 라 launch 한 블록은 **메인 디스패처**에서 돈다(Default 가 아니다).
+ * launch 는 블록을 메인 큐에 올리기만 하고 바로 돌아오므로, 클릭 핸들러의 나머지(out 로그)가 먼저 끝난 뒤에야 블록(in 로그)이 돈다.
  *
- * 하지만, 비동기적인 작업이기 때문에 in -> out 순서대로 출력을 보장할 수 없고,
- * 오히려 out -> in 순서로 출력 될 확률이 매우 높음.
+ * 그래서 out -> in 순서로 출력된다.
  *
  * 1L 이라도 delay가 있다면 in -> out 일 확률이 비약적으로 높아짐.
  */
@@ -133,7 +132,8 @@ fun PrintCoroutineOrder(
  */
 @Composable
 fun LightWeightCoroutine() {
-    val createCount = remember { mutableIntStateOf(0) }
+    // 여러 Default 스레드가 함께 올린다 — 원자적으로 세지 않으면 번호가 겹치거나 빠진다
+    val createCount = remember { AtomicInteger(0) }
     Button(onClick = {
         runBlocking {
             repeat(10000) {
@@ -145,7 +145,7 @@ fun LightWeightCoroutine() {
                     @Suppress("DEPRECATION") val threadId = Thread.currentThread().id
                     Log.d(
                         "CoroutineExample",
-                        "count : ${createCount.intValue++} : ${Thread.currentThread().name}[$threadId]"
+                        "count : ${createCount.getAndIncrement()} : ${Thread.currentThread().name}[$threadId]"
                     )
                 }
             }

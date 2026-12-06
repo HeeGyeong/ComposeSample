@@ -17,9 +17,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,6 +73,9 @@ fun UseNormalLayoutStyle(onBackEvent: () -> Unit) {
     }
 
     // 첫 번째 아이템이 보일 때 감지
+    // 이 이펙트는 listState 가 같으면 다시 시작하지 않는다 — uiState(값)를 그대로 쓰면 처음 컴포지션의 값으로만 판단해,
+    // 연결된 뒤에도 '끊기'가 아니라 '새 연결'로 가 EventSource 를 겹쳐 열었다
+    val currentUiState by rememberUpdatedState(uiState)
     LaunchedEffect(listState) {
         var previousIndex = -1
         snapshotFlow { listState.firstVisibleItemIndex }
@@ -81,7 +86,7 @@ fun UseNormalLayoutStyle(onBackEvent: () -> Unit) {
                         "SSE",
                         "First item became visible from $previousIndex to $currentIndex"
                     )
-                    if (!uiState.isConnected) {
+                    if (!currentUiState.isConnected) {
                         sseViewModel.updateLoadMoreFlag(true)
                         clickCount.intValue += 1
                         sseViewModel.incrementCycleCount()
@@ -186,6 +191,9 @@ fun UseReverseLayoutFlag(onBackEvent: () -> Unit) {
     }
 
     // 첫 번째 아이템이 보일 때 감지
+    // 이 이펙트는 listState 가 같으면 다시 시작하지 않는다 — uiState(값)를 그대로 쓰면 처음 컴포지션의 값으로만 판단해,
+    // 연결된 뒤에도 '끊기'가 아니라 '새 연결'로 가 EventSource 를 겹쳐 열었다
+    val currentUiState by rememberUpdatedState(uiState)
     LaunchedEffect(listState) {
         var previousIndex = -1
         snapshotFlow { listState.firstVisibleItemIndex }

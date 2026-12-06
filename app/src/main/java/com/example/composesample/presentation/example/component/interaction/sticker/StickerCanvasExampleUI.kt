@@ -43,12 +43,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -258,43 +260,41 @@ private fun FullCanvasDemo() {
                     )
                 }
 
+                // 콜백은 캡처한 sticker(낡은 값)가 아니라 **지금 리스트에 있는 값**에서 고친다.
+                // 한 제스처 이벤트가 onDragStart → onOffsetChange → onScaleRotateChange 를 차례로 부르는데, 셋이 같은 옛 sticker 를
+                // copy 해 덮어쓰면 마지막 것만 남아 위치가 움직이지 않았다(드래그 · 핀치 · 회전이 서로를 되돌림).
                 stickers.forEachIndexed { index, sticker ->
-                    DraggableSticker(
-                        sticker = sticker,
-                        onOffsetChange = { dx, dy ->
-                            stickers[index] = sticker.copy(
-                                offsetX = (sticker.offsetX + dx).coerceIn(
-                                    0f,
-                                    canvasSize.width.toFloat()
-                                ),
-                                offsetY = (sticker.offsetY + dy).coerceIn(
-                                    0f,
-                                    canvasSize.height.toFloat()
-                                ),
-                            )
-                        },
-                        onScaleRotateChange = { scaleDelta, rotDelta ->
-                            stickers[index] = sticker.copy(
-                                pinchScale = (sticker.pinchScale * scaleDelta).coerceIn(0.5f, 3f),
-                                rotation = sticker.rotation + rotDelta,
-                            )
-                        },
-                        onTap = {
-                            zIndexCounter++
-                            stickers[index] = sticker.copy(zIndex = zIndexCounter)
-                        },
-                        onDoubleTap = {
-                            stickers[index] = sticker.copy(
-                                doubleTapZoomed = !sticker.doubleTapZoomed
-                            )
-                        },
-                        onDragStart = {
-                            stickers[index] = sticker.copy(isDragging = true)
-                        },
-                        onDragEnd = {
-                            stickers[index] = sticker.copy(isDragging = false)
-                        },
-                    )
+                    key(sticker.id) {
+                        fun update(change: (StickerItem) -> StickerItem) {
+                            if (index in stickers.indices) stickers[index] = change(stickers[index])
+                        }
+                        DraggableSticker(
+                            sticker = sticker,
+                            onOffsetChange = { dx, dy ->
+                                update {
+                                    it.copy(
+                                        offsetX = (it.offsetX + dx).coerceIn(0f, canvasSize.width.toFloat()),
+                                        offsetY = (it.offsetY + dy).coerceIn(0f, canvasSize.height.toFloat()),
+                                    )
+                                }
+                            },
+                            onScaleRotateChange = { scaleDelta, rotDelta ->
+                                update {
+                                    it.copy(
+                                        pinchScale = (it.pinchScale * scaleDelta).coerceIn(0.5f, 3f),
+                                        rotation = it.rotation + rotDelta,
+                                    )
+                                }
+                            },
+                            onTap = {
+                                zIndexCounter++
+                                update { it.copy(zIndex = zIndexCounter) }
+                            },
+                            onDoubleTap = { update { it.copy(doubleTapZoomed = !it.doubleTapZoomed) } },
+                            onDragStart = { update { if (it.isDragging) it else it.copy(isDragging = true) } },
+                            onDragEnd = { update { if (it.isDragging) it.copy(isDragging = false) else it } },
+                        )
+                    }
                 }
             }
         }
@@ -367,6 +367,14 @@ private fun DraggableSticker(
     onDragStart: () -> Unit,
     onDragEnd: () -> Unit,
 ) {
+    // pointerInput(sticker.id) 는 키가 그대로라 다시 시작하지 않는다 — 콜백은 최신 것을 가리키게 해 둔다
+    val currentOnOffsetChange by rememberUpdatedState(onOffsetChange)
+    val currentOnScaleRotateChange by rememberUpdatedState(onScaleRotateChange)
+    val currentOnTap by rememberUpdatedState(onTap)
+    val currentOnDoubleTap by rememberUpdatedState(onDoubleTap)
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
+    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
+
     val animatedElevation by animateDpAsState(
         targetValue = if (sticker.isDragging) 16.dp else 4.dp,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
@@ -405,18 +413,18 @@ private fun DraggableSticker(
             .shadow(animatedElevation, RoundedCornerShape(14.dp))
             .pointerInput(sticker.id) {
                 detectTapGestures(
-                    onTap = { onTap() },
-                    onDoubleTap = { onDoubleTap() },
+                    onTap = { currentOnTap() },
+                    onDoubleTap = { currentOnDoubleTap() },
                 )
             }
             .pointerInput(sticker.id) {
                 detectTransformGestures(
                     onGesture = { _, pan, zoom, rotation ->
                         if (pan.x != 0f || pan.y != 0f) {
-                            onDragStart()
+                            currentOnDragStart()
                         }
-                        onOffsetChange(pan.x, pan.y)
-                        onScaleRotateChange(zoom, rotation)
+                        currentOnOffsetChange(pan.x, pan.y)
+                        currentOnScaleRotateChange(zoom, rotation)
                     }
                 )
             }
@@ -425,7 +433,7 @@ private fun DraggableSticker(
                     while (true) {
                         val event = awaitPointerEvent()
                         if (event.changes.all { !it.pressed }) {
-                            onDragEnd()
+                            currentOnDragEnd()
                         }
                     }
                 }

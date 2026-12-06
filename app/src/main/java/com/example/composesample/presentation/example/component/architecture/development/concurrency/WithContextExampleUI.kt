@@ -411,14 +411,15 @@ private fun LaunchDemoCard() {
                             log = log + "시작: 두 작업 병렬 실행"
 
                             // launch로 병렬 실행
+                            // 로그(읽고 → 더해 → 쓰기)는 메인에서 — 두 IO 스레드가 같은 순간에 하면 한 줄이 사라질 수 있다
                             val job1 = launch(Dispatchers.IO) {
                                 delay(1000)
-                                log = log + "Task 1 완료"
+                                withContext(Dispatchers.Main) { log = log + "Task 1 완료" }
                             }
 
                             val job2 = launch(Dispatchers.IO) {
                                 delay(1000)
-                                log = log + "Task 2 완료"
+                                withContext(Dispatchers.Main) { log = log + "Task 2 완료" }
                             }
 
                             log = log + "즉시 실행: 작업 완료를 기다리지 않음"

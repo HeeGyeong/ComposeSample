@@ -254,12 +254,14 @@ private fun TwoWaySwipeCard() {
             }
 
             items.forEach { item ->
+                // 즐겨찾기는 상태로 둔다 — 평범한 var 를 바꾸면(예전) 다시 그릴 계기가 없어 하트가 나타나지 않았다
+                var favorite by remember { mutableStateOf(item.isFavorite) }
                 var show by remember { mutableStateOf(true) }
                 val dismissState = rememberSwipeToDismissBoxState(
                     confirmValueChange = { dismissValue ->
                         when (dismissValue) {
                             SwipeToDismissBoxValue.StartToEnd -> {
-                                item.isFavorite = !item.isFavorite
+                                favorite = !favorite
                                 false
                             }
 
@@ -295,7 +297,7 @@ private fun TwoWaySwipeCard() {
                             )
                         },
                         content = {
-                            EmailItemCard(item)
+                            EmailItemCard(item.copy(isFavorite = favorite))
                         }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -470,6 +472,8 @@ private fun M2StyleAnimationCard() {
             }
 
             items.forEach { item ->
+                // 즐겨찾기는 상태로 둔다 — 평범한 var 를 바꾸면(예전) 다시 그릴 계기가 없어 하트가 나타나지 않았다
+                var favorite by remember { mutableStateOf(item.isFavorite) }
                 var show by remember { mutableStateOf(true) }
                 val coroutineScope = rememberCoroutineScope()
 
@@ -477,7 +481,7 @@ private fun M2StyleAnimationCard() {
                     confirmValueChange = { dismissValue ->
                         when (dismissValue) {
                             SwipeToDismissBoxValue.StartToEnd -> {
-                                item.isFavorite = !item.isFavorite
+                                favorite = !favorite
                                 false
                             }
 
@@ -517,7 +521,7 @@ private fun M2StyleAnimationCard() {
                             )
                         },
                         content = {
-                            EmailItemCard(item)
+                            EmailItemCard(item.copy(isFavorite = favorite))
                         }
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -784,7 +788,7 @@ data class EmailItem(
     val sender: String,
     val subject: String,
     val preview: String,
-    var isFavorite: Boolean = false,
+    val isFavorite: Boolean = false,
     val isLocked: Boolean = false
 )
 

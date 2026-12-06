@@ -948,22 +948,28 @@ private fun ErrorHandlingCard() {
                                     .let { source ->
                                         when (selectedOperator) {
                                             "flatMapConcat" -> source.flatMapConcat { num ->
-                                                createErrorFlow(num, requestStatuses) { statuses, message ->
-                                                    requestStatuses = statuses
+                                                createErrorFlow(num) { change, message ->
+                                                    // 지금 목록에 적용한다 — 흐름을 만들 때 잡아 둔 목록으로 통째로 바꾸면
+                                                    // (Merge · Latest 에서) 다른 요청의 진행 표시를 되돌린다
+                                                    requestStatuses = change(requestStatuses)
                                                     log = log + message
                                                 }
                                             }
 
                                             "flatMapMerge" -> source.flatMapMerge { num ->
-                                                createErrorFlow(num, requestStatuses) { statuses, message ->
-                                                    requestStatuses = statuses
+                                                createErrorFlow(num) { change, message ->
+                                                    // 지금 목록에 적용한다 — 흐름을 만들 때 잡아 둔 목록으로 통째로 바꾸면
+                                                    // (Merge · Latest 에서) 다른 요청의 진행 표시를 되돌린다
+                                                    requestStatuses = change(requestStatuses)
                                                     log = log + message
                                                 }
                                             }
 
                                             else -> source.flatMapLatest { num ->
-                                                createErrorFlow(num, requestStatuses) { statuses, message ->
-                                                    requestStatuses = statuses
+                                                createErrorFlow(num) { change, message ->
+                                                    // 지금 목록에 적용한다 — 흐름을 만들 때 잡아 둔 목록으로 통째로 바꾸면
+                                                    // (Merge · Latest 에서) 다른 요청의 진행 표시를 되돌린다
+                                                    requestStatuses = change(requestStatuses)
                                                     log = log + message
                                                 }
                                             }
@@ -1072,13 +1078,14 @@ private fun ErrorHandlingCard() {
 
 private fun createErrorFlow(
     num: Int,
-    currentStatuses: List<RequestStatus>,
-    onUpdate: (List<RequestStatus>, String) -> Unit
+    onUpdate: ((List<RequestStatus>) -> List<RequestStatus>, String) -> Unit
 ): kotlinx.coroutines.flow.Flow<Int> = flow {
     val index = num - 1
     onUpdate(
-        currentStatuses.mapIndexed { i, status ->
-            if (i == index) status.copy(state = RequestState.RUNNING) else status
+        { statuses ->
+            statuses.mapIndexed { i, status ->
+                if (i == index) status.copy(state = RequestState.RUNNING) else status
+            }
         },
         "▶ Request-$num 시작"
     )
@@ -1087,8 +1094,10 @@ private fun createErrorFlow(
 
     if (num == 2) {
         onUpdate(
-            currentStatuses.mapIndexed { i, status ->
-                if (i == index) status.copy(state = RequestState.CANCELLED, progress = 0.5f) else status
+            { statuses ->
+                statuses.mapIndexed { i, status ->
+                    if (i == index) status.copy(state = RequestState.CANCELLED, progress = 0.5f) else status
+                }
             },
             "💥 Request-$num 실패"
         )
@@ -1096,8 +1105,10 @@ private fun createErrorFlow(
     }
 
     onUpdate(
-        currentStatuses.mapIndexed { i, status ->
-            if (i == index) status.copy(state = RequestState.COMPLETED, progress = 1f) else status
+        { statuses ->
+            statuses.mapIndexed { i, status ->
+                if (i == index) status.copy(state = RequestState.COMPLETED, progress = 1f) else status
+            }
         },
         "✓ Request-$num 완료"
     )
