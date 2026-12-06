@@ -47,7 +47,8 @@ in the Embedded Photo Picker cards had been in the tree since #154 and would hav
 release builds (AUDIT-01). The first `lintRelease` run reported 3 `NewApi` errors (that call, plus a helper in the
 RuntimeColorFilter cards that called the API 26 `WindowCapture` object without the annotation its API 36 callers carry);
 both are fixed and the release report is now 0 errors. Its warnings are a subset of the debug list (13 `ObsoleteSdkInt`
-instead of 23, since release really is minSdk 24).
+instead of 23, since release really is minSdk 24). On 2026-12-07 both counts dropped by 5 (debug 18, release 8) when the
+five `SDK_INT >= N` blocks around the removed Quick Settings refresh buttons went away (AUDIT-08).
 
 **Fixed (behaviour or correctness):**
 

@@ -118,8 +118,9 @@ fun HorizontalTextPager() {
     Box(modifier = Modifier.fillMaxSize()) {
         HorizontalPager(
             state = pagerState
-        ) {
-            TextPager(text = textList[pagerState.currentPage])
+        ) { page ->
+            // 페이지 람다가 주는 인덱스를 쓴다 — currentPage 를 쓰면 넘기는 동안 보이는 두 쪽이 같은 글자를 보인다
+            TextPager(text = textList[page])
         }
 
         PagerDotUI(

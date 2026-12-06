@@ -246,7 +246,11 @@ class FullExitUntilCollapsedScrollBehavior(
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
-                if (available != Offset.Zero) return consumed
+                // 다시 보이는 때 = 맨 위에서 더 당길 때: 자식이 아래 방향 스크롤을 하나도 못 쓰고(consumed.y == 0) 남겼다(available.y > 0).
+                // 전에는 available == Zero(= 자식이 전부 소비한 평범한 스크롤)일 때 실행해, 스크롤 프레임마다 '표시' 애니메이션이
+                // 새로 떠 onPreScroll 의 '숨김' 과 같은 heightOffset 을 두고 겹쳤다
+                if (consumed.y != 0f || available.y <= 0f) return Offset.Zero
+                if (animationInProgress || state.heightOffset == 0f) return Offset.Zero
 
                 val previousOffset = state.heightOffset
                 val newOffset = 0f
@@ -265,7 +269,7 @@ class FullExitUntilCollapsedScrollBehavior(
                     }
                 }
 
-                return consumed
+                return Offset.Zero   // 이 연결이 스크롤을 소비한 것은 아니다
             }
         }
     private var scrollAccumulation: Float = 0f
@@ -484,7 +488,7 @@ private fun ExitUntilCollapsedDemo() {
             description = "위로 스크롤하면 TopAppBar가 숨겨집니다.\n" +
                     "더 이상 아래로 스크롤할 수 없을 때(리스트 맨 위 도달) 다시 나타납니다.\n" +
                     "onPreScroll에서 숨기고, onPostScroll에서 표시합니다.",
-            problemText = "💡 핵심: available == Offset.Zero → 스크롤 끝 → 바 표시"
+            problemText = "💡 핵심: consumed.y == 0 && available.y > 0 → 맨 위에서 더 당김 → 바 표시"
         )
 
         TopAppBarDemoScaffold(

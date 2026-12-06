@@ -1,6 +1,5 @@
 package com.example.composesample.presentation.example.component.system.platform.intent
 
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import androidx.core.os.BundleCompat
@@ -51,15 +50,11 @@ class PassingIntentDataActivity : ComponentActivity() {
                         if (passingIntentData != null) {
                             PrintTextComponent("----- Search Key-Value -----")
                             for (key in passingIntentData.keySet()) {
-                                // API 33+ 부터 Bundle.get(String) deprecated → type-safe getter 우선 사용.
-                                val value: Any? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                    passingIntentData.getString(key)
-                                        ?: runCatching { passingIntentData.getInt(key) }.getOrNull()
-                                        ?: passingIntentData.getBundle(key)
-                                } else {
-                                    @Suppress("DEPRECATION")
-                                    passingIntentData.get(key)
-                                }
+                                // 타입을 모르는 채 모든 키의 값을 보이는 용도라 Bundle.get(String) 을 쓴다(API 33 에서 deprecated 지만
+                                // 타입 없이 꺼내는 다른 방법이 없다). 전에는 API 33+ 에서 getString ?: getInt 로 꺼냈는데, getInt 는 타입이
+                                // 달라도 예외 없이 0 을 돌려줘 Boolean · Parcelable 값이 전부 "0" 으로 보였다
+                                @Suppress("DEPRECATION")
+                                val value: Any? = passingIntentData.get(key)
                                 Log.d("Intent Data", "Key: $key, Value: $value")
 
                                 if (key == "BundleData") {

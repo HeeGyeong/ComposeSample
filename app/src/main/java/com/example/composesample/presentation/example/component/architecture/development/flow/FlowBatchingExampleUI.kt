@@ -37,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.composesample.presentation.MainHeader
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -46,7 +48,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.produceIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.selects.select
 import java.util.Locale
 
 /**
@@ -158,7 +161,7 @@ fun <T> Flow<T>.onEachBatch(
 
 /**
  * 업스트림을 크기/시간 기준 배치(List)로 묶어 emit 하는 핵심 연산자.
- * produceIn 으로 업스트림을 채널에 버퍼링하고, withTimeoutOrNull 로 시간 윈도우를 구현한다.
+ * produceIn 으로 업스트림을 채널에 버퍼링하고, select + onTimeout(윈도우의 남은 시간)으로 시간 윈도우를 구현한다.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 fun <T> Flow<T>.chunkedBatch(
@@ -169,12 +172,20 @@ fun <T> Flow<T>.chunkedBatch(
         // 업스트림을 별도 코루틴에서 수집해 채널로 흘려보낸다 (emit/처리 속도 분리).
         val upstream = produceIn(this)
         val batch = mutableListOf<T>()
-        var windowOpen = false
+        // 윈도우는 '첫 원소가 들어온 시각'부터 잰다. 전에는 받을 때마다 timeoutMillis 를 새로 걸어, 원소 간격이
+        // timeout 보다 짧으면 시간 flush 가 영영 일어나지 않았다(KDoc 의 '첫 원소가 들어오면 타이머 시작'과 달랐다)
+        var windowStart: TimeMark? = null
 
         while (true) {
-            // 배치가 비어 있으면 무한 대기, 채워져 있으면 윈도우 시간만큼만 대기.
-            val result = if (windowOpen) {
-                withTimeoutOrNull(timeoutMillis) { upstream.receiveCatching() }
+            // 배치가 비어 있으면 무한 대기, 채워져 있으면 윈도우의 남은 시간만큼만 대기.
+            val mark = windowStart
+            val result = if (mark != null) {
+                val remaining = timeoutMillis - mark.elapsedNow().inWholeMilliseconds
+                if (remaining <= 0) null else select {
+                    // select 로 기다린다 — withTimeoutOrNull 로 receive 를 취소하면 받은 원소를 잃을 수 있다
+                    upstream.onReceiveCatching { it }
+                    onTimeout(remaining) { null }
+                }
             } else {
                 upstream.receiveCatching()
             }
@@ -184,7 +195,7 @@ fun <T> Flow<T>.chunkedBatch(
                 if (batch.isNotEmpty()) {
                     emit(batch.toList())
                     batch.clear()
-                    windowOpen = false
+                    windowStart = null
                 }
                 continue
             }
@@ -198,14 +209,14 @@ fun <T> Flow<T>.chunkedBatch(
             val item = result.getOrThrow()
             if (batch.isEmpty()) {
                 // 첫 원소 도착 → 시간 윈도우 시작
-                windowOpen = true
+                windowStart = TimeSource.Monotonic.markNow()
             }
             batch.add(item)
             if (batch.size >= maxSize) {
                 // 정원 도달 → 즉시 flush
                 emit(batch.toList())
                 batch.clear()
-                windowOpen = false
+                windowStart = null
             }
         }
     }

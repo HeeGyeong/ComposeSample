@@ -340,7 +340,6 @@ private fun QuickFeatureItem(title: String, description: String, example: String
 private fun LiveTestTab() {
     val context = LocalContext.current
     var testResults by remember { mutableStateOf<List<TestResult>>(emptyList()) }
-    var isTestingAll by remember { mutableStateOf(false) }
 
     val testCases = remember {
         listOf(
@@ -412,22 +411,15 @@ private fun LiveTestTab() {
                             )
                         }
 
-                        if (isTestingAll) {
-                            CircularProgressIndicator(
-                                color = Color.White,
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp
-                            )
-                        }
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Button(
                         onClick = {
-                            isTestingAll = true
+                            // 링크를 여는 일은 앱 밖으로 나가므로 한꺼번에 돌리지 않는다 — 이 버튼은 쌓인 결과만 지운다.
+                            // (전에는 '전체 테스트 실행'이라며 결과를 지우고 진행 표시만 끝없이 돌렸다)
                             testResults = emptyList()
-                            // 실제로는 각 링크를 순차적으로 테스트
                         },
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
@@ -442,7 +434,7 @@ private fun LiveTestTab() {
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("전체 테스트 실행", fontWeight = FontWeight.Bold)
+                        Text("결과 지우기", fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -459,7 +451,7 @@ private fun LiveTestTab() {
                         val result = TestResult(
                             url = url,
                             timestamp = System.currentTimeMillis(),
-                            openedIn = if (testCase.shouldOpenInApp) "앱" else "웹",
+                            openedIn = if (testCase.shouldOpenInApp) "기대: 앱" else "기대: 웹",
                             processingTime = endTime - startTime,
                             isSuccess = true
                         )

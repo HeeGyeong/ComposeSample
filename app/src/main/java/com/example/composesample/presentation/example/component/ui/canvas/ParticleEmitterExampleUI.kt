@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -114,6 +115,9 @@ private fun OverviewCard() {
 private fun CanvasParticleCard() {
     val particles = remember { mutableStateListOf<Particle>() }
     var mode by remember { mutableStateOf(EmitMode.FIREWORK) }
+    // 프레임 틱 — 파티클의 x · y · life 는 평범한 var 라 바꿔도 그리기가 무효화되지 않는다(리스트의 add/remove 때만 다시 그렸다).
+    // 움직인 프레임마다 이 값을 올리고 Canvas 가 읽게 해 매 프레임 다시 그린다
+    var frameTick by remember { mutableIntStateOf(0) }
 
     // 게임 루프 — withFrameNanos로 실제 경과 시간 사용
     LaunchedEffect(Unit) {
@@ -122,7 +126,10 @@ private fun CanvasParticleCard() {
             withFrameNanos { ns ->
                 val dt = if (lastNs == 0L) 0f else ((ns - lastNs) / 1_000_000_000f)
                 lastNs = ns
-                if (dt > 0f) updateParticles(particles, dt)
+                if (dt > 0f && particles.isNotEmpty()) {
+                    updateParticles(particles, dt)
+                    frameTick++
+                }
             }
         }
     }
@@ -178,11 +185,12 @@ private fun CanvasParticleCard() {
                     }
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
+                    frameTick   // 읽기만 — 프레임마다 다시 그리게
                     drawParticles(particles)
                 }
 
                 Text(
-                    text = "TAP 또는 드래그",
+                    text = "TAP 하세요",
                     color = Color(0xFF7A8590),
                     fontSize = 11.sp,
                     modifier = Modifier

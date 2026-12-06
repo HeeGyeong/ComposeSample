@@ -158,6 +158,7 @@ fun CustomBottomNavigationComponent(
         ) {
             CustomNavigationComponent(
                 clickTabIndex = clickTabIndex,
+                index = 0,
                 icon = Icons.Default.Home,
                 text = "홈",
                 onClickEvent = {
@@ -169,6 +170,7 @@ fun CustomBottomNavigationComponent(
 
             CustomNavigationComponent(
                 clickTabIndex = clickTabIndex,
+                index = 1,
                 icon = Icons.Default.AccountBox,
                 text = "계정",
                 onClickEvent = {
@@ -180,6 +182,7 @@ fun CustomBottomNavigationComponent(
 
             CustomNavigationComponent(
                 clickTabIndex = clickTabIndex,
+                index = 2,
                 icon = Icons.Default.Settings,
                 text = "설정",
                 onClickEvent = {
@@ -193,6 +196,7 @@ fun CustomBottomNavigationComponent(
 @Composable
 fun RowScope.CustomNavigationComponent(
     clickTabIndex: MutableIntState,
+    index: Int,
     icon: ImageVector,
     text: String,
     onClickEvent: () -> Unit,
@@ -210,7 +214,7 @@ fun RowScope.CustomNavigationComponent(
             modifier = Modifier.size(24.dp),
             imageVector = icon,
             contentDescription = "",
-            tint = if (clickTabIndex.intValue == 2) {
+            tint = if (clickTabIndex.intValue == index) {   // 자기 탭일 때만 강조(전에는 == 2 로 고정)
                 Color.Blue
             } else {
                 Color.Gray
@@ -221,7 +225,7 @@ fun RowScope.CustomNavigationComponent(
 
         Text(
             text = text,
-            color = if (clickTabIndex.intValue == 2) {
+            color = if (clickTabIndex.intValue == index) {   // 자기 탭일 때만 강조(전에는 == 2 로 고정)
                 Color.Blue
             } else {
                 Color.Gray

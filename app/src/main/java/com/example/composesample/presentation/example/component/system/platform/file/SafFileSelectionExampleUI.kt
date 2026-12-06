@@ -86,8 +86,8 @@ fun SafFileSelectionExampleUI(onBackEvent: () -> Unit) {
 
                     // 파일 확장자 확인
                     val extension = fileName.substringAfterLast(".", "")
-                    if (extension !in listOf("txt", "doc", "docx")) {
-                        errorMessage = "지원되지 않는 파일 형식입니다. (txt, doc, docx만 가능)"
+                    if (extension.lowercase() !in listOf("txt", "docx")) {
+                        errorMessage = "지원되지 않는 파일 형식입니다. (txt, docx만 가능)"
                         selectedFileName = null
                         selectedFileSize = null
                         selectedFileUri = null
@@ -153,7 +153,7 @@ fun SafFileSelectionExampleUI(onBackEvent: () -> Unit) {
                         // fileLauncher.launch(arrayOf("*/*"))
                     }
                 ) {
-                    Text("파일 선택하기 (txt, doc, docx)")
+                    Text("파일 선택하기 (txt, docx)")
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))

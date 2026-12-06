@@ -35,7 +35,8 @@ class SafFileSelectionViewModel : ViewModel() {
             try {
                 when (fileExtension.lowercase()) {
                     "txt" -> readTxtFile(context, uri)
-                    "doc", "docx" -> readDocxFile(context, uri)
+                    // .doc(옛 바이너리 형식)는 zip 이 아니라 이 방식으로 읽을 수 없다 — docx 만 받는다
+                    "docx" -> readDocxFile(context, uri)
                     else -> _errorMessage.value = "지원하지 않는 파일 형식입니다."
                 }
             } catch (e: Exception) {
@@ -107,8 +108,9 @@ class SafFileSelectionViewModel : ViewModel() {
             while (eventType != XmlPullParser.END_DOCUMENT) {
                 when (eventType) {
                     XmlPullParser.START_TAG -> {
-                        // MS Word의 텍스트는 주로 w:t 태그 안에 있음
-                        if (parser.name.endsWith(":t")) {
+                        // MS Word의 텍스트는 주로 w:t 태그 안에 있음. 네임스페이스 처리를 켰으므로(isNamespaceAware)
+                        // parser.name 은 접두어 없는 로컬 이름("t" · "p")이다 — ":t" 로 끝나는지 보면 한 번도 맞지 않는다
+                        if (parser.name == "t") {
                             isInTextTag = true
                         }
                     }
@@ -118,11 +120,11 @@ class SafFileSelectionViewModel : ViewModel() {
                         }
                     }
                     XmlPullParser.END_TAG -> {
-                        if (parser.name.endsWith(":t")) {
+                        if (parser.name == "t") {
                             isInTextTag = false
                             // 단락 구분을 위해 공백 추가
                             textBuilder.append(" ")
-                        } else if (parser.name.endsWith(":p")) {
+                        } else if (parser.name == "p") {
                             // 문단 구분을 위해 줄바꿈 추가
                             textBuilder.append("\n")
                         }

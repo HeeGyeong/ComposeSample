@@ -25,6 +25,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
@@ -172,6 +174,7 @@ private fun PathReverseExample() {
 private fun PathContainsExample() {
     var touchPoint by remember { mutableStateOf<Offset?>(null) }
     var isInside by remember { mutableStateOf(false) }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
     
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -207,6 +210,7 @@ private fun PathContainsExample() {
                 Canvas(
                     modifier = Modifier
                         .fillMaxSize()
+                        .onSizeChanged { canvasSize = it }
                         .pointerInput(Unit) {
                             detectTapGestures { offset ->
                                 touchPoint = offset
@@ -242,8 +246,9 @@ private fun PathContainsExample() {
             ) {
                 Button(
                     onClick = {
-                        val center = Offset(300f, 200f)
-                        touchPoint = Offset(300f, 280f) // 하트 하단 중심부 (내부)
+                        // 하트는 캔버스 중심에 그려진다 — 고정 좌표(300, 200)를 쓰면 화면 폭 · 밀도에 따라 그림과 판정이 어긋난다
+                        val center = Offset(canvasSize.width / 2f, canvasSize.height / 2f)
+                        touchPoint = center + Offset(0f, 80f) // 하트 하단 중심부 (내부)
                         isInside = isPointInHeart(touchPoint!!, center)
                     },
                     modifier = Modifier.weight(1f)
@@ -255,8 +260,8 @@ private fun PathContainsExample() {
                 
                 Button(
                     onClick = {
-                        val center = Offset(300f, 200f)
-                        touchPoint = Offset(100f, 100f) // 하트 외부
+                        val center = Offset(canvasSize.width / 2f, canvasSize.height / 2f)
+                        touchPoint = Offset((center.x - 200f).coerceAtLeast(10f), (center.y - 100f).coerceAtLeast(10f)) // 하트 외부
                         isInside = isPointInHeart(touchPoint!!, center)
                     },
                     modifier = Modifier.weight(1f)

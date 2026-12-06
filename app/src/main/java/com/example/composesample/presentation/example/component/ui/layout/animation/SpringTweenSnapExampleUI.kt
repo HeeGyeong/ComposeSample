@@ -242,24 +242,26 @@ private fun KeyframesDemo() {
     // 오버슈팅 효과: 목표를 지나친 후 되돌아옴
     val offsetOvershoot by animateDpAsState(
         targetValue = if (toggled) 120.dp else 0.dp,
-        animationSpec = keyframes {
+        // 키프레임 값은 절대값이라 '가는 길'에만 쓴다 — 되돌릴 때도 같은 스펙이면 0dp 로 순간 이동해
+        // 0 → 150 → 120 을 다시 재생한 뒤 끝에서 0 으로 떨어진다
+        animationSpec = if (toggled) keyframes {
             durationMillis = 600
             0.dp at 0
             150.dp at 300  // 오버슈팅
             120.dp at 600
-        },
+        } else tween(300),
         label = "keyframes_overshoot"
     )
     // 정지 구간: 중간에 잠시 멈춘 후 다시 이동
     val offsetPause by animateDpAsState(
         targetValue = if (toggled) 120.dp else 0.dp,
-        animationSpec = keyframes {
+        animationSpec = if (toggled) keyframes {
             durationMillis = 900
             0.dp at 0
             60.dp at 200
             60.dp at 550  // 정지 구간 (200ms~550ms)
             120.dp at 800
-        },
+        } else tween(300),
         label = "keyframes_pause"
     )
     val offsetSpring by animateDpAsState(

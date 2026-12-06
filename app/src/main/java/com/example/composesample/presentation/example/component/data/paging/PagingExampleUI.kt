@@ -15,10 +15,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -37,19 +33,15 @@ fun PagingExampleUI(
     val viewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
     val pagingViewModel = koinViewModel<PagingViewModel>(viewModelStoreOwner = viewModelStoreOwner)
     val pagingItems = pagingViewModel.pagingDataFlow.collectAsLazyPagingItems()
-    var refreshing by remember { mutableStateOf(false) }
 
     LaunchedEffect(key1 = pagingItems.itemCount) {
         Log.d("PagingLog", "itemCount: ${pagingItems.itemCount}")
     }
 
     PullToRefreshBox(
-        isRefreshing = refreshing,
-        onRefresh = {
-            refreshing = true
-            pagingItems.refresh()
-            refreshing = false
-        },
+        // 새로고침 중인지는 Paging 이 안다 — 직접 true → false 로 바꾸면 같은 프레임에 끝나 표시가 보이지 않는다
+        isRefreshing = pagingItems.loadState.refresh is LoadState.Loading,
+        onRefresh = { pagingItems.refresh() },
         modifier = Modifier
             .fillMaxSize()
             .background(color = Color.White)
@@ -68,7 +60,7 @@ fun PagingExampleUI(
 
             items(
                 count = pagingItems.itemCount,
-                key = { index -> pagingItems[index]?.hashCode() ?: index }
+                key = { index -> pagingItems.peek(index)?.hashCode() ?: index }   // peek — [] 는 접근 기록을 남겨 추가 로드를 부른다
             ) { index ->
                 pagingItems[index]?.let { item ->
                     Text(text = "Item: $item", fontSize = 40.sp)

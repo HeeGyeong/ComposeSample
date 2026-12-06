@@ -601,8 +601,10 @@ private fun Dial(
                     // sweepDegrees 범위 내로 제한
                     if (relativeDegree > sweepDegrees) {
                         // 범위 밖이면 가장 가까운 끝으로 스냅
-                        val distToStart = relativeDegree
-                        val distToEnd = 360f - relativeDegree + sweepDegrees
+                        // 범위 밖(끝 ~ 360°)에서 시작까지는 앞으로 360 - rel, 끝까지는 뒤로 rel - sweep
+                        // (식이 뒤바뀌어 끝을 막 넘으면 0% 로, 시작 직전이면 100% 로 튀었다)
+                        val distToStart = 360f - relativeDegree
+                        val distToEnd = relativeDegree - sweepDegrees
                         relativeDegree = if (distToStart < distToEnd) 0f else sweepDegrees
                     }
 
@@ -780,7 +782,7 @@ private fun DrawScope.drawCenterLabel(
     val percentage = (degree / sweepDegrees * 100).roundToInt()
     val text = "$percentage%"
     val textStyle = TextStyle(
-        fontSize = (size.minDimension * 0.08f).sp,
+        fontSize = (size.minDimension * 0.08f).toSp(),   // size 는 px — .sp 로 쓰면 밀도 · 글꼴 배율만큼 커진다
         fontWeight = FontWeight.Bold,
         color = activeColor,
         textAlign = TextAlign.Center
@@ -1028,7 +1030,7 @@ private fun MultiTurnOverlayDial(
                 .roundToInt().coerceIn(0, 100)
             val text = "$totalPercent%"
             val textStyle = TextStyle(
-                fontSize = (size.minDimension * 0.08f).sp,
+                fontSize = (size.minDimension * 0.08f).toSp(),   // size 는 px — .sp 로 쓰면 밀도 · 글꼴 배율만큼 커진다
                 fontWeight = FontWeight.Bold,
                 color = currentColor,
                 textAlign = TextAlign.Center

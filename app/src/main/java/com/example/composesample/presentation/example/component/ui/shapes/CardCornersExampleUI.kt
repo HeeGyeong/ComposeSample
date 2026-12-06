@@ -10,13 +10,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CutCornerShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -40,6 +39,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -196,6 +197,21 @@ private fun CornerTypeExample(
     }
 }
 
+/** 꼭짓점을 중심으로 한 원(변의 15%)만큼 네 귀퉁이가 안으로 파인 사각형 */
+private val ConcaveCornerShape = GenericShape { size, _ ->
+    val r = size.minDimension * 0.15f
+    moveTo(r, 0f)
+    lineTo(size.width - r, 0f)
+    arcTo(Rect(center = Offset(size.width, 0f), radius = r), 180f, -90f, false)
+    lineTo(size.width, size.height - r)
+    arcTo(Rect(center = Offset(size.width, size.height), radius = r), 270f, -90f, false)
+    lineTo(r, size.height)
+    arcTo(Rect(center = Offset(0f, size.height), radius = r), 0f, -90f, false)
+    lineTo(0f, r)
+    arcTo(Rect(center = Offset(0f, 0f), radius = r), 90f, -90f, false)
+    close()
+}
+
 @Composable
 private fun ConcaveCornerExample(
     title: String,
@@ -207,41 +223,14 @@ private fun ConcaveCornerExample(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // 네 귀퉁이를 꼭짓점 중심의 원으로 파낸 도형 하나로 그린다. 전에는 사각형 위에 흰 원 넷을 올렸는데
+        // 원 중심이 꼭짓점이 아니라 안쪽(12dp)이라 '귀퉁이에 흰 점이 찍힌 사각형'이 됐다
         Box(
-            modifier = Modifier.size(80.dp),
+            modifier = Modifier
+                .size(80.dp)
+                .background(color, ConcaveCornerShape),
             contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(80.dp)
-                    .background(color, RectangleShape)
-            )
-
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .offset((-28).dp, (-28).dp)
-                    .background(Color.White, CircleShape)
-            )
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .offset(28.dp, (-28).dp)
-                    .background(Color.White, CircleShape)
-            )
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .offset(28.dp, 28.dp)
-                    .background(Color.White, CircleShape)
-            )
-            Box(
-                modifier = Modifier
-                    .size(24.dp)
-                    .offset((-28).dp, 28.dp)
-                    .background(Color.White, CircleShape)
-            )
-
             Icon(
                 imageVector = Icons.Filled.Star,
                 contentDescription = "Star",

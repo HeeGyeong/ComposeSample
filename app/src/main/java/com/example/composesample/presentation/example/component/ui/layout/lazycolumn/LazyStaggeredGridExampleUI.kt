@@ -2,11 +2,6 @@ package com.example.composesample.presentation.example.component.ui.layout.lazyc
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -145,13 +140,11 @@ fun LazyStaggeredGridExampleUI(onBackEvent: () -> Unit) {
             // ── 섹션 3: 필터링된 아이템 목록 ─────────────────────────────────
             items(
                 items = filteredItems,
-                key = { it.id }  // 재정렬 애니메이션을 위한 key 지정
+                key = { it.id }  // 재배치 애니메이션은 key 로 같은 아이템을 알아본다
             ) { item ->
-                AnimatedVisibility(
-                    visible = true,
-                    enter = fadeIn(tween(300)) + scaleIn(tween(300), initialScale = 0.85f),
-                    exit = fadeOut(tween(200)) + scaleOut(tween(200))
-                ) {
+                // animateItem 이 등장 · 퇴장 · 자리 이동을 움직인다. 전에는 AnimatedVisibility(visible = true) 로 감쌌는데,
+                // 처음부터 true 라 아무 애니메이션도 돌지 않았고 필터를 바꿔도 그냥 바뀌었다
+                Box(modifier = Modifier.animateItem()) {
                     StaggeredGridCard(item = item)
                 }
             }

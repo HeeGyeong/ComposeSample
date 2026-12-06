@@ -7,7 +7,6 @@ import android.util.Log
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.provider.Settings
-import android.service.quicksettings.TileService
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -190,21 +189,6 @@ private fun CounterTileCard(counterValue: Int, context: Context) {
                     Text("카운터 리셋", color = Color.White, fontSize = 12.sp)
                 }
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    Button(
-                        onClick = {
-                            TileService.requestListeningState(
-                                context,
-                                ComponentName(context, CounterTileService::class.java)
-                            )
-                        },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4CAF50)),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text("타일 새로고침", color = Color.White, fontSize = 11.sp)
-                    }
-                }
             }
         }
     }
@@ -273,21 +257,6 @@ private fun ToggleTileCard(toggleState: Boolean, context: Context) {
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                Button(
-                    onClick = {
-                        TileService.requestListeningState(
-                            context,
-                            ComponentName(context, ToggleTileService::class.java)
-                        )
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC2185B)),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text("타일 새로고침", color = Color.White, fontSize = 12.sp)
-                }
-            }
         }
     }
 }
@@ -382,21 +351,6 @@ private fun TimerTileCard(timerSeconds: Int, isRunning: Boolean, context: Contex
                     Text("리셋", color = Color.White, fontSize = 12.sp)
                 }
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    Button(
-                        onClick = {
-                            TileService.requestListeningState(
-                                context,
-                                ComponentName(context, TimerTileService::class.java)
-                            )
-                        },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF03A9F4)),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text("새로고침", color = Color.White, fontSize = 11.sp)
-                    }
-                }
             }
         }
     }
@@ -486,21 +440,6 @@ private fun QuickActionTileCard(actionCount: Int, lastActionTime: String?, conte
                     Text("카운트 리셋", color = Color.White, fontSize = 12.sp)
                 }
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    Button(
-                        onClick = {
-                            TileService.requestListeningState(
-                                context,
-                                ComponentName(context, QuickActionTileService::class.java)
-                            )
-                        },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC107)),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text("타일 새로고침", color = Color.White, fontSize = 11.sp)
-                    }
-                }
             }
         }
     }
@@ -613,21 +552,6 @@ private fun MemoTileCard(
                     Text("메모 추가", color = Color.White, fontSize = 12.sp)
                 }
 
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    Button(
-                        onClick = {
-                            TileService.requestListeningState(
-                                context,
-                                ComponentName(context, MemoTileService::class.java)
-                            )
-                        },
-                        modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF9C27B0)),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text("타일 새로고침", color = Color.White, fontSize = 11.sp)
-                    }
-                }
             }
         }
     }
