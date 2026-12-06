@@ -347,8 +347,8 @@ private fun ReusePoolDemoCard() {
                         if (!busy) {
                             busy = true
                             scope.launch {
-                                scrollThroughAll(listState)
-                                busy = false
+                                // 훑는 중 리스트를 만지면 스크롤이 취소된다 — finally 로 내린다
+                                try { scrollThroughAll(listState) } finally { busy = false }
                             }
                         }
                     }
@@ -361,8 +361,7 @@ private fun ReusePoolDemoCard() {
                         if (!busy) {
                             busy = true
                             scope.launch {
-                                tracker.measure()
-                                busy = false
+                                try { tracker.measure() } finally { busy = false }
                             }
                         }
                     }

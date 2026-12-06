@@ -176,7 +176,9 @@ private fun OperatorDemoCard(
     val scope = rememberCoroutineScope()
     val logs = remember { mutableStateListOf<String>() }
     var job by remember { mutableStateOf<Job?>(null) }
-    val isRunning = job?.isActive == true
+    // 실행 중 여부는 상태로 둔다 — Job.isActive 는 스냅숏 상태가 아니라서, 취소돼도(코루틴이 아무 상태도 쓰지 않고 끝나면)
+    // 다시 그려지지 않아 버튼이 "중지"에 고정되고 이후 탭이 전부 cancel 만 불렀다
+    var isRunning by remember { mutableStateOf(false) }
     var startTimeMs by remember { mutableLongStateOf(0L) }
 
     Card(
@@ -207,11 +209,16 @@ private fun OperatorDemoCard(
                             logs.clear()
                             startTimeMs = System.currentTimeMillis()
                             job = scope.launch {
-                                block { msg ->
-                                    val t = System.currentTimeMillis() - startTimeMs
-                                    logs += String.format(Locale.US, "[%4dms] %s", t, msg)
+                                isRunning = true
+                                try {
+                                    block { msg ->
+                                        val t = System.currentTimeMillis() - startTimeMs
+                                        logs += String.format(Locale.US, "[%4dms] %s", t, msg)
+                                    }
+                                    logs += "─ 완료 ─"
+                                } finally {
+                                    isRunning = false   // 끝나든 취소되든
                                 }
-                                logs += "─ 완료 ─"
                             }
                         }
                     },

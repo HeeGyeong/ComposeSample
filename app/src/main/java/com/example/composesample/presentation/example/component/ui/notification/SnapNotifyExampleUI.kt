@@ -503,10 +503,14 @@ private fun RealWorldUseCasesCard(
                         if (!isLoading) {
                             onLoadingChange(true)
                             scope.launch {
-                                snackbarHostState.showSnackbar("⏳ 데이터를 불러오는 중...")
-
-                                delay(3000)
-                                onLoadingChange(false)
+                                // 이 코루틴은 카드(Lazy 아이템) 범위라 카드가 화면 밖으로 나가면 취소된다 —
+                                // 화면 수준 상태인 isLoading 은 finally 로 내린다
+                                try {
+                                    snackbarHostState.showSnackbar("⏳ 데이터를 불러오는 중...")
+                                    delay(3000)
+                                } finally {
+                                    onLoadingChange(false)
+                                }
                                 snackbarHostState.showSnackbar("✅ 데이터 로드가 완료되었습니다")
                             }
                         }

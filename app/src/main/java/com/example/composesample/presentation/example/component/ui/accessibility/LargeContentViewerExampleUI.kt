@@ -311,7 +311,7 @@ private fun LongPressPreviewDemo() {
                                                     previewedItem = item
                                                 },
                                                 onPress = {
-                                                    awaitRelease()
+                                                    tryAwaitRelease()   // 취소돼도 닫는다
                                                     previewedItem = null
                                                 },
                                                 onTap = {
@@ -923,7 +923,8 @@ private fun IntegratedDemo() {
                                                     previewSource = "touch"
                                                 },
                                                 onPress = {
-                                                    awaitRelease()
+                                                    // 스크롤이 제스처를 가져가면 awaitRelease 는 예외로 끝난다 — tryAwaitRelease 로 받아 닫는다
+                                                    tryAwaitRelease()
                                                     if (previewSource == "touch") {
                                                         previewedItem = null
                                                         previewSource = ""
@@ -1106,7 +1107,7 @@ private fun ToolbarDemo() {
                                                 previewedItem = item
                                             },
                                             onPress = {
-                                                awaitRelease()
+                                                tryAwaitRelease()   // 취소돼도 닫는다
                                                 previewedItem = null
                                             }
                                         )

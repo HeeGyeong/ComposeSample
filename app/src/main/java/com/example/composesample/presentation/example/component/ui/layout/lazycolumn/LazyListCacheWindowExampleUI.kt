@@ -491,8 +491,8 @@ private fun CacheScrollButtons(listState: LazyListState, tracker: ImpressionTrac
         if (busy) return
         busy = true
         scope.launch {
-            block()
-            busy = false
+            // 프로그램 스크롤은 사용자가 리스트를 만지면 취소된다 — finally 가 아니면 busy 가 true 로 남아 버튼이 죽는다
+            try { block() } finally { busy = false }
         }
     }
 

@@ -1129,6 +1129,8 @@ private fun SearchDemoCard() {
             searchLog = searchLog + "✓ '$searchQuery' 검색 완료"
             isSearching = false
         } else {
+            // 검색 중(delay) 2글자 미만으로 줄이면 앞 이펙트가 isSearching = true 인 채 취소된다 — 여기서 내린다
+            isSearching = false
             searchResults = emptyList()
         }
     }

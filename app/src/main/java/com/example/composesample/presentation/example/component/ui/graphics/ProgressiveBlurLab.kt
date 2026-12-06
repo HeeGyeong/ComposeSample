@@ -28,6 +28,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToLong
@@ -507,9 +508,11 @@ internal class ReturnLabState {
                 )
             }
         } finally {
+            // 취소된 코루틴에서는 suspend 호출(snapTo)이 곧바로 CancellationException 을 던진다 — 재는 중 카드가 스크롤로
+            // 빠지면 그 뒤 줄에 닿지 못해 running 이 true 로 굳었다. 상태부터 내리고, snapTo 는 취소와 무관하게 끝낸다
             selected = null
-            blurAmount.snapTo(1f)
             running = false
+            withContext(NonCancellable) { blurAmount.snapTo(1f) }
         }
     }
 }

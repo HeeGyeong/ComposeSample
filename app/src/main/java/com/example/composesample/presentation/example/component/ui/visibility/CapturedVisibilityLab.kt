@@ -418,6 +418,9 @@ internal class ExitBenchState {
     val reports = mutableStateMapOf<BenchContent, BenchReport>()
     private var touched = false
 
+    /** 이미 실행을 시작한 요청 — 카드가 스크롤로 다시 컴포즈돼 같은 runToken 으로 LaunchedEffect 가 새로 떠도 다시 돌지 않게 */
+    private var handledToken = 0
+
     fun onUserTouch() {
         if (running) touched = true
     }
@@ -427,6 +430,8 @@ internal class ExitBenchState {
     }
 
     suspend fun execute(recorder: ExitFrameRecorder) {
+        if (runToken == handledToken) return
+        handledToken = runToken
         val content = content
         running = true
         touched = false
