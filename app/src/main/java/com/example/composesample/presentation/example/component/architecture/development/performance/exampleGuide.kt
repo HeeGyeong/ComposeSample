@@ -37,8 +37,16 @@ package com.example.composesample.presentation.example.component.architecture.de
  *
  * Strong Skipping Mode (Kotlin 2.0.20 컴파일러부터 기본 활성화 — 이 프로젝트는 Kotlin 2.4.20):
  * - 불안정한 파라미터를 가진 컴포저블도 skippable 로 컴파일된다 ("불안정 = 항상 리컴포지션"이 아니다)
- * - 단, 비교 전략이 다르다 — 안정 파라미터는 equals(구조 비교), 불안정 파라미터는 ===(인스턴스 동일성)
- *   → 내용이 같아도 .copy()/.toList() 등으로 새 인스턴스를 만들면 리컴포지션된다
+ * - 단, 비교 전략이 다르다 — 안정 파라미터는 equals(구조 비교), **확실히 불안정한** 파라미터는 ===(인스턴스 동일성)
+ *   → 내용이 같아도 .copy() 등으로 새 인스턴스를 만들면 리컴포지션된다
+ * - '불안정'은 둘로 갈린다(2026-12-04 실측 — Kotlin 2.4.21 · Pixel 8 API 36 에뮬 release, 바이트코드 대조):
+ *   · 확실히 불안정: var 프로퍼티가 있는 클래스 → 받는 쪽이 changedInstance(===)만 부른다 → 새 인스턴스면 리컴포지션
+ *   · 판정 불확실: List 같은 인터페이스 타입, 그런 필드만 있는 data class → 받는 쪽이
+ *     `if ($changed and 8 == 0) changed(x) else changedInstance(x)` 로 갈리고 **호출부가 그 비트를 넘기지 않아(0)**
+ *     equals 로 비교됐다 → 내용이 같은 새 인스턴스(매번 새 listOf(...) 포함)는 건너뛴다
+ *   그 전까지 이 예제 · RecompositionTest · Rebound 는 'List 를 품으면 === 비교'라고 적고 있었지만, 세 화면 모두
+ *   새 인스턴스 쪽 카운터가 오르지 않았다(카운터 자체가 틀려 드러나지 않았다). 세 예제의 '불안정' 쪽을 var 를 가진
+ *   클래스로 바꿔 설명과 동작을 맞췄다
  * - 람다는 자동으로 remember 로 감싸진다 (자동 람다 메모이제이션)
  * - 별도 설정이 필요 없다. 끄려면 build.gradle 에
  *   composeCompiler { featureFlags.add(ComposeFeatureFlag.StrongSkipping.disabled()) }

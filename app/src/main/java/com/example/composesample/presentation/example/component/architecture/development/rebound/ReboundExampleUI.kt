@@ -362,8 +362,10 @@ private fun ReboundDemoSection(
     triggerCount: Int,
     onTrigger: () -> Unit
 ) {
-    var recomposeCount by remember { mutableIntStateOf(0) }
-    SideEffect { recomposeCount++ }
+    // 평범한 칸에 센다 — 상태에 세고 같은 스코프에서 읽으면 세는 일이 다시 무효화해 숫자가 혼자 오른다
+    val compositions = remember { IntArray(1) }
+    SideEffect { compositions[0]++ }
+    val recomposeCount = compositions[0]   // 지난 컴포지션까지 = 리컴포지션 횟수
 
     val containerBudget = reboundRoles.first { it.name == "Container" }.budget
     val ratio = (recomposeCount.toFloat() / containerBudget).coerceIn(0f, 1f)
@@ -631,25 +633,30 @@ private fun BugSimulationSection() {
     }
 }
 
+/** 세는 칸 — 상태가 아니라서 올려도 리컴포지션을 만들지 않는다 */
+private class PlainCount { var value = 0 }
+
+/**
+ * 자식에 넘기는 값 — var 프로퍼티가 있어 컴파일러가 '확실히 불안정'으로 판정하고, 파라미터를 인스턴스(===)로 비교한다.
+ * List<String> 을 그대로 넘기면 판정이 '불확실'이라 이 빌드에서는 equals 로 비교돼, 매번 새 listOf(...) 를 넘겨도
+ * 내용이 같아 건너뛰었다(release 실측: 부모 4회 · 자식 1회) — 원문의 '매번 새 객체 → DIFFERENT' 가 재현되지 않는다.
+ */
+private data class TripPlan(val destinations: List<String>, var note: String = "")
+
 @Composable
 private fun BugBeforeCard(trigger: Int, onTrigger: () -> Unit) {
-    // 매번 새로운 listOf() 생성 → destinations 파라미터가 항상 DIFFERENT
-    val destinations = listOf("Paris", "Tokyo", "New York")
-    var skipCount by remember { mutableIntStateOf(0) }
-    var recomposeCount by remember { mutableIntStateOf(0) }
-
-    SideEffect {
-        recomposeCount++
-        // destinations는 항상 새 객체 → skip 불가
-    }
+    // 매번 새 TripPlan 생성 → 내용은 같아도 인스턴스가 달라 plan 파라미터가 항상 DIFFERENT
+    val plan = TripPlan(listOf("Paris", "Tokyo", "New York"))
+    val parentRuns = remember { PlainCount() }
+    val childRuns = remember { PlainCount() }
+    parentRuns.value++   // 이 카드(부모)가 돈 횟수 — trigger 가 바뀔 때마다
 
     BugDemoContent(
         title = "문제 코드",
-        codeSnippet = "// 매번 새로운 객체 생성\nval destinations = listOf(...)",
-        destinations = destinations,
-        recomposeCount = recomposeCount,
-        skipCount = skipCount,
-        skipRate = 0,
+        codeSnippet = "// 매번 새로운 객체 생성\nval plan = TripPlan(listOf(...))",
+        plan = plan,
+        parentRuns = parentRuns.value,
+        childRuns = childRuns,
         statusColor = Color(0xFFE53935),
         bitState = "10 (DIFFERENT)",
         bitColor = Color(0xFFE53935),
@@ -660,25 +667,18 @@ private fun BugBeforeCard(trigger: Int, onTrigger: () -> Unit) {
 
 @Composable
 private fun BugAfterCard(trigger: Int, onTrigger: () -> Unit) {
-    // remember{}로 감싸기 → destinations 파라미터 안정적
-    val destinations = remember { listOf("Paris", "Tokyo", "New York") }
-    var recomposeCount by remember { mutableIntStateOf(0) }
-    var skipCount by remember { mutableIntStateOf(0) }
-
-    SideEffect {
-        recomposeCount++
-        if (recomposeCount > 1) skipCount++
-    }
-
-    val skipRate = if (recomposeCount > 1) (skipCount * 100 / (recomposeCount - 1)) else 0
+    // remember{}로 감싸기 → 같은 인스턴스가 넘어가 plan 파라미터가 SAME
+    val plan = remember { TripPlan(listOf("Paris", "Tokyo", "New York")) }
+    val parentRuns = remember { PlainCount() }
+    val childRuns = remember { PlainCount() }
+    parentRuns.value++
 
     BugDemoContent(
         title = "수정 코드",
-        codeSnippet = "// remember{}로 안정화\nval destinations = remember { listOf(...) }",
-        destinations = destinations,
-        recomposeCount = recomposeCount,
-        skipCount = skipCount,
-        skipRate = skipRate,
+        codeSnippet = "// remember{}로 안정화\nval plan = remember { TripPlan(listOf(...)) }",
+        plan = plan,
+        parentRuns = parentRuns.value,
+        childRuns = childRuns,
         statusColor = Color(0xFF43A047),
         bitState = "01 (SAME)",
         bitColor = Color(0xFF43A047),
@@ -687,14 +687,31 @@ private fun BugAfterCard(trigger: Int, onTrigger: () -> Unit) {
     )
 }
 
+/**
+ * plan 만 받는 자식 — 본문이 실제로 돈 횟수를 센다. 부모가 같은 인스턴스를 넘기면 건너뛰어 오르지 않는다
+ * (TripPlan 은 var 가 있어 확실히 불안정 → 인스턴스가 같은지로 비교된다).
+ */
+@Composable
+private fun DestinationChips(plan: TripPlan, runs: PlainCount) {
+    runs.value++
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        plan.destinations.forEach { name ->
+            Box(
+                modifier = Modifier
+                    .background(Color(0xFFEEEEEE), RoundedCornerShape(6.dp))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            ) { Text(text = name, fontSize = 11.sp, color = Color(0xFF424242)) }
+        }
+    }
+}
+
 @Composable
 private fun BugDemoContent(
     title: String,
     codeSnippet: String,
-    destinations: List<String>,
-    recomposeCount: Int,
-    skipCount: Int,
-    skipRate: Int,
+    plan: TripPlan,
+    parentRuns: Int,
+    childRuns: PlainCount,
     statusColor: Color,
     bitState: String,
     bitColor: Color,
@@ -720,6 +737,14 @@ private fun BugDemoContent(
 
         Spacer(modifier = Modifier.height(12.dp))
 
+        // 세는 대상 — 통계보다 먼저 호출한다. 아래 통계는 이 자식이 이번에 돌았는지(건너뛰었는지)를 읽는다
+        DestinationChips(plan = plan, runs = childRuns)
+        val childCount = childRuns.value
+        val skipped = parentRuns - childCount
+        val skipRate = if (parentRuns > 1) skipped * 100 / (parentRuns - 1) else 0
+
+        Spacer(modifier = Modifier.height(8.dp))
+
         // destinations 파라미터 상태 표시
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -741,8 +766,8 @@ private fun BugDemoContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             MetricChip(
-                label = "리컴포지션",
-                value = "${recomposeCount}회",
+                label = "자식 실행 / 부모",
+                value = "${childCount}회 / ${parentRuns}회",
                 valueColor = statusColor,
                 modifier = Modifier.weight(1f)
             )

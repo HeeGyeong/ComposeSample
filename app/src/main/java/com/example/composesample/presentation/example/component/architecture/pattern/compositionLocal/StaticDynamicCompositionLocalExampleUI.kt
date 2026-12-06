@@ -27,13 +27,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.runtime.currentRecomposeScope
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -289,14 +288,22 @@ private fun StaticCompositionLocalDemo() {
     }
 }
 
+/**
+ * 이 호출을 둔 컴포저블 스코프가 컴포즈된 횟수(처음 1). 평범한 칸에 세므로 세는 일이 리컴포지션을 만들지 않는다.
+ * 전에는 상태(mutableIntStateOf)에 LaunchedEffect(키)로 세어, 키가 바뀐 횟수만 세거나(읽지 않는 쪽은 영영 1)
+ * 세는 일 자체가 한 번 더 리컴포지션을 만들었다.
+ */
+@Composable
+private fun rememberCompositionCount(): Int {
+    val count = remember { IntArray(1) }
+    SideEffect { count[0]++ }
+    return count[0] + 1
+}
+
 @Composable
 private fun StaticReaderComponent(label: String, modifier: Modifier = Modifier) {
     val counter = LocalStaticCounter.current
-    var recomposeCount by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(counter) {
-        recomposeCount++
-    }
+    val recomposeCount = rememberCompositionCount()
 
     RecompositionIndicator(
         label = label,
@@ -310,17 +317,7 @@ private fun StaticReaderComponent(label: String, modifier: Modifier = Modifier) 
 
 @Composable
 private fun StaticNonReaderComponent(label: String, modifier: Modifier = Modifier) {
-    var recomposeCount by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(Unit) {
-        recomposeCount++
-    }
-
-    val currentComposition = currentRecomposeScope
-    DisposableEffect(currentComposition) {
-        recomposeCount++
-        onDispose { }
-    }
+    val recomposeCount = rememberCompositionCount()
 
     RecompositionIndicator(
         label = label,
@@ -401,11 +398,7 @@ private fun DynamicCompositionLocalDemo() {
 @Composable
 private fun DynamicReaderComponent(label: String, modifier: Modifier = Modifier) {
     val counter = LocalDynamicCounter.current
-    var recomposeCount by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(counter) {
-        recomposeCount++
-    }
+    val recomposeCount = rememberCompositionCount()
 
     RecompositionIndicator(
         label = label,
@@ -419,11 +412,7 @@ private fun DynamicReaderComponent(label: String, modifier: Modifier = Modifier)
 
 @Composable
 private fun DynamicNonReaderComponent(label: String, modifier: Modifier = Modifier) {
-    var recomposeCount by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(Unit) {
-        recomposeCount++
-    }
+    val recomposeCount = rememberCompositionCount()
 
     RecompositionIndicator(
         label = label,
@@ -591,11 +580,7 @@ private fun NestedProviderDemo(staticCounter: Int, dynamicCounter: Int) {
 private fun NestedChild(isStatic: Boolean) {
     val parentCounter = if (isStatic) LocalStaticCounter.current else LocalDynamicCounter.current
     val nestedValue = LocalNestedValue.current
-    var recomposeCount by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(parentCounter, nestedValue) {
-        recomposeCount++
-    }
+    val recomposeCount = rememberCompositionCount()
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -698,18 +683,12 @@ private fun ConditionalReadingDemo(dynamicCounter: Int) {
 
 @Composable
 private fun ConditionalReader(showValue: Boolean) {
-    var recomposeCount by remember { mutableIntStateOf(0) }
+    val recomposeCount = rememberCompositionCount()
     
     val displayText = if (showValue) {
         val counter = LocalDynamicCounter.current
-        LaunchedEffect(counter) {
-            recomposeCount++
-        }
         "📖 Counter: $counter"
     } else {
-        LaunchedEffect(Unit) {
-            if (recomposeCount == 0) recomposeCount = 1
-        }
         "🚫 값 읽지 않음"
     }
 

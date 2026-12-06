@@ -34,6 +34,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -845,11 +846,7 @@ private fun RecompositionScopeDemo() {
 @Composable
 private fun ReaderComponent(name: String, reads: Boolean) {
     val counterValue = LocalCounter.current
-    var recomposeCount by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(counterValue) {
-        recomposeCount++
-    }
+    val recomposeCount = rememberCompositionCount()
 
     val scale by animateFloatAsState(
         targetValue = if (recomposeCount > 0) 1f else 0.95f,
@@ -900,13 +897,21 @@ private fun ReaderComponent(name: String, reads: Boolean) {
  * LocalCounter.current를 읽지 않는 컴포넌트.
  * 값 변경 시에도 리컴포지션되지 않음.
  */
+/**
+ * 이 호출을 둔 컴포저블 스코프가 컴포즈된 횟수(처음 1). 평범한 칸에 세므로 세는 일이 리컴포지션을 만들지 않는다.
+ * 전에는 상태(mutableIntStateOf)에 LaunchedEffect(키)로 세어, 키가 바뀐 횟수만 세거나(읽지 않는 쪽은 영영 1)
+ * 세는 일 자체가 한 번 더 리컴포지션을 만들었다.
+ */
+@Composable
+private fun rememberCompositionCount(): Int {
+    val count = remember { IntArray(1) }
+    SideEffect { count[0]++ }
+    return count[0] + 1
+}
+
 @Composable
 private fun NonReaderComponent(name: String) {
-    var recomposeCount by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(Unit) {
-        recomposeCount++
-    }
+    val recomposeCount = rememberCompositionCount()
 
     Row(
         modifier = Modifier

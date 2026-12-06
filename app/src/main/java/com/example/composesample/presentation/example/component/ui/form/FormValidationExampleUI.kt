@@ -444,8 +444,11 @@ private fun SubmitGatingCard() {
 
 @Composable
 private fun CountingButton(label: String, enabled: Boolean) {
-    var recomposeCount by remember { mutableIntStateOf(0) }
-    SideEffect { recomposeCount++ }
+    // 평범한 칸에 센다 — 상태에 세면 세는 일이 이 스코프를 다시 무효화해 숫자가 혼자 끝없이 오른다(Column 은 inline 이라
+    // 아래 Text 가 읽는 스코프가 곧 이 함수다). 본문이 읽는 값은 '지난 컴포지션까지 끝난 횟수' = 리컴포지션 횟수
+    val compositions = remember { IntArray(1) }
+    SideEffect { compositions[0]++ }
+    val recomposeCount = compositions[0]
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Button(

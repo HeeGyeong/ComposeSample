@@ -36,8 +36,12 @@ import com.example.composesample.presentation.MainHeader
 
 // ===================== 데모용 데이터 클래스 =====================
 
-// 불안정한 클래스: List<T>는 MutableList 구현체도 허용 → Compose 컴파일러가 불안정으로 판단
-data class UnstableItem(val name: String, val tags: List<String>)
+// 불안정한 클래스: var 프로퍼티가 있으면 컴파일러가 '확실히 불안정'으로 판정한다 → 파라미터 비교가 === 로 고정된다.
+// List 필드만 있는 클래스(val tags: List<String>)는 판정이 '불확실'이라, 이 빌드(Kotlin 2.4.21)에서는 호출부가
+// 불안정 표시를 넘기지 않아 equals 로 비교됐다 — 내용이 같은 새 인스턴스를 넘겨도 건너뛴다(release 실측 + 바이트코드:
+// 받는 쪽이 ($changed and 8) == 0 이면 changed(), 아니면 changedInstance() 로 갈리고 호출부는 0 을 넘긴다).
+// 그래서 이 예제의 '불안정' 쪽은 var 를 가진 클래스로 둔다.
+data class UnstableItem(val name: String, var tags: List<String>)
 
 // @Immutable: 모든 public 프로퍼티가 불변임을 컴파일러에 약속
 // Compose는 이 클래스를 사용하는 @Composable을 "스킵 가능(skippable)"으로 마킹
@@ -95,9 +99,12 @@ fun StabilityAnnotationsExampleUI(onBackEvent: () -> Unit) {
                             "불안정 파라미터를 받는 컴포저블도 skippable로 컴파일되고,\n" +
                             "달라지는 것은 '무엇으로 비교하는가'입니다.\n\n" +
                             "• 안정(stable) 파라미터 → equals() 구조 비교\n" +
-                            "• 불안정(unstable) 파라미터 → === 인스턴스 동일성 비교\n\n" +
-                            "즉 불안정 타입은 내용이 같아도 .copy()/.toList() 등으로\n" +
-                            "새 인스턴스를 만들면 리컴포지션됩니다. 5번 섹션에서 직접 확인합니다.",
+                            "• 확실히 불안정(var 프로퍼티 등) → === 인스턴스 동일성 비교\n" +
+                            "• 판정이 불확실(List 같은 인터페이스 필드만 있는 클래스) →\n" +
+                            "  호출부가 불안정임을 알릴 때만 ===, 아니면 equals()\n\n" +
+                            "확실히 불안정한 타입은 내용이 같아도 .copy() 등으로 새 인스턴스를\n" +
+                            "만들면 리컴포지션됩니다(5번 섹션). 반면 List 필드만 있는 data class 는\n" +
+                            "이 빌드에서 equals 로 비교돼, 내용이 같은 새 인스턴스는 건너뛰었습니다(실측).",
                     bgColor = Color(0xFFE0F7FA)
                 )
             }
@@ -107,11 +114,12 @@ fun StabilityAnnotationsExampleUI(onBackEvent: () -> Unit) {
 
             item {
                 CodeCard(
-                    code = """// ❌ 불안정: List<T>는 MutableList 구현 가능 → 불안정
+                    code = """// ❌ 확실히 불안정: var 프로퍼티
 data class UnstableItem(
     val name: String,
-    val tags: List<String>  // ← Compose가 불안정으로 판단
+    var tags: List<String>  // ← var 라서 불안정으로 확정
 )
+// (val tags: List<String> 이면 '불확실' — 이 빌드에서는 equals 로 비교됐다)
 
 // Strong Skipping 덕분에 이 함수도 skippable 로 컴파일된다.
 // 다만 item 은 equals() 가 아니라 === 로 비교되므로,
@@ -123,11 +131,13 @@ fun UnstableChild(item: UnstableItem) { ... }"""
 
             item {
                 InfoCard(
-                    title = "불안정으로 판단되는 타입들",
-                    description = "• List<T>, Map<K,V>, Set<T> — 구현체가 mutable일 수 있음\n" +
-                            "• var 프로퍼티가 있는 일반 클래스\n" +
-                            "• 인터페이스 타입 (구현 불명)\n" +
-                            "• 다른 불안정 타입을 포함하는 클래스\n" +
+                    title = "안정하다고 보지 않는 타입들",
+                    description = "확실히 불안정(=== 비교)\n" +
+                            "• var 프로퍼티가 있는 클래스\n" +
+                            "• 그런 타입을 포함하는 클래스\n\n" +
+                            "판정 불확실(호출부가 알릴 때만 ===)\n" +
+                            "• List<T>, Map<K,V>, Set<T> 같은 인터페이스 타입 — 구현이 mutable 일 수 있음\n" +
+                            "• 그런 필드만 있는 data class\n" +
                             "• @Stable / @Immutable 없는 외부 라이브러리 클래스",
                     bgColor = Color(0xFFFCE4EC)
                 )
@@ -292,7 +302,7 @@ UnstableChild(fixedItem)                                // 같은 인스턴스  
 // 컴파일러 리포트로도 확인할 수 있다 (composables.txt)
 // restartable skippable fun UnstableChildDemo(
 //   stable label: String        ← stable 표시 있음 = equals() 비교
-//   item: UnstableItem          ← stable 표시 없음 = 불안정(=== 비교)
+//   unstable item: UnstableItem ← var 가 있어 불안정 확정 = === 비교
 //   stable modifier: Modifier?  ← stable 표시 있음 = equals() 비교
 // )
 // ↑ skippable 이라는 점에 주목. 불안정 파라미터가 있어도 스킵 자체는 가능하다."""
