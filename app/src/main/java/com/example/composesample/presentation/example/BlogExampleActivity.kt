@@ -369,7 +369,7 @@ private fun SearchTextField(
         value = searchText,
         onValueChange = onSearchTextChange,
         placeholder = {
-            Text(text = "검색할 제목을 입력해주세요.", color = Color.Black)
+            Text(text = "제목 · 설명으로 검색", color = Color.Black)
         },
         shape = RoundedCornerShape(12.dp),
         colors = OutlinedTextFieldDefaults.colors(

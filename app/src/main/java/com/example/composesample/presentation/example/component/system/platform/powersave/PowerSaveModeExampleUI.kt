@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.system.platform.powersave
 
+import com.example.composesample.util.startActivitySafely
 import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -174,7 +175,7 @@ fun startBatterySaverSetting(
     context: Context
 ) {
     val intent = Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)
-    (context as Activity).startActivity(intent)
+    context.startActivitySafely(intent)
 }
 
 // 절전 모드 ResultCallback

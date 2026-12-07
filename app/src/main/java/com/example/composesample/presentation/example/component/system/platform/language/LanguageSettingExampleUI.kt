@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.system.platform.language
 
+import com.example.composesample.util.startActivitySafely
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -343,7 +344,7 @@ fun LanguageSettingExampleUI(onBackEvent: () -> Unit) {
             Button(
                 onClick = {
                     val intent = Intent(Settings.ACTION_LOCALE_SETTINGS)
-                    context.startActivity(intent)
+                    context.startActivitySafely(intent)
                 },
                 shape = RoundedCornerShape(8.dp),
                 modifier = Modifier

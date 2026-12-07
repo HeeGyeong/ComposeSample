@@ -30,7 +30,9 @@ val ktorModule = module {
 
             defaultRequest {
                 url(ApiClient.NEW_BASE_URL)
-                header("X-Naver-Client-Id", BuildConfig.NAVER_CLIENT_ID)
+                // 모든 요청에 붙는 기본 헤더의 예 — 여기에 API 키 같은 비밀 값을 두지 않는다. 전에는 네이버 API 키 헤더를 두어,
+                // local.properties 에 키를 넣는 순간 이 클라이언트가 부르는 예제 서버(jsonplaceholder)로 키가 나갔다
+                header("X-Sample-Client", "ComposeSample")
             }
 
             /**
@@ -39,7 +41,7 @@ val ktorModule = module {
              * DefaultRequest를 사용.
              */
             install(DefaultRequest) { // defaultRequest { ... } 와 동일한 역할
-                header("X-Naver-Client-Secret", BuildConfig.NAVER_CLIENT_SECRET)
+                header("X-Sample-Platform", "Android")
             }
 
 

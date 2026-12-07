@@ -38,7 +38,10 @@ class BlogExampleViewModel(
     val searchExampleList = searchText.combine(exampleObjectList) { query, list ->
         when {
             query.isBlank() -> list
-            else -> list.filter { it.title.contains(query, ignoreCase = true) }
+            // 제목과 설명 모두에서 찾는다 — 예제가 230개를 넘어 제목만으로는 찾기 어렵다
+            else -> list.filter {
+                it.title.contains(query, ignoreCase = true) || it.description.contains(query, ignoreCase = true)
+            }
         }
     }
 

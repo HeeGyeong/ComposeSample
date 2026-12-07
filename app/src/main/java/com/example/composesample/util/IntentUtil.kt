@@ -1,0 +1,18 @@
+package com.example.composesample.util
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.widget.Toast
+
+/**
+ * 받을 앱이 없을 수 있는 인텐트(브라우저 · 시스템 설정 화면)를 연다.
+ * 처리할 액티비티가 없으면 startActivity 는 ActivityNotFoundException 을 던진다 — 받아서 한 줄 안내로 바꾼다.
+ */
+fun Context.startActivitySafely(intent: Intent): Boolean = try {
+    startActivity(intent)
+    true
+} catch (e: ActivityNotFoundException) {
+    Toast.makeText(this, "이 기기에서 열 수 있는 화면이 없습니다.", Toast.LENGTH_SHORT).show()
+    false
+}

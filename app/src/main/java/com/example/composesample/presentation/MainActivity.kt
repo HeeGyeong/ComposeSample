@@ -32,6 +32,7 @@ import com.example.composesample.presentation.example.component.system.ui.widget
 import com.example.composesample.presentation.example.component.system.ui.widget.MediumWidget
 import com.example.composesample.presentation.example.component.system.ui.widget.LargeWidget
 import com.example.composesample.util.ConstValue.ExampleType
+import com.example.composesample.util.startActivitySafely
 import com.example.composesample.util.ConstValue.IntentType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -109,8 +110,7 @@ fun MainActivityScreen() {
 }
 
 fun openWebPage(context: Context, url: String) {
-    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
-    context.startActivity(intent)
+    context.startActivitySafely(Intent(Intent.ACTION_VIEW, url.toUri()))
 }
 
 fun getTextStyle(fontSize: Int) = androidx.compose.ui.text.TextStyle(

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -95,20 +96,24 @@ fun ExampleCaseUI(
         }
 
         ExampleMoveType.ACTIVITY -> {
-            when (exampleType.value) {
-                BottomNavigationExample -> {
-                    val intent =
-                        Intent(
-                            context,
-                            BottomNavigationActivity::class.java
-                        ).apply { flags = Intent.FLAG_ACTIVITY_CLEAR_TOP }
-                    context.startActivity(intent)
+            // 액티비티 시작 · 상태 쓰기는 부수 효과라 컴포지션 본문이 아니라 이펙트에서 한다
+            // (본문에서 하면 컴포지션이 버려지고 다시 돌 때 액티비티가 두 번 뜰 수 있다)
+            LaunchedEffect(exampleType.value) {
+                when (exampleType.value) {
+                    BottomNavigationExample -> {
+                        val intent =
+                            Intent(
+                                context,
+                                BottomNavigationActivity::class.java
+                            ).apply { flags = Intent.FLAG_ACTIVITY_CLEAR_TOP }
+                        context.startActivity(intent)
+                    }
+
+                    else -> {}
                 }
 
-                else -> {}
+                exampleMoveType.value = ExampleMoveType.EMPTY
             }
-
-            exampleMoveType.value = ExampleMoveType.EMPTY
         }
 
         ExampleMoveType.EMPTY -> {}

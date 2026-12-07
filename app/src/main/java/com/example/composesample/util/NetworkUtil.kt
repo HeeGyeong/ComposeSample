@@ -14,7 +14,9 @@ class NetworkUtil(private val context: Context) {
         val connectivityManager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val activeNetwork = connectivityManager.activeNetwork ?: return false
         val isActiveNetwork = connectivityManager.getNetworkCapabilities(activeNetwork) ?: return false
-        return isActiveNetwork.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) || isActiveNetwork.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
+        // 전송 수단(Wi-Fi · 셀룰러)이 아니라 '인터넷에 닿는 망인가'로 본다 — 수단으로 거르면 이더넷 · VPN 만 연결된 기기에서
+        // NetworkInterceptor 가 모든 요청을 '연결 끊김'으로 막는다
+        return isActiveNetwork.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
     }
 }
 

@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.system.platform.version
 
+import com.example.composesample.util.startActivitySafely
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -164,7 +165,7 @@ fun PermissionButton(
 
     Column {
         Button(onClick = {
-            context.startActivity(
+            context.startActivitySafely(
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(
                     "package:${context.packageName}".toUri()
                 )

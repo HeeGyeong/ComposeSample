@@ -1,5 +1,6 @@
 package com.example.composesample.util.component
 
+import com.example.composesample.util.startActivitySafely
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -47,7 +48,7 @@ fun PermissionDialog(
         },
         onRightButtonClick = {
             permissionDialog.value = false
-            context.startActivity(
+            context.startActivitySafely(
                 Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(
                     "package:${context.packageName}".toUri()
                 )
