@@ -1,5 +1,10 @@
 package com.example.composesample.presentation.example.component.system.security
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import androidx.compose.runtime.rememberCoroutineScope
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -458,23 +463,32 @@ private fun SecureStorageSection() {
         }
 
         Spacer(modifier = Modifier.height(8.dp))
+        // Keystore 키 생성 · AES-GCM 은 메인 스레드 밖에서 — 첫 '암호화'는 키 생성(Keymaster IPC)이라 느린 기기에서 프레임이 끊긴다
+        val cryptoScope = rememberCoroutineScope()
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SmallButton("암호화") {
-                runCatching {
-                    val (iv, cipher) = encryptAesGcm(plaintext.text.toString().toByteArray())
-                    ivBase64 = Base64.encodeToString(iv, Base64.NO_WRAP)
-                    cipherBase64 = Base64.encodeToString(cipher, Base64.NO_WRAP)
-                    decrypted = ""
-                    error = null
-                }.onFailure { error = "암호화 실패: ${it.message}" }
+                val input = plaintext.text.toString().toByteArray()
+                cryptoScope.launch {
+                    runCatching { withContext(Dispatchers.Default) { encryptAesGcm(input) } }
+                        .onSuccess { (iv, cipher) ->
+                            ivBase64 = Base64.encodeToString(iv, Base64.NO_WRAP)
+                            cipherBase64 = Base64.encodeToString(cipher, Base64.NO_WRAP)
+                            decrypted = ""
+                            error = null
+                        }
+                        .onFailure { if (it is CancellationException) throw it else error = "암호화 실패: ${it.message}" }
+                }
             }
             SmallButton("복호화") {
-                runCatching {
-                    val iv = Base64.decode(ivBase64, Base64.NO_WRAP)
-                    val cipher = Base64.decode(cipherBase64, Base64.NO_WRAP)
-                    decrypted = String(decryptAesGcm(iv, cipher))
-                    error = null
-                }.onFailure { error = "복호화 실패: ${it.message}" }
+                cryptoScope.launch {
+                    runCatching {
+                        val iv = Base64.decode(ivBase64, Base64.NO_WRAP)
+                        val cipher = Base64.decode(cipherBase64, Base64.NO_WRAP)
+                        withContext(Dispatchers.Default) { String(decryptAesGcm(iv, cipher)) }
+                    }
+                        .onSuccess { decrypted = it; error = null }
+                        .onFailure { if (it is CancellationException) throw it else error = "복호화 실패: ${it.message}" }
+                }
             }
         }
 

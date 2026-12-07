@@ -1,5 +1,10 @@
 package com.example.composesample.presentation.example.component.system.security
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import androidx.compose.runtime.rememberCoroutineScope
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
@@ -130,6 +135,7 @@ private const val STRONGBOX_KEY_ALIAS = "hardware_keystore_example_strongbox_key
 @Composable
 private fun TeeKeyDiagnosticSection() {
     var diagnostic by remember { mutableStateOf<KeystoreDiagnostic?>(null) }
+    val scope = rememberCoroutineScope()
 
     SectionCard(title = "② TEE Keystore 진단") {
         BodyText("AndroidKeyStore 에 AES 키를 생성한 뒤, 해당 키가 TEE(보안 칩) 안에 있는지 KeyInfo 로 확인합니다. 결과가 SOFTWARE 면 ROM 안 메모리에 보관 — 루팅 시 추출 가능.")
@@ -137,11 +143,17 @@ private fun TeeKeyDiagnosticSection() {
         Spacer(modifier = Modifier.height(8.dp))
         Button(
             onClick = {
-                diagnostic = runCatching {
-                    val key = getOrCreateKey(TEE_KEY_ALIAS, strongBox = false)
-                    diagnoseKey(TEE_KEY_ALIAS, key)
-                }.getOrElse {
-                    KeystoreDiagnostic.Error("키 진단 실패: ${it.message}")
+                // 키 생성은 메인 스레드 밖에서(기기에 따라 수백 ms 이상)
+                scope.launch {
+                    diagnostic = runCatching {
+                        withContext(Dispatchers.Default) {
+                            val key = getOrCreateKey(TEE_KEY_ALIAS, strongBox = false)
+                            diagnoseKey(TEE_KEY_ALIAS, key)
+                        }
+                    }.getOrElse {
+                        if (it is CancellationException) throw it
+                        KeystoreDiagnostic.Error("키 진단 실패: ${it.message}")
+                    }
                 }
             },
             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF455A64))
@@ -160,6 +172,7 @@ private fun TeeKeyDiagnosticSection() {
 @Composable
 private fun StrongBoxDiagnosticSection() {
     var diagnostic by remember { mutableStateOf<KeystoreDiagnostic?>(null) }
+    val scope = rememberCoroutineScope()
 
     SectionCard(title = "③ StrongBox 진단 (API 28+)") {
         BodyText("StrongBox 는 TEE 보다 강한 별도 보안 칩(예: Titan M). setIsStrongBoxBacked(true) 호출 시 미지원 단말에서는 StrongBoxUnavailableException 으로 실패하므로 try/catch 로 가용성 확인 후 폴백해야 합니다.")
@@ -167,15 +180,21 @@ private fun StrongBoxDiagnosticSection() {
         Spacer(modifier = Modifier.height(8.dp))
         Button(
             onClick = {
-                diagnostic = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
-                    KeystoreDiagnostic.Error("StrongBox 는 API 28+ 에서만 시도 가능 (현재 ${Build.VERSION.SDK_INT})")
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+                    diagnostic = KeystoreDiagnostic.Error("StrongBox 는 API 28+ 에서만 시도 가능 (현재 ${Build.VERSION.SDK_INT})")
                 } else {
-                    runCatching {
-                        val key = getOrCreateKey(STRONGBOX_KEY_ALIAS, strongBox = true)
-                        diagnoseKey(STRONGBOX_KEY_ALIAS, key)
-                    }.getOrElse {
-                        // StrongBoxUnavailableException 포함
-                        KeystoreDiagnostic.Error("StrongBox 미지원 또는 키 생성 실패: ${it.javaClass.simpleName} — ${it.message}")
+                    // StrongBox 키 생성은 특히 느리다 — 메인 스레드 밖에서
+                    scope.launch {
+                        diagnostic = runCatching {
+                            withContext(Dispatchers.Default) {
+                                val key = getOrCreateKey(STRONGBOX_KEY_ALIAS, strongBox = true)
+                                diagnoseKey(STRONGBOX_KEY_ALIAS, key)
+                            }
+                        }.getOrElse {
+                            if (it is CancellationException) throw it
+                            // StrongBoxUnavailableException 포함
+                            KeystoreDiagnostic.Error("StrongBox 미지원 또는 키 생성 실패: ${it.javaClass.simpleName} — ${it.message}")
+                        }
                     }
                 }
             },

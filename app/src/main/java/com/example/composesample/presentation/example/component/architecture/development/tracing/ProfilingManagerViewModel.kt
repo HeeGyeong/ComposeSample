@@ -1,5 +1,7 @@
 package com.example.composesample.presentation.example.component.architecture.development.tracing
 
+import java.io.IOException
+import android.util.Log
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.app.Application
@@ -327,6 +329,20 @@ class ProfilingManagerViewModel(application: Application) : AndroidViewModel(app
         launchExclusive("스택 샘플링") { stackSampling() }
     }
 
+    /**
+     * 결과 파일을 읽지 못하면(잘린 파일 · 모르는 형식) 요약 없이 null — ⑥ 카드와 같은 예외만 받는다.
+     * 받지 않으면 viewModelScope 의 미처리 예외로 앱이 죽는다.
+     */
+    private inline fun <T> readResultOrNull(what: String, block: () -> T): T? = try {
+        block()
+    } catch (e: IOException) {
+        Log.w("ProfilingManager", "$what 결과 파일을 읽지 못함", e); null
+    } catch (e: IllegalStateException) {
+        Log.w("ProfilingManager", "$what 결과 파일을 읽지 못함", e); null
+    } catch (e: IndexOutOfBoundsException) {
+        Log.w("ProfilingManager", "$what 결과 파일을 읽지 못함", e); null
+    }
+
     @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
     private suspend fun stackSampling() = coroutineScope {
         val app = getApplication<Application>()
@@ -340,7 +356,9 @@ class ProfilingManagerViewModel(application: Application) : AndroidViewModel(app
         val ms = mainThreadWorkload()
         val outcome = pending.await()
         val summary = outcome.filePath?.let { path ->
-            withContext(Dispatchers.Default) { parseStackSampleFile(File(path).readBytes(), Process.myPid()) }
+            withContext(Dispatchers.Default) {
+                readResultOrNull("스택 샘플") { parseStackSampleFile(File(path).readBytes(), Process.myPid()) }
+            }
         }
         val names = summary?.samplesByTid?.associate { (tid, _) -> tid to threadNameOf(tid) } ?: emptyMap()
         _sampling.value = StackSamplingRun(outcome, ms, addedThreads(before, during), summary, names)
@@ -394,7 +412,9 @@ class ProfilingManagerViewModel(application: Application) : AndroidViewModel(app
         }
         val start = SystemClock.uptimeMillis()
         val summary = outcome.filePath?.let { path ->
-            withContext(Dispatchers.Default) { parseJavaHeapDump(File(path).readBytes(), setOf(LEAKED_LISTENER_CLASS)) }
+            withContext(Dispatchers.Default) {
+                readResultOrNull("힙 덤프") { parseJavaHeapDump(File(path).readBytes(), setOf(LEAKED_LISTENER_CLASS)) }
+            }
         }
         _heapDump.value = HeapDumpRun(
             outcome = outcome,

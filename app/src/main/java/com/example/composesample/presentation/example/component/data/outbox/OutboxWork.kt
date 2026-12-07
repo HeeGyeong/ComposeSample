@@ -76,7 +76,9 @@ class OutboxEventLog {
     val lines: StateFlow<List<String>> = _lines.asStateFlow()
 
     fun add(clientId: String, text: String) {
-        val line = "${format.format(Date())} pid ${Process.myPid()} · ${shortId(clientId)} · $text"
+        // SimpleDateFormat 은 스레드 안전하지 않다 — 워커 여럿(Default)과 ViewModel(메인)이 같은 시각에 부른다
+        val time = synchronized(format) { format.format(Date()) }
+        val line = "$time pid ${Process.myPid()} · ${shortId(clientId)} · $text"
         _lines.update { (listOf(line) + it).take(MAX_LINES) }
     }
 

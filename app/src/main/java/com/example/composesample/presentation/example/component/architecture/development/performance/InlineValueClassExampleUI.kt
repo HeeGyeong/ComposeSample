@@ -1,5 +1,9 @@
 package com.example.composesample.presentation.example.component.architecture.development.performance
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -521,36 +525,42 @@ private fun PerformanceBenchmarkCard() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            // 측정은 메인 스레드 밖에서 — 클릭 핸들러에서 그대로 돌리면 그동안 화면이 멈추고, isRunning 이 한 프레임 안에서
+            // true → false 가 되어 '측정 중' 표시가 한 번도 보이지 않았다
+            val benchScope = rememberCoroutineScope()
             Button(
                 onClick = {
-                    isRunning = true
-
-                    val (_, inline1) = measureInline("test") {
-                        repeat(iterations) { it * 2 }
-                    }
-                    inlineTime = inline1
-
-                    val (_, nonInline1) = measureNonInline("test") {
-                        repeat(iterations) { it * 2 }
-                    }
-                    nonInlineTime = nonInline1
-
-                    val testList = (1..1000).toList()
-                    val (_, inline2) = measureInline("filter") {
-                        repeat(iterations / 100) {
-                            testList.customFilterInline { it % 2 == 0 }
+                    benchScope.launch {
+                        isRunning = true
+                        try {
+                            val times = withContext(Dispatchers.Default) {
+                                val (_, inline1) = measureInline("test") {
+                                    repeat(iterations) { it * 2 }
+                                }
+                                val (_, nonInline1) = measureNonInline("test") {
+                                    repeat(iterations) { it * 2 }
+                                }
+                                val testList = (1..1000).toList()
+                                val (_, inline2) = measureInline("filter") {
+                                    repeat(iterations / 100) {
+                                        testList.customFilterInline { it % 2 == 0 }
+                                    }
+                                }
+                                val (_, nonInline2) = measureNonInline("filter") {
+                                    repeat(iterations / 100) {
+                                        testList.customFilterNonInline { it % 2 == 0 }
+                                    }
+                                }
+                                listOf(inline1, nonInline1, inline2, nonInline2)
+                            }
+                            inlineTime = times[0]
+                            nonInlineTime = times[1]
+                            inlineFilterTime = times[2]
+                            nonInlineFilterTime = times[3]
+                        } finally {
+                            isRunning = false
                         }
                     }
-                    inlineFilterTime = inline2
-
-                    val (_, nonInline2) = measureNonInline("filter") {
-                        repeat(iterations / 100) {
-                            testList.customFilterNonInline { it % 2 == 0 }
-                        }
-                    }
-                    nonInlineFilterTime = nonInline2
-
-                    isRunning = false
                 },
                 modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3F51B5)),

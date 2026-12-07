@@ -403,6 +403,8 @@ class OutboxViewModel(application: Application) : AndroidViewModel(application) 
     private fun experiment(name: String, block: suspend () -> Unit) {
         if (_busy.value != null) return
         _busy.value = name
+        // 서버 스위치는 대화를 가리지 않는다 — 켜 둔 채 실험하면 실험의 첫 요청이 스위치를 먹어 결과가 달라지므로 먼저 끈다
+        clearSwitches()
         viewModelScope.launch {
             try {
                 block()

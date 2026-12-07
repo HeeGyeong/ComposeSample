@@ -96,7 +96,7 @@ private fun ServerCard(viewModel: OutboxViewModel) {
     SectionCard(
         title = "🗄️ 서버 (MockEngine) — 같은 clientId 는 한 번만 저장",
         description = "대화마다 seq 를 매기고, 이미 가진 clientId 가 다시 오면 저장하지 않고 원래 seq 를 돌려준다(멱등). " +
-            "저장 내용은 파일에 남아 앱 프로세스가 죽어도 유지된다. 스위치는 아래 채팅 카드의 다음 요청에 한 번씩 적용된다.",
+            "저장 내용은 파일에 남아 앱 프로세스가 죽어도 유지된다. 스위치는 서버 전체에 걸려 다음 요청에 한 번씩 적용된다(실험 카드는 시작할 때 스위치를 모두 끈다).",
         containerColor = Color(0xFFECEFF1)
     ) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

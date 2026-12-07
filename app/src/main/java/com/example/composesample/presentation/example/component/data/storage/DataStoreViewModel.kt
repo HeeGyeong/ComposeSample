@@ -507,6 +507,10 @@ class DataStoreViewModel(application: Application) : AndroidViewModel(applicatio
 
     /** 실험 하나를 IO 에서 — 실패는 busy 줄에 남긴다 */
     private fun experiment(name: String, block: suspend () -> Unit) {
+        // 실험은 한 번에 하나 — 겹치면 같은 파일에 DataStore 가 둘 열려 엉뚱한 카드에서 'multiple DataStores active' 가 나고,
+        // 7번은 한쪽의 초기화가 다른 쪽이 쓰는 파일을 지운다. busy 줄은 실패 문구도 싣기 때문에 실행 여부는 따로 둔다
+        if (experimentRunning) return
+        experimentRunning = true
         viewModelScope.launch {
             _uiState.update { it.copy(busy = "$name 진행 중") }
             val error = withContext(Dispatchers.IO) {
@@ -521,8 +525,11 @@ class DataStoreViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             }
             _uiState.update { it.copy(busy = error) }
-        }
+        }.invokeOnCompletion { experimentRunning = false }
     }
+
+    /** experiment 가 도는 중인지(메인 스레드에서만 읽고 쓴다) */
+    private var experimentRunning = false
 
     /** 실험용 scope — 끝나면 취소하고 join 해서 DataStore 가 파일을 놓게 한다 */
     private suspend fun <R> withScope(block: suspend (CoroutineScope) -> R): R {

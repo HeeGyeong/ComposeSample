@@ -62,7 +62,8 @@ internal const val EXTRA_FINISH_ON_SAVE = "finishActivityOnSaveCompleted"
 
 private val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.ROOT)
 
-internal fun nowText(): String = timeFormat.format(Date())
+// 메인과 Dispatchers.IO 가 함께 부른다 — SimpleDateFormat 은 스레드 안전하지 않아 잠그고 쓴다
+internal fun nowText(): String = synchronized(timeFormat) { timeFormat.format(Date()) }
 
 // ==================== 순수 로직 (단위 테스트 대상) ====================
 
