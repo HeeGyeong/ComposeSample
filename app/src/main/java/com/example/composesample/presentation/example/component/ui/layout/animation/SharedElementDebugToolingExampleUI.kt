@@ -3,7 +3,6 @@ package com.example.composesample.presentation.example.component.ui.layout.anima
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.ExperimentalLookaheadAnimationVisualDebugApi
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.LookaheadAnimationVisualDebugging
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
@@ -70,7 +69,7 @@ import androidx.compose.ui.unit.sp
 // 말라"는 규칙이다. 이 화면은 그 도구 자체가 주제인 예제라 호출을 없앨 수 없으므로 여기서만 억제한다
 // (억제하지 않으면 assembleRelease 가 lint fatal 3건으로 실패한다).
 @Suppress("DisallowLookaheadAnimationVisualDebug")
-@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalLookaheadAnimationVisualDebugApi::class)
+@OptIn(ExperimentalLookaheadAnimationVisualDebugApi::class)
 @Composable
 fun SharedElementDebugToolingExampleUI(
     onBackEvent: () -> Unit
@@ -248,7 +247,6 @@ private fun ControlsCard(
 }
 
 // 1. 정상 매칭 — 같은 key 가 양쪽 상태에 정확히 하나씩 존재한다. 디버그 오버레이는 overlayColor 로 표시.
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun NormalMatchSection() {
     var expanded by remember { mutableStateOf(false) }
@@ -281,7 +279,6 @@ private fun NormalMatchSection() {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun NormalCollapsed(
     sharedTransitionScope: SharedTransitionScope,
@@ -329,7 +326,6 @@ private fun NormalCollapsed(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun NormalExpanded(
     sharedTransitionScope: SharedTransitionScope,
@@ -376,7 +372,6 @@ private fun NormalExpanded(
 
 // 2. 동일 key 다중 매칭 — 같은 key 의 sharedElement 를 한 상태에 두 개 두는 안티패턴.
 // multipleMatchesColor 로 강조되어 어떤 요소가 충돌 중인지 즉시 확인 가능.
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun MultipleMatchesSection() {
     var swapped by remember { mutableStateOf(false) }
@@ -453,7 +448,6 @@ private fun MultipleMatchesSection() {
 }
 
 // 3. 미매칭 요소 — 한쪽 상태에만 key 가 존재. unmatchedElementColor 로 표시되어 누락 발견 용이.
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun UnmatchedSection() {
     var showRight by remember { mutableStateOf(false) }

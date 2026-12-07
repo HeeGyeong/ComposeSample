@@ -1,9 +1,8 @@
 package com.example.composesample.presentation.example.component.system.platform.pip
 
+import com.example.composesample.util.findActivity
 import android.app.Activity
 import android.app.PictureInPictureParams
-import android.content.Context
-import android.content.ContextWrapper
 import android.graphics.Rect
 import android.os.Build
 import android.util.Rational
@@ -119,12 +118,6 @@ internal fun readBackPipParams(params: PictureInPictureParams): List<PipReadback
     PipReadback("isAutoEnterEnabled", params.isAutoEnterEnabled.toString())
 )
 
-/** Compose 의 Context 체인을 거슬러 호스트 Activity 를 찾는다(프로젝트 공통 패턴) */
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 
 // ==================== 화면 ====================
 

@@ -234,7 +234,7 @@ private fun WithContextDemoCard() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Code snippet
+            // 코드 조각
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
@@ -370,7 +370,7 @@ private fun LaunchDemoCard() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Code snippet
+            // 코드 조각
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
@@ -732,7 +732,7 @@ private fun AsyncAwaitDemoCard() {
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Code snippet
+            // 코드 조각
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
@@ -1118,7 +1118,7 @@ private fun ExceptionHandlingCard() {
     }
 }
 
-// Helper functions
+// 도우미 함수
 private suspend fun fetchDataWithContext(name: String): String {
     return withContext(Dispatchers.IO) {
         delay(1000) // 네트워크 시뮬레이션

@@ -1,7 +1,6 @@
 package com.example.composesample.presentation.example.component.architecture.development.compose17
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -49,7 +48,6 @@ import kotlin.math.PI
 /**
  * Path Graphics Example
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PathGraphicsExampleUI(onBackEvent: () -> Unit) {
     LazyColumn(modifier = Modifier.padding(horizontal = 20.dp)) {

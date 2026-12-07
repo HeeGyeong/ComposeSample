@@ -519,7 +519,7 @@ private fun MultiTurnOverlayDialCard() {
             )
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Color legend
+            // 색 범례
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -842,7 +842,7 @@ private fun GradientDial(
             )
             val topLeft = Offset(padding, padding)
 
-            // Background track
+            // 배경 트랙
             drawArc(
                 color = trackColor,
                 startAngle = -90f,
@@ -853,7 +853,7 @@ private fun GradientDial(
                 style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
             )
 
-            // Gradient progress - drawn as small arc segments
+            // 그라데이션 진행 표시 — 작은 호 조각으로 나눠 그린다
             if (degree > 0f) {
                 val step = 3f
                 var angle = 0f
@@ -874,7 +874,7 @@ private fun GradientDial(
                 }
             }
 
-            // Thumb
+            // 손잡이
             val currentColor = lerpMultiColor(
                 gradientColors,
                 (degree / 360f).coerceIn(0f, 1f)
@@ -901,7 +901,7 @@ private fun GradientDial(
                 center = Offset(thumbX, thumbY)
             )
 
-            // Center label
+            // 가운데 라벨
             drawCenterLabel(
                 textMeasurer = textMeasurer,
                 degree = degree,
@@ -959,7 +959,7 @@ private fun MultiTurnOverlayDial(
             )
             val topLeft = Offset(padding, padding)
 
-            // Background track
+            // 배경 트랙
             drawArc(
                 color = trackColor,
                 startAngle = -90f,
@@ -970,7 +970,7 @@ private fun MultiTurnOverlayDial(
                 style = Stroke(width = baseStrokeWidth, cap = StrokeCap.Round)
             )
 
-            // Draw completed turns as overlay layers (decreasing stroke width)
+            // 끝난 바퀴는 겹쳐 그린다(바깥에서 안으로 선 굵기를 줄여 가며)
             val completedTurns = turns.coerceAtMost(maxTurns)
             for (i in 0 until completedTurns) {
                 val layerWidth = baseStrokeWidth * (1f - i * 0.2f)
@@ -985,7 +985,7 @@ private fun MultiTurnOverlayDial(
                 )
             }
 
-            // Draw current turn progress
+            // 지금 바퀴의 진행 표시
             if (turns < maxTurns && degree > 0f) {
                 val currentTurnIndex = turns
                 val layerWidth = baseStrokeWidth * (1f - currentTurnIndex * 0.2f)
@@ -1000,7 +1000,7 @@ private fun MultiTurnOverlayDial(
                 )
             }
 
-            // Thumb
+            // 손잡이
             val currentTurnIndex = turns.coerceAtMost(maxTurns - 1)
             val currentColor = turnColors[currentTurnIndex % turnColors.size]
             val thumbAngleRad = Math.toRadians((degree - 90f).toDouble())
@@ -1025,7 +1025,7 @@ private fun MultiTurnOverlayDial(
                 center = Offset(thumbX, thumbY)
             )
 
-            // Center label - show total percentage
+            // 가운데 라벨 — 전체 진행률(%)
             val totalPercent = ((turns * 360f + degree) / (maxTurns * 360f) * 100f)
                 .roundToInt().coerceIn(0, 100)
             val text = "$totalPercent%"

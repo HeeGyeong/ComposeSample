@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.data.room
 
+import java.util.Locale
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
@@ -77,7 +78,7 @@ internal fun SupportSQLiteDatabase.runSql(sql: String, args: Array<Any?>): Int =
 
 /** 결과 행에 쓰는 한 줄 요약: "중앙값 1.23 ms (0.98~2.10, 7회)". */
 internal fun BenchStats.summary(): String =
-    "중앙값 %.2f ms (%.2f~%.2f, %d회)".format(medianMs, minMs, maxMs, runs)
+    "중앙값 %.2f ms (%.2f~%.2f, %d회)".format(Locale.US, medianMs, minMs, maxMs, runs)
 
 /**
  * 배율 문구. 1 미만을 "0.4x 빠름"처럼 쓰지 않고, 오차 범위 안이면 차이가 없다고 말한다.
@@ -86,8 +87,8 @@ internal fun speedupText(targetLabel: String, baselineLabel: String, baseline: B
     if (target.medianMs <= 0.0) return "→ 측정값이 0 이라 배율을 계산할 수 없음"
     val ratio = baseline.medianMs / target.medianMs
     return when {
-        ratio >= 1 + SAME_SPEED_TOLERANCE -> "→ $targetLabel 가 $baselineLabel 보다 약 %.1fx 빠름 (중앙값 기준)".format(ratio)
-        ratio <= 1 - SAME_SPEED_TOLERANCE -> "→ 이번 측정에선 $targetLabel 가 $baselineLabel 보다 약 %.1fx 느림 (중앙값 기준)".format(1 / ratio)
+        ratio >= 1 + SAME_SPEED_TOLERANCE -> "→ $targetLabel 가 $baselineLabel 보다 약 %.1fx 빠름 (중앙값 기준)".format(Locale.US, ratio)
+        ratio <= 1 - SAME_SPEED_TOLERANCE -> "→ 이번 측정에선 $targetLabel 가 $baselineLabel 보다 약 %.1fx 느림 (중앙값 기준)".format(Locale.US, 1 / ratio)
         else -> "→ $targetLabel 와 $baselineLabel 의 차이가 ±10% 이내 — 이 데이터 규모에선 차이 없음"
     }
 }

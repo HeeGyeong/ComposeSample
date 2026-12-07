@@ -1,8 +1,7 @@
 package com.example.composesample.presentation.example.component.ui.visibility
 
-import android.app.Activity
+import com.example.composesample.util.findActivity
 import android.content.Context
-import android.content.ContextWrapper
 import android.view.Window
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.CapturedAnimatedVisibility
@@ -757,11 +756,6 @@ private fun SummaryCard() {
 
 // ==================== 공통 ====================
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 
 private fun Context.findActivityWindow(): Window? = findActivity()?.window
 

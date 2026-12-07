@@ -33,15 +33,15 @@ class ApiExampleViewModel(
     private val networkStatusLiveData = NetworkStatusLiveData(application)
     fun getNetworkStatus(): LiveData<Boolean> = networkStatusLiveData
 
-    // Api Data
+    // API 데이터
     private val _posts = MutableStateFlow<List<PostData>>(emptyList())
     val posts: StateFlow<List<PostData>> get() = _posts.asStateFlow()
 
-    // Ktor Api Data
+    // Ktor API 데이터
     private val _ktorPosts = MutableStateFlow<List<PostData>>(emptyList())
     val ktorPosts: StateFlow<List<PostData>> get() = _ktorPosts.asStateFlow()
 
-    // Loading state
+    // 로딩 상태
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> get() = _isLoading.asStateFlow()
 

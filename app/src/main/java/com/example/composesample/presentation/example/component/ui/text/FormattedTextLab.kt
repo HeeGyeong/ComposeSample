@@ -1,6 +1,5 @@
 package com.example.composesample.presentation.example.component.ui.text
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.text.input.ExpandPolicy
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.OutputTransformation
@@ -131,11 +130,9 @@ internal fun expandPolicyRows(): List<ExpandRow> = expandPolicies.map { (name, p
 
 internal data class UndoRow(val scenario: String, val afterEdit: String, val afterUndo: String, val afterRedo: String)
 
-@OptIn(ExperimentalFoundationApi::class)
 private fun snapshotOf(state: TextFieldState): String =
     "'${state.text}' · ${describeStyles(state.textStyles, state.text.length)}"
 
-@OptIn(ExperimentalFoundationApi::class)
 private fun undoRow(scenario: String, initial: String, setup: TextFieldBuffer.() -> Unit, edit: TextFieldBuffer.() -> Unit): UndoRow {
     val state = TextFieldState(initial)
     state.edit(setup)
@@ -208,7 +205,6 @@ internal class SearchHighlightOutput(private val query: State<String>) : OutputT
  * 저장 형식: [텍스트, 선택 시작, 선택 끝, (종류 번호, 시작, 끝) 반복]. ExpandPolicy 는 textStyles 로
  * 읽을 수 없어 AtEnd 로 되살리고, 복원하며 붙인 서식이 undo 이력에 남지 않게 이력을 비운다.
  */
-@OptIn(ExperimentalFoundationApi::class)
 internal object FormattedTextStateSaver : Saver<TextFieldState, Any> {
     override fun SaverScope.save(value: TextFieldState): Any {
         val out = arrayListOf<Any>(value.text.toString(), value.selection.start, value.selection.end)
@@ -252,7 +248,6 @@ internal data class SaverReport(
     val canUndoAfterRestore: Boolean
 )
 
-@OptIn(ExperimentalFoundationApi::class)
 private fun roundTrip(label: String, saver: Saver<TextFieldState, Any>): SaverReport {
     val state = TextFieldState("hello world", TextRange(3, 7))
     state.edit { addStyle(FormatKind.Bold.style, TextRange(0, 5), ExpandPolicy.AtEnd) }
@@ -273,12 +268,3 @@ internal fun saverReports(): List<SaverReport> = listOf(
     roundTrip("기본 TextFieldState.Saver", TextFieldState.Saver),
     roundTrip("직접 만든 Saver", FormattedTextStateSaver)
 )
-
-/** 측정 로그 · 화면이 함께 쓰는 판정 줄. */
-internal fun formattedTextLines(): List<String> = buildList {
-    expandPolicyRows().forEach { add("expand ${it.policy} | ${it.atStart} | ${it.inside} | ${it.atEnd}") }
-    undoScenarioRows().forEach { add("undo ${it.scenario} | ${it.afterEdit} | ${it.afterUndo} | ${it.afterRedo}") }
-    saverReports().forEach {
-        add("saver ${it.label} | 항목 ${it.savedItems} | '${it.restoredText}' | 선택 ${it.restoredSelection} | ${it.restoredStyles} | canUndo=${it.canUndoAfterRestore}")
-    }
-}

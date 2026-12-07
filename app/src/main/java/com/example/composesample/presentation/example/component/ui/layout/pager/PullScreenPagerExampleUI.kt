@@ -1,7 +1,6 @@
 package com.example.composesample.presentation.example.component.ui.layout.pager
 
 import android.util.Log
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,7 +53,7 @@ fun PullScreenPagerExampleUI(
                         onBackEvent.invoke()
                     }
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로 가기")
                 }
             }
 
@@ -64,7 +63,6 @@ fun PullScreenPagerExampleUI(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HorizontalTextPager() {
     val textList = listOf(
@@ -130,7 +128,6 @@ fun HorizontalTextPager() {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DifferentScreenPager() {
     val exampleScreenList = listOf(
@@ -159,7 +156,6 @@ fun DifferentScreenPager() {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BoxScope.PagerDotUI(
     itemSize: Int,

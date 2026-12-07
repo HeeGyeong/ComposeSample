@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.ui.graphics
 
+import java.util.Locale
 import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -99,7 +100,7 @@ private const val PriceFontSizeSp = 28
 private fun gridLabel(size: IntSize, density: Float, blockRatio: Float = PixelateDefaultBlockRatio): String {
     if (size.width == 0 || size.height == 0) return "측정 전"
     val grid = pixelGrid(size.width.toFloat(), size.height.toFloat(), blockRatio, 4f * density, 14f * density)
-    return "%d×%d px · 셀 %.1f px(%.1f dp) · coarse %d×%d · fine %d×%d".format(
+    return "%d×%d px · 셀 %.1f px(%.1f dp) · coarse %d×%d · fine %d×%d".format(Locale.US, 
         java.util.Locale.ROOT,
         size.width, size.height, grid.cellPx, grid.cellPx / density,
         grid.columns, grid.rows, grid.fineColumns, grid.fineRows
@@ -543,7 +544,7 @@ private fun PixelateStats.averageMicros(): Double =
 @Composable
 private fun CostRow(label: String, snapshot: CostSnapshot) {
     Text(
-        text = "%-8s 그리기 %3d회/초 · 할당 %d · 평균 %.1f µs".format(
+        text = "%-8s 그리기 %3d회/초 · 할당 %d · 평균 %.1f µs".format(Locale.US, 
             java.util.Locale.ROOT, label, snapshot.drawsPerSecond, snapshot.allocations, snapshot.averageMicros
         ),
         fontSize = 12.sp,

@@ -84,7 +84,7 @@ fun Navigation3ExampleUI(
     }
 }
 
-// Simple NavKey implementation for demo
+// 데모용 간단한 NavKey 구현
 sealed class DemoScreen {
     object Home : DemoScreen()
     data class Profile(val userId: String) : DemoScreen()
@@ -120,7 +120,7 @@ private fun BasicNavigationDemoCard() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Current Screen Display
+            // 현재 화면 표시
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
@@ -178,7 +178,7 @@ private fun BasicNavigationDemoCard() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Navigation buttons
+            // 이동 버튼
             Text(
                 "Navigate to:",
                 fontSize = 12.sp,
@@ -394,7 +394,7 @@ private fun BackStackVisualizationCard() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Stack visualization
+            // 스택 표시
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -407,7 +407,7 @@ private fun BackStackVisualizationCard() {
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable(enabled = !isTop) {
-                                // Pop to this screen
+                                // 이 화면까지 되돌아가기
                                 backStack = backStack.take(index + 1)
                             },
                         shape = RoundedCornerShape(8.dp),
@@ -667,7 +667,7 @@ private fun TypeSafeNavigationCard() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Interactive Demo
+            // 직접 눌러 보는 데모
             Text(
                 "🎯 시도해보기:",
                 fontSize = 12.sp,
@@ -771,7 +771,7 @@ private fun NestedNavigationCard() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Parent Navigation
+            // 부모 내비게이션
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
@@ -847,7 +847,7 @@ private fun NestedNavigationCard() {
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Child Navigation
+            // 자식 내비게이션
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),

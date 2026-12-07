@@ -1,7 +1,6 @@
 package com.example.composesample.presentation.example.component.system.platform.shortcut
 
 import android.content.Intent
-import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,7 +16,6 @@ import com.example.composesample.util.ConstValue.ShortCutKey
 import com.example.composesample.util.createDynamicShortcut
 import com.example.composesample.util.createPinShortcut
 
-@OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun ShortcutExampleUI(
     onBackEvent: () -> Unit

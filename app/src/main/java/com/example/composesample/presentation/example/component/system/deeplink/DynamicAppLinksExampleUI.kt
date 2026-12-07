@@ -1512,7 +1512,7 @@ private fun RuleItem(rule: String, description: String, currentUrl: String) {
     }
 }
 
-// Helper functions
+// 도우미 함수
 private fun shouldExclude(url: String): Boolean {
     return url.contains("/admin/") ||
             url.contains("/legacy/") ||

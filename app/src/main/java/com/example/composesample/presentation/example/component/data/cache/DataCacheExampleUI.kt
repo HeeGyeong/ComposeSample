@@ -1,6 +1,5 @@
 package com.example.composesample.presentation.example.component.data.cache
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +39,6 @@ import com.example.composesample.presentation.MainHeader
 import com.example.data.db.UserData
 import org.koin.androidx.compose.koinViewModel
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DataCacheExampleUI(
     onBackEvent: () -> Unit
@@ -159,7 +157,7 @@ fun DataCacheExampleUI(
                     }) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = ""
+                            contentDescription = "새로고침"
                         )
                     }
 
@@ -170,7 +168,7 @@ fun DataCacheExampleUI(
                     }) {
                         Icon(
                             imageVector = Icons.Default.Delete,
-                            contentDescription = "",
+                            contentDescription = "삭제",
                             tint = Color(0xFFD3212D)
                         )
                     }

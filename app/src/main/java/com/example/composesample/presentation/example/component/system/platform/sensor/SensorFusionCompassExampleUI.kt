@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.system.platform.sensor
 
+import java.util.Locale
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -387,13 +388,13 @@ private fun CompassReadout(readingState: State<CompassReading>) {
             .padding(12.dp)
     ) {
         Text(
-            text = "%.1f° %s".format(reading.filteredDegrees, cardinalOf(reading.filteredDegrees)),
+            text = "%.1f° %s".format(Locale.US, reading.filteredDegrees, cardinalOf(reading.filteredDegrees)),
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF2E7D32)
         )
         Spacer(modifier = Modifier.height(6.dp))
-        CaptionText("원시 %.1f° / 필터 %.1f°".format(reading.rawDegrees, reading.filteredDegrees))
+        CaptionText("원시 %.1f° / 필터 %.1f°".format(Locale.US, reading.rawDegrees, reading.filteredDegrees))
         CaptionText("정확도 ${accuracyLabel(reading.accuracy)}")
         CaptionText("수신 이벤트 ${reading.eventCount}건")
     }
@@ -518,9 +519,9 @@ private fun WrapAroundCard() {
         SensorTableRow("원시", "나이브", "최단 경로", isHeader = true)
         series.take(visibleSteps).forEach { step ->
             SensorTableRow(
-                "%.0f°".format(step.raw),
-                "%.1f°".format(step.naive),
-                "%.1f°".format(step.shortest)
+                "%.0f°".format(Locale.US, step.raw),
+                "%.1f°".format(Locale.US, step.naive),
+                "%.1f°".format(Locale.US, step.shortest)
             )
         }
 
@@ -545,7 +546,7 @@ private fun WrapAroundCard() {
         Spacer(modifier = Modifier.height(8.dp))
         CaptionText(
             "α=${WRAP_ALPHA} 로 위 8스텝을 돌리면 나이브 방식은 %.1f° 에서 끝난다 — 실제 방위(15°)와 크게 어긋난다."
-                .format(series.last().naive)
+                .format(Locale.US, series.last().naive)
         )
     }
 }
@@ -574,7 +575,7 @@ private fun MiniDial(label: String, degrees: Float, color: Color) {
         }
         Spacer(modifier = Modifier.height(4.dp))
         Text(text = label, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF424242))
-        Text(text = "%.1f°".format(degrees), fontSize = 11.sp, color = color)
+        Text(text = "%.1f°".format(Locale.US, degrees), fontSize = 11.sp, color = color)
     }
 }
 

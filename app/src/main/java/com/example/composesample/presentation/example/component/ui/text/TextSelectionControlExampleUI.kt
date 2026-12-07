@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.ui.text
 
+import java.util.Locale
 import androidx.compose.foundation.ComposeFoundationFlags
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -422,7 +423,7 @@ private fun CustomToolbarCard() {
         if (current == null) {
             CaptionText("showMenu 가 아직 호출되지 않았다. 선택 후 \"측정값 새로고침\"을 눌러 호출 횟수를 확인해 보라.")
         } else {
-            ResultRow("rect", "left=%.0f, top=%.0f".format(current.rect.left, current.rect.top))
+            ResultRow("rect", "left=%.0f, top=%.0f".format(Locale.US, current.rect.left, current.rect.top))
             ResultRow(
                 "제공된 액션",
                 listOfNotNull(

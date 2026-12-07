@@ -10,7 +10,6 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.launch
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +46,6 @@ import com.example.composesample.util.component.PermissionDialog
 import com.example.composesample.util.imageAlbumIntent
 import com.example.composesample.util.videoAlbumIntent
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TargetSDK34ExampleUI(
     onBackEvent: () -> Unit
@@ -117,7 +115,7 @@ fun PermissionButton(
                 Activity.RESULT_OK -> {
                     result.data?.data?.let { uri ->
                         uri.let {
-                            // Logic
+                            // 로직
                             Log.d("TargetSDK", "imageUri - selected : $uri")
                         }
                     }
@@ -130,12 +128,12 @@ fun PermissionButton(
     val cameraLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
             bitmap?.let { _ ->
-                // logic
+                // 로직
                 Log.d("TargetSDK", "photoBitmap - photo : $bitmap")
             }
         }
 
-    // sdk 34 permission Logic
+    // SDK 34 권한 로직
     val storagePermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { grantedPermissionMap ->

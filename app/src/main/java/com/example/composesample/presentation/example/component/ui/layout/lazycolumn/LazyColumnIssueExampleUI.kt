@@ -1,6 +1,5 @@
 package com.example.composesample.presentation.example.component.ui.layout.lazycolumn
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +21,6 @@ import com.example.composesample.util.rememberImeState
  * Keyboard가 정상적으로 동작하지 않는 이슈를 가지고 있는 Compose 함수.
  *
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LazyColumnIssueExampleUI(onBackEvent: () -> Unit) {
     val imeState = rememberImeState()

@@ -2,7 +2,6 @@ package com.example.composesample.presentation.example.component.system.ui.widge
 
 import android.annotation.SuppressLint
 import android.content.Context
-import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -37,7 +36,6 @@ import java.util.Locale
  */
 class SmallWidget : GlanceAppWidget() {
 
-    @OptIn(ExperimentalAnimationApi::class)
     @SuppressLint("RestrictedApi")
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val exampleList = exampleObjectList()

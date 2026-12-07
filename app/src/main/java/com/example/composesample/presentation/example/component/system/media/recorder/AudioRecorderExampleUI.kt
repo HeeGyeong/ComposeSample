@@ -7,7 +7,6 @@ import android.media.MediaRecorder
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,7 +39,6 @@ import com.example.composesample.util.noRippleClickable
 import com.example.composesample.util.noRippleSingleClickable
 import java.io.File
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AudioRecorderExampleUI(
     onBackEvent: () -> Unit
@@ -132,7 +130,7 @@ fun AudioRecorderExampleUI(
                                     }
                                 },
                             imageVector = Icons.Filled.Check,
-                            contentDescription = ""
+                            contentDescription = "녹음 종료"
                         )
                     }
                     // 눅음 중이 아니면 녹음 시작
@@ -168,7 +166,7 @@ fun AudioRecorderExampleUI(
                             } else {
                                 Icons.Filled.Call
                             },
-                            contentDescription = ""
+                            contentDescription = if (outputFile.value != null) "저장된 파일 지우기" else "녹음 시작"
                         )
                     }
                 }
@@ -215,7 +213,7 @@ fun AudioRecorderExampleUI(
                             } else {
                                 Icons.Filled.Edit
                             },
-                            contentDescription = ""
+                            contentDescription = if (isPause.value) "녹음 재개" else "녹음 일시 정지"
                         )
                     }
 
@@ -268,7 +266,7 @@ fun AudioRecorderExampleUI(
                         } else {
                             Icons.Filled.Clear
                         },
-                        contentDescription = ""
+                        contentDescription = null // 줄 전체가 버튼이고 옆 글자가 같은 뜻을 읽어 준다
                     )
                 }
             }

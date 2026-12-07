@@ -116,7 +116,7 @@ fun BackgroundScreen(
                         onBackEvent.invoke()
                     }
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로 가기")
                 }
                 M2LegacyNotice(modifier = Modifier.align(Alignment.CenterVertically).padding(end = 12.dp))
             }

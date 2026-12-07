@@ -1,8 +1,7 @@
 package com.example.composesample.presentation.example.component.ui.visibility
 
+import com.example.composesample.util.findActivity
 import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -11,7 +10,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -587,7 +585,6 @@ private fun CoverDialog(lab: HiddenSpinnerFrameLab) {
  * 한 칸짜리 LazyRow — 칸 너비 = 뷰포트 너비라 한 번에 한 아이템만 보인다. 스피너는 LAZY_SPINNER_INDEX 번 칸.
  * 숨길 때는 손가락 스크롤처럼 delta 가 있는 scrollBy 로 민다(미리 가져오기 · 캐시 창은 delta 로 움직인다).
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun LazySpinnerStrip(lab: HiddenSpinnerFrameLab, technique: HideTechnique) {
     val state = rememberLazyListState(initialFirstVisibleItemIndex = LAZY_SPINNER_INDEX)
@@ -753,11 +750,6 @@ private const val LAZY_ITEM_COUNT = 8
 private const val LAZY_SPINNER_INDEX = 3
 private const val DRAG_STEPS_PER_SLOT = 8
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 
 @Composable
 private fun AnimatedVisibilityCard() {

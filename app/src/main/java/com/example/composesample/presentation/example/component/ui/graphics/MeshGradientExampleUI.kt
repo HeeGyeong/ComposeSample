@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.ui.graphics
 
+import java.util.Locale
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.os.Build
@@ -639,7 +640,7 @@ private fun GridInterpolationCard(compat: Boolean) {
         )
         LabeledSlider(
             label = "흔들기",
-            valueText = "%.2f".format(jitter),
+            valueText = "%.2f".format(Locale.US, jitter),
             value = jitter,
             valueRange = 0f..0.45f,
             onValueChange = { jitter = it }
@@ -963,7 +964,7 @@ private fun VertexEditorCard(compat: Boolean) {
             )
             LabeledSlider(
                 label = "길이",
-                valueText = "%.2f".format(current.handleLength),
+                valueText = "%.2f".format(Locale.US, current.handleLength),
                 value = current.handleLength,
                 valueRange = 0f..0.4f,
                 onValueChange = { vertices[selected] = current.copy(handleLength = it) }
@@ -1017,7 +1018,7 @@ private fun DrawScope.drawHandles(position: Offset, handles: VertexHandles) {
 }
 
 private fun setVertexCode(row: Int, column: Int, vertex: EditableVertex): String {
-    fun Offset.code() = "Offset(%.2ff, %.2ff)".format(x, y)
+    fun Offset.code() = "Offset(%.2ff, %.2ff)".format(Locale.US, x, y)
     val header = "setVertex($row, $column,\n" +
         "    position = ${vertex.position.code()},\n" +
         "    color = Color(0xFF${vertex.color.toHex().drop(1)})"

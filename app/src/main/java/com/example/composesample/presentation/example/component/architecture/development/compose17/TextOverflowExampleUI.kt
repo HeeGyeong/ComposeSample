@@ -1,6 +1,5 @@
 package com.example.composesample.presentation.example.component.architecture.development.compose17
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +24,6 @@ import com.example.composesample.presentation.getTextStyle
 /**
  * Text Overflow Example
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TextOverflowExampleUI(onBackEvent: () -> Unit) {
     LazyColumn(modifier = Modifier.padding(horizontal = 20.dp)) {

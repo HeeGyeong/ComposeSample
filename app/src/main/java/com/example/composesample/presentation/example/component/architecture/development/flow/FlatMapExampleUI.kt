@@ -87,7 +87,7 @@ fun FlatMapExampleUI(
     }
 }
 
-// Request State for visualization
+// 시각화용 요청 상태
 enum class RequestState { WAITING, RUNNING, COMPLETED, CANCELLED }
 
 data class RequestStatus(
@@ -152,7 +152,7 @@ private fun FlatMapConcatDemoCard() {
                                                 }
                                             log = log + "▶ $request 시작"
 
-                                            // Progress animation
+                                            // 진행 애니메이션
                                             repeat(10) {
                                                 delay(100)
                                                 requestStatuses =
@@ -194,7 +194,7 @@ private fun FlatMapConcatDemoCard() {
                 )
             }
 
-            // Visual Timeline
+            // 타임라인 표시
             if (requestStatuses.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -332,7 +332,7 @@ private fun FlatMapMergeDemoCard() {
                                                 }
                                             log = log + "▶ $request 시작"
 
-                                            // Progress animation (all run simultaneously)
+                                            // 진행 애니메이션(모두 동시에 돈다)
                                             repeat(10) {
                                                 delay(100)
                                                 requestStatuses =
@@ -374,7 +374,7 @@ private fun FlatMapMergeDemoCard() {
                 )
             }
 
-            // Visual Timeline
+            // 타임라인 표시
             if (requestStatuses.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -513,7 +513,7 @@ private fun FlatMapLatestDemoCard() {
                                         flow {
                                             val index = request.substringAfter("-").toInt() - 1
 
-                                            // Start new request
+                                            // 새 요청 시작
                                             requestStatuses =
                                                 requestStatuses.mapIndexed { i, status ->
                                                     when {
@@ -527,7 +527,7 @@ private fun FlatMapLatestDemoCard() {
                                                 }
                                             log = log + "▶ $request 시작"
 
-                                            // Progress animation
+                                            // 진행 애니메이션
                                             repeat(10) {
                                                 delay(100)
                                                 val currentStatus = requestStatuses.getOrNull(index)
@@ -574,7 +574,7 @@ private fun FlatMapLatestDemoCard() {
                 )
             }
 
-            // Visual Timeline
+            // 타임라인 표시
             if (requestStatuses.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -687,7 +687,7 @@ private fun ConcurrencyControlCard() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Concurrency selector
+            // 동시 실행 수 선택
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(8.dp),
@@ -790,7 +790,7 @@ private fun ConcurrencyControlCard() {
                 )
             }
 
-            // Visual Timeline
+            // 타임라인 표시
             if (requestStatuses.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -901,7 +901,7 @@ private fun ErrorHandlingCard() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Operator selector
+            // 연산자 선택
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -996,7 +996,7 @@ private fun ErrorHandlingCard() {
                 )
             }
 
-            // Visual Timeline
+            // 타임라인 표시
             if (requestStatuses.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -1501,7 +1501,7 @@ private fun RequestVisualizationRow(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Status indicator
+        // 상태 표시
         Box(
             modifier = Modifier
                 .size(16.dp)
@@ -1538,7 +1538,7 @@ private fun RequestVisualizationRow(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        // Request name and progress
+        // 요청 이름과 진행률
         Column(modifier = Modifier.weight(1f)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1571,7 +1571,7 @@ private fun RequestVisualizationRow(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Progress bar
+            // 진행 막대
             Box(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SwipeToDismissBox
@@ -133,7 +132,6 @@ private fun HeaderCard(onBackEvent: () -> Unit) {
 // rememberSwipeToDismissBoxState 의 confirmValueChange 는 material3 1.4.0 에서 대체 없이 deprecated 되었으나
 // 본 예제는 dismiss 거부/허용 로직 자체를 시연하므로 동작 보존 위해 사용 유지
 @Suppress("DEPRECATION")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BasicSwipeToDismissCard() {
     Card(
@@ -210,7 +208,6 @@ private fun BasicSwipeToDismissCard() {
 }
 
 @Suppress("DEPRECATION")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TwoWaySwipeCard() {
     Card(
@@ -308,7 +305,6 @@ private fun TwoWaySwipeCard() {
 }
 
 @Suppress("DEPRECATION")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ConditionalSwipeCard() {
     Card(
@@ -397,7 +393,6 @@ private fun ConditionalSwipeCard() {
 }
 
 @Suppress("DEPRECATION")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun M2StyleAnimationCard() {
     Card(
@@ -531,7 +526,6 @@ private fun M2StyleAnimationCard() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun M2StyleBackground(
     currentValue: SwipeToDismissBoxValue,
@@ -691,7 +685,6 @@ private fun EmailItemCard(item: EmailItem) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DismissBackground(
     currentValue: SwipeToDismissBoxValue,
@@ -730,7 +723,6 @@ private fun DismissBackground(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TwoWayDismissBackground(
     currentValue: SwipeToDismissBoxValue,

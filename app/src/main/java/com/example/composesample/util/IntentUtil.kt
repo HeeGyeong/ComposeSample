@@ -1,7 +1,9 @@
 package com.example.composesample.util
 
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.widget.Toast
 
@@ -15,4 +17,11 @@ fun Context.startActivitySafely(intent: Intent): Boolean = try {
 } catch (e: ActivityNotFoundException) {
     Toast.makeText(this, "이 기기에서 열 수 있는 화면이 없습니다.", Toast.LENGTH_SHORT).show()
     false
+}
+
+/** Compose 의 Context 체인을 거슬러 호스트 Activity 를 찾는다(예제 8곳에 같은 본문으로 흩어져 있던 것을 모았다) */
+tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }

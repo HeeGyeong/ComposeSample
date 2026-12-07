@@ -1,6 +1,5 @@
 package com.example.composesample.presentation.example.component.ui.text
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -47,7 +46,6 @@ import androidx.compose.ui.unit.sp
 import com.example.composesample.presentation.MainHeader
 import com.example.composesample.util.noRippleClickable
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TextStyleExampleUI(onBackEvent: () -> Unit) {
     // 줄 높이 모드 측정 결과는 카드가 스크롤로 빠졌다 돌아와도 남도록 화면 루트에 둔다

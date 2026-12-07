@@ -3,7 +3,6 @@ package com.example.composesample.presentation.example.component.system.platform
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -201,7 +200,6 @@ private fun TransactionCard(viewModel: MultiProcessViewModel, running: String?) 
 
 // ==================== 4. 크래시 격리 · 재연결 ====================
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CrashIsolationCard(viewModel: MultiProcessViewModel, remoteStatus: LinkStatus?) {
     val timeline by viewModel.timeline.collectAsStateWithLifecycle()

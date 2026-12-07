@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -216,7 +215,6 @@ private fun ShopNavHost(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ShopPane(title: String, subtitle: String, actions: @Composable () -> Unit) {
     Column(
@@ -273,7 +271,6 @@ private fun AddressPickerPane(onSend: (count: Int, popAfter: Boolean) -> Unit, o
 
 // ==================== 카드 ====================
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DeepLinkCard(
     presets: List<DeepLinkPreset>,

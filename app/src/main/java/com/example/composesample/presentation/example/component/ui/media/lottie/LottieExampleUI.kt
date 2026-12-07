@@ -2,7 +2,6 @@ package com.example.composesample.presentation.example.component.ui.media.lottie
 
 import android.os.Build.VERSION.SDK_INT
 import android.util.Log
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -36,7 +35,6 @@ import com.example.composesample.R
 import com.example.composesample.presentation.MainHeader
 import com.example.composesample.util.noRippleClickable
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LottieExampleUI(
     onBackEvent: () -> Unit

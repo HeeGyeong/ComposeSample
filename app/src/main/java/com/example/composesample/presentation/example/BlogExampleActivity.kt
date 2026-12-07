@@ -8,8 +8,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,7 +65,6 @@ import com.example.composesample.presentation.example.model.ExampleMoveType
 import com.example.composesample.presentation.example.model.ExampleObject
 import org.koin.androidx.compose.koinViewModel
 
-@ExperimentalAnimationApi
 class BlogExampleActivity : ComponentActivity() {
     @SuppressLint("ContextCastToActivity")
     @OptIn(ExperimentalComposeUiApi::class)
@@ -201,7 +198,6 @@ fun BlogExampleScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ExampleListContent(
     searchText: String,

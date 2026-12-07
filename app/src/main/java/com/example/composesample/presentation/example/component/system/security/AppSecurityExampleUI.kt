@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.system.security
 
+import java.util.Locale
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -74,7 +75,7 @@ fun AppSecurityExampleUI(onBackEvent: () -> Unit) {
             .fillMaxSize()
             .background(Color(0xFF1B2A33))
     ) {
-        // Top Bar
+        // 상단 바
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -371,7 +372,7 @@ private fun TrialBlock(trial: BlocklistTrial) {
         MonoText("검사 코드 호출 ${trial.checkCalls}번")
         trial.serverReply?.let { MonoText("차단 전에 받은 응답: $it") }
         trial.failure?.let { CodeBlock(it) }
-        CodeBlock(trial.events.joinToString("\n") { "%5dms  %-19s %s".format(it.atMs, it.name, it.detail).trimEnd() })
+        CodeBlock(trial.events.joinToString("\n") { "%5dms  %-19s %s".format(Locale.US, it.atMs, it.name, it.detail).trimEnd() })
     }
 }
 

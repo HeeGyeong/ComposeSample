@@ -1,8 +1,6 @@
 package com.example.composesample.presentation.example.component.ui.canvas
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
+import com.example.composesample.util.findActivity
 import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -375,7 +373,7 @@ private fun WaveformControls(controller: WaveformController) {
     Spacer(modifier = Modifier.height(10.dp))
     Text(
         text = "심박수 ${controller.bpm.roundToInt()} BPM · 박동 주기 ${
-            "%.2f".format(60f / controller.bpm)
+            "%.2f".format(Locale.US, 60f / controller.bpm)
         }초",
         fontSize = 12.sp,
         color = Color(0xFF424242)
@@ -436,7 +434,7 @@ private fun WaveformStatsRow(controller: WaveformController) {
     Text(
         text = "표시 FPS ${stats.fps} · 프레임당 샘플 ${stats.samplesPerFrame}개 · " +
                 "버퍼 ${stats.filled}/$WAVE_CAPACITY (${
-                    "%.1f".format(stats.filled / WAVE_SAMPLE_RATE.toFloat())
+                    "%.1f".format(Locale.US, stats.filled / WAVE_SAMPLE_RATE.toFloat())
                 }초분)",
         fontSize = 11.sp,
         color = Color(0xFF546E7A)
@@ -863,11 +861,6 @@ private fun RecordScopeResults(load: NeighborLoad, rows: List<RecordWindowResult
     }
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 
 // ==================== 6. 신호 합성 ====================
 

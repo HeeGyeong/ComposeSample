@@ -1,8 +1,6 @@
 package com.example.composesample.presentation.example.component.navigation
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
+import com.example.composesample.util.findActivity
 import android.graphics.Rect
 import android.os.Bundle
 import android.view.ViewTreeObserver
@@ -10,7 +8,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -69,7 +66,6 @@ import androidx.navigation.compose.rememberNavController
 import com.example.composesample.presentation.example.BlogExampleViewModel
 import org.koin.androidx.compose.koinViewModel
 
-@ExperimentalAnimationApi
 class BottomNavigationActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -100,7 +96,7 @@ class BottomNavigationActivity : ComponentActivity() {
                                     finish()
                                 }
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "")
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로 가기")
                             }
 
                             Spacer(modifier = Modifier.width(20.dp))
@@ -305,17 +301,12 @@ private fun SetSystemUI() {
     if (view.isInEditMode) return
 
     val window = view.context.findActivity()?.window ?: return
-    // Top System UI
+    // 위쪽 시스템 UI
     window.statusBarColor = Color.Black.toArgb()
-    // Bottom System UI
+    // 아래쪽 시스템 UI
     window.navigationBarColor = Color.Yellow.toArgb()
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 
 /**
  * composable API를 사용하여 선언해둔 라우트에 연결.

@@ -3,7 +3,6 @@ package com.example.composesample.di
 import com.example.composesample.presentation.example.BlogExampleViewModel
 import com.example.composesample.presentation.example.component.ui.dynamic.A2uiDemoViewModel
 import com.example.coordinator.CoordinatorViewModel
-import com.example.core.BaseViewModel
 import com.example.composesample.presentation.example.component.architecture.development.concurrency.CoroutineBridgesViewModel
 import com.example.composesample.presentation.example.component.architecture.development.init.InitTestViewModel
 import com.example.composesample.presentation.example.component.architecture.development.type.TypeExampleViewModel
@@ -111,7 +110,6 @@ val viewModelModule: Module = module {
     viewModel { A2uiDemoViewModel(androidApplication()) }
     viewModel { CoroutineBridgesViewModel() }
     viewModel { MoleculePresenterViewModel() }
-    viewModel { BaseViewModel(get(), get()) }
     viewModel { CoordinatorViewModel(get(), get()) }
     viewModel {
         AutoCloseableExampleViewModel(

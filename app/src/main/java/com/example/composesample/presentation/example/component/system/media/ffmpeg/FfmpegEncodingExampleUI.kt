@@ -3,7 +3,6 @@
 package com.example.composesample.presentation.example.component.system.media.ffmpeg
 
 import androidx.activity.result.ActivityResultLauncher
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -21,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FfmpegEncodingExampleUI(
     launcher: ActivityResultLauncher<String>,
@@ -40,7 +38,7 @@ fun FfmpegEncodingExampleUI(
                             onBackEvent.invoke()
                         }
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로 가기")
                     }
                 }
             }

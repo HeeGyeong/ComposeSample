@@ -1,7 +1,6 @@
 package com.example.composesample.presentation.example.component.data.api
 
 import android.util.Log
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,7 +35,6 @@ import com.example.composesample.util.NetworkUtil
 import org.koin.androidx.compose.koinViewModel
 import org.koin.compose.koinInject
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ApiDisconnectExampleUI(
     onBackEvent: () -> Unit

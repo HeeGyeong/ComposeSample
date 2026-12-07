@@ -1,6 +1,5 @@
 package com.example.composesample.presentation.example.component.architecture.development.type
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,7 +22,6 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.example.composesample.presentation.MainHeader
 import org.koin.androidx.compose.koinViewModel
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TypeExampleUI(onBackEvent: () -> Unit) {
     val viewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)

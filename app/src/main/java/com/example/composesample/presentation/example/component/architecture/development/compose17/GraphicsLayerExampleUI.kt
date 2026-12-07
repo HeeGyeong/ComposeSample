@@ -2,7 +2,6 @@ package com.example.composesample.presentation.example.component.architecture.de
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,7 +41,6 @@ import com.example.composesample.util.component.ValueSlider
 /**
  * GraphicsLayer Example
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun GraphicsLayerExampleUI(onBackEvent: () -> Unit) {
     LazyColumn(modifier = Modifier.padding(horizontal = 20.dp)) {

@@ -338,7 +338,7 @@ private fun WindowBlurCard() {
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = "%.2f".format(dim),
+                text = "%.2f".format(Locale.US, dim),
                 modifier = Modifier.width(40.dp),
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
@@ -413,7 +413,7 @@ private fun BlurDialog(
                 Spacer(modifier = Modifier.height(8.dp))
                 ResultRow("뒤 블러", "$behindRadius px")
                 ResultRow("배경 블러", "$backgroundRadius px")
-                ResultRow("dim", "%.2f".format(dim))
+                ResultRow("dim", "%.2f".format(Locale.US, dim))
                 ResultRow("창 배경", windowBackground)
                 Spacer(modifier = Modifier.height(6.dp))
                 CaptionText(

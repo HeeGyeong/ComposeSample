@@ -2,7 +2,6 @@ package com.example.composesample.example
 
 import android.content.pm.ActivityInfo
 import android.util.Log
-import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -141,7 +140,6 @@ class InitTestExampleTest {
     }
 
     // 화면 회전 후에도 로딩 상태가 유지되는지 검증
-    @OptIn(ExperimentalAnimationApi::class)
     @Test
     fun verify_loading_state_persists_after_rotation() = runTest {
         // Given

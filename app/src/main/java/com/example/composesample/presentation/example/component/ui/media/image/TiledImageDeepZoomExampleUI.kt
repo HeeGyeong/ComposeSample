@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.ui.media.image
 
+import java.util.Locale
 import android.graphics.Paint
 import android.graphics.RectF
 import androidx.compose.foundation.Canvas
@@ -331,17 +332,17 @@ private fun ViewerStats(state: TiledImageState) {
     val viewport = state.viewport
     val visible = state.visible
     val visibleBytes = visible.sumOf { it.decodedWidth.toLong() * it.decodedHeight * 4 }
-    StatLine("배율 ${"%.1f".format(state.scale * 100)}% (전체 보기 ${"%.1f".format(state.fitScale * 100)}%) · inSampleSize ${state.sample}")
+    StatLine("배율 ${"%.1f".format(Locale.US, state.scale * 100)}% (전체 보기 ${"%.1f".format(Locale.US, state.fitScale * 100)}%) · inSampleSize ${state.sample}")
     StatLine("보이는 영역 x ${viewport.left}~${viewport.right} · y ${viewport.top}~${viewport.bottom}")
     StatLine("보이는 타일 ${visible.size}장 · 그 디코딩 크기 ${mb(visibleBytes)}")
     StatLine("캐시 ${state.cacheCount}장 ${mb(state.cacheBytes.toLong())} / 24.0MB · 밀려남 ${state.evictedCount}")
-    StatLine("디코딩 ${state.decodedCount}장 · 평균 ${"%.0f".format(state.averageDecodeMs)}ms (최근 ${"%.0f".format(state.lastDecodeMs)}ms) · 대기 ${state.inFlightCount} · 취소 ${state.cancelledCount}")
+    StatLine("디코딩 ${state.decodedCount}장 · 평균 ${"%.0f".format(Locale.US, state.averageDecodeMs)}ms (최근 ${"%.0f".format(Locale.US, state.lastDecodeMs)}ms) · 대기 ${state.inFlightCount} · 취소 ${state.cancelledCount}")
     state.overview?.let {
         StatLine("개요 ${it.width}×${it.height} (inSampleSize ${state.overviewSample}) ${mb(it.allocationByteCount.toLong())}")
     }
     // 1:1 타일의 행 구간별 평균 — 원본 6000px 는 12행(0~11)
     val bands = listOf("위 0~3행" to 0..3, "가운데 4~7행" to 4..7, "아래 8~11행" to 8..11)
-        .mapNotNull { (name, rows) -> state.fullResAverage(rows)?.let { (ms, n) -> "$name ${"%.0f".format(ms)}ms(${n}장)" } }
+        .mapNotNull { (name, rows) -> state.fullResAverage(rows)?.let { (ms, n) -> "$name ${"%.0f".format(Locale.US, ms)}ms(${n}장)" } }
     if (bands.isNotEmpty()) StatLine("1:1 타일 평균 · " + bands.joinToString(" · "))
 }
 

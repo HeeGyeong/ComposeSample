@@ -3,7 +3,6 @@ package com.example.composesample.presentation.example.component.ui.layout.lazyc
 import android.os.Handler
 import android.os.Looper
 import android.view.Choreographer
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -115,7 +114,6 @@ private enum class CacheWindowMode(
     ),
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 private fun CacheWindowMode.cacheWindow(): LazyLayoutCacheWindow? = when (this) {
     CacheWindowMode.DEFAULT -> null
     CacheWindowMode.DP -> LazyLayoutCacheWindow(ahead = 150.dp, behind = 100.dp)
@@ -368,7 +366,6 @@ private fun CacheWindowOverviewCard() {
 
 // ==================== 2. 실측 ====================
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CacheWindowDemoCard() {
     var mode by remember { mutableStateOf(CacheWindowMode.DEFAULT) }
@@ -628,7 +625,6 @@ private fun ImpressionGuideCard() {
 
 // ==================== 4. Pausable composition ====================
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PausableCompositionCard() {
     var generation by remember { mutableIntStateOf(0) }
@@ -695,7 +691,6 @@ private fun PausableCompositionCard() {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HeavyListSection() {
     val frames = remember { FrameCounter() }

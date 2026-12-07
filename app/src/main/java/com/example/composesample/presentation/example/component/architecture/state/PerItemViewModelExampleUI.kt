@@ -3,7 +3,6 @@ package com.example.composesample.presentation.example.component.architecture.st
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -300,7 +299,6 @@ private fun ManualScopeSection(stores: PerKeyViewModelStores) {
 // ====================================================================
 
 /** provider 는 부모(액티비티)의 ViewModelStore 안에 상태를 두므로 구성 변경을 넘어 살아남는다 */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OfficialScopeSection(provider: ViewModelStoreProvider) {
     var items by rememberSaveable { mutableStateOf(listOf("o1", "o2", "o3")) }
@@ -351,7 +349,6 @@ private fun OfficialScopeSection(provider: ViewModelStoreProvider) {
 // 공통 카드 · 살아 있는 ViewModel
 // ====================================================================
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ScopeCard(
     description: String,

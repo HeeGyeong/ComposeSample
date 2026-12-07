@@ -95,7 +95,7 @@ fun ModalDrawerExampleUI(
                                     onBackEvent.invoke()
                                 }
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "")
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로 가기")
                             }
                         }
 

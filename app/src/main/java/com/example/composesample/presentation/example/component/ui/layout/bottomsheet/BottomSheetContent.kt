@@ -6,7 +6,6 @@ package com.example.composesample.presentation.example.component.ui.layout.botto
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.AnimationConstants
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -241,7 +240,6 @@ fun ModalExpandedBottomSheet() {
 /**
  * Custom BottomSheet Component
  */
-@OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun BoxScope.CustomBottomSheetComponent(
     visible: MutableState<Boolean>,

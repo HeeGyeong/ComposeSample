@@ -553,9 +553,9 @@ private fun ReplayResultText(result: ReplayResult) {
     Spacer(modifier = Modifier.height(6.dp))
     Text(
         text = if (result.frameDeviation != null && result.allDeviation != null) {
-            "재생 결과 — ${result.shape.label} (반지름 ${"%.0f".format(result.radius)}px)\n" +
-                "position 만: ${result.input.framePoints.size}점 · 원에서 최대 ${"%.1f".format(result.frameDeviation)}px\n" +
-                "historical 포함: ${result.input.points.size}점 · 원에서 최대 ${"%.1f".format(result.allDeviation)}px"
+            "재생 결과 — ${result.shape.label} (반지름 ${"%.0f".format(Locale.US, result.radius)}px)\n" +
+                "position 만: ${result.input.framePoints.size}점 · 원에서 최대 ${"%.1f".format(Locale.US, result.frameDeviation)}px\n" +
+                "historical 포함: ${result.input.points.size}점 · 원에서 최대 ${"%.1f".format(Locale.US, result.allDeviation)}px"
         } else {
             "재생 결과 — ${result.shape.label}\n" +
                 "position 만: ${result.input.framePoints.size}점 · historical 포함 ${result.input.points.size}점"

@@ -2,7 +2,6 @@ package com.example.composesample.example
 
 
 import androidx.activity.ComponentActivity
-import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -114,7 +113,6 @@ class PassingIntentDataExampleTest {
      * 3. 버튼 클릭 시 PassingIntentDataActivity로 전환되는지 확인
      * 4. 인텐트에 필요한 데이터(Boolean, String, Number)가 올바르게 포함되어 있는지 검증
      */
-    @OptIn(ExperimentalAnimationApi::class)
     @Test
     fun test_button_state_changes() {
 

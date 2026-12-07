@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.system.background.workmanager
 
+import java.util.Locale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -189,7 +190,7 @@ private fun EventRow(entry: WorkEventEntry) {
     Column(modifier = Modifier.padding(vertical = 3.dp)) {
         Row {
             Text(
-                text = "%5dms".format(entry.elapsedMillis),
+                text = "%5dms".format(Locale.US, entry.elapsedMillis),
                 fontSize = 11.sp,
                 fontFamily = FontFamily.Monospace,
                 color = Color(0xFF9E9E9E),

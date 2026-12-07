@@ -226,7 +226,7 @@ private fun TreeStructureDemo() {
         }
 
         item {
-            // Tree visualization
+            // 트리 표시
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = Color(0xFFFAFAFA)),
@@ -327,7 +327,7 @@ private fun DrawScope.drawTreeNode(
         center = Offset(center.x + 1f, center.y + 2f)
     )
     drawCircle(color = color, radius = radius, center = center)
-    // Label
+    // 라벨
     val style = TextStyle(fontSize = 11.sp, color = Color.White, fontWeight = FontWeight.Bold)
     val layout = textMeasurer.measure(label, style)
     drawText(

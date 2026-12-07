@@ -40,7 +40,7 @@ package com.example.composesample.presentation.example.component.ui.layout.lazyc
  * - LazyLayoutCacheWindow: https://developer.android.com/reference/kotlin/androidx/compose/foundation/lazy/layout/LazyLayoutCacheWindow
  * - 소스(1.12.1 sources jar): https://dl.google.com/dl/android/maven2/androidx/compose/foundation/foundation-android/1.12.1/foundation-android-1.12.1-sources.jar
  * 핵심 개념(1.12.1 소스·바이트코드 확인):
- * - LazyLayoutCacheWindow(@ExperimentalFoundationApi)는 인터페이스다 — Density.calculateAheadWindow(viewport) /
+ * - LazyLayoutCacheWindow(1.13.1 에서는 opt-in 없이 쓴다 — 2026-12-07 opt-in 을 지우고 컴파일로 확인)는 인터페이스다 — Density.calculateAheadWindow(viewport) /
  *   calculateBehindWindow(viewport) 를 직접 구현할 수도 있고, 팩토리는 Dp(ahead, behind) 와 비율(aheadFraction,
  *   behindFraction) 두 가지. ahead = 스크롤 방향 앞쪽을 미리 컴포즈(prefetch), behind = 지나간 쪽을 버리지 않고 유지.
  * - 1.12.1 에서는 rememberLazyListState(cacheWindow) / rememberLazyGridState(cacheWindow) 로 건다.

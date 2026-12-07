@@ -2,7 +2,6 @@ package com.example.composesample.presentation.example.component.ui.layout.anima
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentScope
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Spring
@@ -130,7 +129,6 @@ private fun HeaderCard(onBackEvent: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ImageExpansionExample() {
     var isExpanded by remember { mutableStateOf(false) }
@@ -182,7 +180,6 @@ private fun ImageExpansionExample() {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ThumbnailImageView(
     sharedTransitionScope: SharedTransitionScope,
@@ -224,7 +221,6 @@ private fun ThumbnailImageView(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ExpandedImageView(
     sharedTransitionScope: SharedTransitionScope,
@@ -266,7 +262,6 @@ private fun ExpandedImageView(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ListToDetailExample() {
     var selectedItem by remember { mutableIntStateOf(-1) }
@@ -347,7 +342,6 @@ private fun ListToDetailExample() {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ListView(
     items: List<PhotoItem>,
@@ -370,7 +364,6 @@ private fun ListView(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ListItemCard(
     item: PhotoItem,
@@ -438,7 +431,6 @@ private fun ListItemCard(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun DetailView(
     item: PhotoItem,
@@ -517,7 +509,6 @@ private fun DetailView(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun TextTransformationExample() {
     var isExpanded by remember { mutableStateOf(false) }
@@ -569,7 +560,6 @@ private fun TextTransformationExample() {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun CollapsedTextView(
     sharedTransitionScope: SharedTransitionScope,
@@ -611,7 +601,6 @@ private fun CollapsedTextView(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ExpandedTextView(
     sharedTransitionScope: SharedTransitionScope,
@@ -655,7 +644,6 @@ private fun ExpandedTextView(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun MultipleElementsExample() {
     var selectedProfile by remember { mutableStateOf<ProfileItem?>(null) }
@@ -717,7 +705,6 @@ private fun MultipleElementsExample() {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ProfileListView(
     profiles: List<ProfileItem>,
@@ -784,7 +771,6 @@ private fun ProfileListView(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ProfileDetailView(
     profile: ProfileItem,

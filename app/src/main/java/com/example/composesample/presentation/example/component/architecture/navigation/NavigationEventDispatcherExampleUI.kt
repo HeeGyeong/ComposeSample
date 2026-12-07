@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.architecture.navigation
 
+import java.util.Locale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -383,7 +384,7 @@ private fun InjectionCard(
         }
 
         Spacer(modifier = Modifier.height(10.dp))
-        ResultRow("주입 진행률", "%.2f".format(progress))
+        ResultRow("주입 진행률", "%.2f".format(Locale.US, progress))
         Spacer(modifier = Modifier.height(6.dp))
         if (callbackLog.isEmpty()) {
             CaptionText("아직 콜백이 없다. 시작 → 진행 → 완료 순으로 눌러 보라.")
@@ -689,7 +690,7 @@ private fun NavigationEventTransitionState.describe(): String = when (this) {
             NavigationEventTransitionState.TRANSITIONING_FORWARD -> "FORWARD"
             else -> "UNKNOWN"
         }
-        "InProgress(dir=$direction, progress=%.2f)".format(latestEvent.progress)
+        "InProgress(dir=$direction, progress=%.2f)".format(Locale.US, latestEvent.progress)
     }
 }
 

@@ -1,6 +1,5 @@
 package com.example.composesample.presentation.example.component.ui.layout.flexbox
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -31,7 +30,6 @@ import com.example.composesample.util.component.FlexBoxLayout
 import kotlin.random.Random
 
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FlexBoxExampleUI(onBackEvent: () -> Unit) {
     LazyColumn(modifier = Modifier.padding(horizontal = 20.dp)) {

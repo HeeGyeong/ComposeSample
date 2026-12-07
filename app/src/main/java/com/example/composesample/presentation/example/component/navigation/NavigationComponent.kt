@@ -1,8 +1,7 @@
 package com.example.composesample.presentation.example.component.navigation
 
-import android.app.Activity
+import com.example.composesample.util.findActivity
 import android.content.Context
-import android.content.ContextWrapper
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -67,11 +66,6 @@ fun ColumnScope.BottomNavigationAPIComponent(
     )
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 
 @Composable
 fun NavigationView1(
@@ -213,7 +207,7 @@ fun RowScope.CustomNavigationComponent(
         Icon(
             modifier = Modifier.size(24.dp),
             imageVector = icon,
-            contentDescription = "",
+            contentDescription = null, // 바로 아래 글자가 탭 이름을 읽어 준다
             tint = if (clickTabIndex.intValue == index) {   // 자기 탭일 때만 강조(전에는 == 2 로 고정)
                 Color.Blue
             } else {

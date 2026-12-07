@@ -3,7 +3,6 @@ package com.example.composesample.presentation.example.component.data.cache
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -120,7 +119,6 @@ private fun OverviewCard() {
 
 // ==================== 2. Cache-Control 정책별 동작 ====================
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PolicyCard(viewModel: KtorHttpCacheViewModel, running: String?) {
     var policy by remember { mutableStateOf(Policy.MAX_AGE) }

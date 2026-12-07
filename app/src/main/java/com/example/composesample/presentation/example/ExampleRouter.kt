@@ -2,7 +2,6 @@ package com.example.composesample.presentation.example
 
 import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.AnimationConstants
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -40,7 +39,6 @@ import com.example.composesample.util.ConstValue.BottomNavigationExample
  * - ACTIVITY: BottomNavigation 등 Activity 시작 후 상태 초기화
  * - EMPTY: 표시할 화면 없음
  */
-@OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun ExampleCaseUI(
     exampleType: MutableState<String>,

@@ -1,6 +1,5 @@
 package com.example.composesample.example
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.text.input.ExpandPolicy
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +26,6 @@ import org.junit.Test
  * 서식 편집 Lab — 기대값은 ExpandPolicy KDoc 규칙 · 손으로 계산한 위치 · foundation 1.12.1 실측으로 쓴다.
  * undo/saver 테스트는 1.12.1 동작을 고정한다: 상향 뒤 실패하면 화면 문구(7 · 9번 카드)를 다시 잰다.
  */
-@OptIn(ExperimentalFoundationApi::class)
 class FormattedTextLabTest {
 
     private fun styles(state: TextFieldState) = describeStyles(state.textStyles, state.text.length)

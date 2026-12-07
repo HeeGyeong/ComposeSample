@@ -2,8 +2,6 @@ package com.example.composesample.presentation.example.component.system.platform
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +17,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.composesample.presentation.MainHeader
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
 @Composable
 fun PassingIntentDataExampleUI(
     onBackEvent: () -> Unit

@@ -5,7 +5,6 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,7 +37,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.composesample.presentation.MainHeader
 import java.text.DecimalFormat
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SafFileSelectionExampleUI(onBackEvent: () -> Unit) {
     val context = LocalContext.current

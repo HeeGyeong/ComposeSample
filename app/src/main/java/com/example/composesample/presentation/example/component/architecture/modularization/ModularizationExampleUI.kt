@@ -98,7 +98,7 @@ private fun ModuleStructureCard() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // App Module
+            // App 모듈
             ModuleBox(
                 name = ":app",
                 description = "앱 진입점, 모든 모듈 통합",
@@ -109,7 +109,7 @@ private fun ModuleStructureCard() {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Wiring Module
+            // Wiring 모듈
             ModuleBox(
                 name = ":wiring",
                 description = "모듈 간 연결, DI 설정",
@@ -121,7 +121,7 @@ private fun ModuleStructureCard() {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Feature Modules
+            // Feature 모듈
             Column(
                 modifier = Modifier.padding(start = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -172,7 +172,7 @@ private fun ModuleStructureCard() {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Core Module
+            // Core 모듈
             ModuleBox(
                 name = ":core",
                 description = "공통 유틸리티, 네트워크, DB",
@@ -428,7 +428,7 @@ private fun DependencyFlowCard() {
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Dependency flow visualization
+            // 의존 방향 표시
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)

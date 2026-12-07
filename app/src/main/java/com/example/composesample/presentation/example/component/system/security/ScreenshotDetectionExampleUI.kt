@@ -1,9 +1,9 @@
 package com.example.composesample.presentation.example.component.system.security
 
+import com.example.composesample.util.findActivity
 import android.Manifest
 import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.net.Uri
@@ -334,11 +334,6 @@ private fun ComparisonRow(label: String, modern: String, legacy: String) {
 // 공통 유틸 / UI 컴포넌트
 // ============================================================
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 
 private fun timestamp(): String = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
 

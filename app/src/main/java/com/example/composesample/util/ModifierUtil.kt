@@ -35,12 +35,7 @@ fun Modifier.noRippleSingleClickable(
 fun Modifier.singleClickable(
     onClick: () -> Unit,
 ) = composed {
-    singleClickEvent { singleEvent ->
-        clickable(
-            onClick = { singleEvent.event { onClick() } },
-        )
-    }
-
+    // (같은 호출이 두 번 적혀 있어 앞의 결과는 버려지고 디바운스 흐름만 하나 더 생겼다 — 하나만 둔다)
     singleClickEvent(content = { singleEvent ->
         clickable(
             onClick = { singleEvent.event { onClick() } },

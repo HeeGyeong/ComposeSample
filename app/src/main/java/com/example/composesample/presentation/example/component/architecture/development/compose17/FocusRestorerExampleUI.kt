@@ -1,6 +1,5 @@
 package com.example.composesample.presentation.example.component.architecture.development.compose17
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,7 +41,7 @@ import com.example.composesample.presentation.getTextStyle
 /**
  * Focus Restorer Example
  */
-@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun FocusRestorerExampleUI(onBackEvent: () -> Unit) {
     val focusManager = LocalFocusManager.current

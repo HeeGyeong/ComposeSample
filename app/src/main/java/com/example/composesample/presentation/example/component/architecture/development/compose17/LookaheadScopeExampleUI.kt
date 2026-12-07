@@ -1,9 +1,7 @@
 package com.example.composesample.presentation.example.component.architecture.development.compose17
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateBounds
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +38,6 @@ import com.example.composesample.presentation.getTextStyle
 /**
  * LookaheadScope Example
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LookaheadScopeExampleUI(onBackEvent: () -> Unit) {
     LazyColumn(modifier = Modifier.padding(horizontal = 20.dp)) {
@@ -77,7 +74,6 @@ fun LookaheadScopeExampleUI(onBackEvent: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun SizeChangeAnimationExample() {
     var expanded by remember { mutableStateOf(false) }
@@ -143,7 +139,6 @@ private fun SizeChangeAnimationExample() {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 // UseOfNonLambdaOffsetOverload 억제: 람다 오버로드는 값을 배치 단계에서 읽는다.
 // 이 예제는 lookahead 패스가 무엇을 관측하는지가 주제라 읽는 시점을 바꾸지 않는다.
 @Suppress("UseOfNonLambdaOffsetOverload")
@@ -218,7 +213,6 @@ private fun PositionChangeAnimationExample() {
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun ComplexAnimationExample() {
     var state by remember { mutableIntStateOf(0) }

@@ -5,7 +5,6 @@ import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -142,7 +141,6 @@ fun SSEExampleUI(onBackEvent: () -> Unit) {
 }
 
 /** 구현 선택 — 연결 중에는 바꿀 수 없다 */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ImplSelector(
     selected: SSEViewModel.SSEImpl,

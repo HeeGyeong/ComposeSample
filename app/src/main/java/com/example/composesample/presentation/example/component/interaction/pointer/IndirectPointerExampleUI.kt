@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.interaction.pointer
 
+import java.util.Locale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -228,7 +229,7 @@ private fun IndirectPointerCaptureCard() {
                                 "#$eventCount type=$typeLabel axis=$lastAxis " +
                                     "id=${change.id.value} pos=(${change.position.x.roundToInt()}," +
                                     "${change.position.y.roundToInt()}) pressed=${change.pressed} " +
-                                    "pressure=${"%.2f".format(change.pressure)}"
+                                    "pressure=${"%.2f".format(Locale.US, change.pressure)}"
                             )
                         }
                     },

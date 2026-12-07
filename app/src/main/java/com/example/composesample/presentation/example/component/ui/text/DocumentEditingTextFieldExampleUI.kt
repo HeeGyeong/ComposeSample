@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.ExpandPolicy
 import androidx.compose.foundation.text.input.InputTransformation
@@ -117,7 +116,6 @@ private fun OverviewCard() {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun UndoRedoCard() {
     val state = rememberTextFieldState(initialText = "여기에 텍스트를 입력하거나 버튼으로 변경해 보세요.")
@@ -450,7 +448,6 @@ private fun MultiCursorSimulationCard() {
 
 // ==================== 5~9. 서식 편집(Formatted Text) ====================
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FormattingToolbarCard() {
     val state = rememberTextFieldState(initialText = "서식은 이제 TextFieldState 안에 있습니다. 글자를 선택해 보세요.")
@@ -574,7 +571,6 @@ private fun TransformationStylesCard() {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SaveRestoreStylesCard() {
     val defaultState = rememberTextFieldState(initialText = "hello world")

@@ -1,6 +1,5 @@
 package com.example.composesample.presentation.example.component.architecture.development.cursor
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +22,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.composesample.presentation.MainHeader
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun CursorIDEExampleUI(
     onBackEvent: () -> Unit

@@ -22,7 +22,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Text
@@ -51,7 +50,6 @@ private val PRESET_IDS = listOf("A1", "A2", "A3")
  * - Memory → Disk → Network 3계층 우선순위 해석 + 상위 계층으로의 cache population 을 시연.
  * - 참고 자료(핵심 개념)는 exampleGuide.kt 의 "AdvancedRepositoryPattern" 섹션 참고.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdvancedRepositoryPatternExampleUI(onBackEvent: () -> Unit) {
     val viewModel: AdvancedRepositoryPatternViewModel = koinViewModel()

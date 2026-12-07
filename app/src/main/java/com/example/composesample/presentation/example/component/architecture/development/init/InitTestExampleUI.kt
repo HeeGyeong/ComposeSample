@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.architecture.development.init
 
+import java.util.Locale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -264,7 +265,7 @@ private fun TimingDemoCard(viewModel: InitTestViewModel) {
                 Spacer(modifier = Modifier.height(8.dp))
                 val passedTimeout = elapsedSinceUnsubscribe >= SUBSCRIPTION_TIMEOUT_MS
                 Text(
-                    text = "구독 해제 후 %.1f초 경과 — 지금 다시 구독하면 %s".format(
+                    text = "구독 해제 후 %.1f초 경과 — 지금 다시 구독하면 %s".format(Locale.US, 
                         elapsedSinceUnsubscribe / 1000.0,
                         if (passedTimeout) "재발화 O (횟수 증가)" else "재발화 X (횟수 유지)"
                     ),

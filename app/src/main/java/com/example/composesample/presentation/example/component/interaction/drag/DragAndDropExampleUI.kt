@@ -1,7 +1,6 @@
 package com.example.composesample.presentation.example.component.interaction.drag
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.scrollBy
@@ -42,7 +41,6 @@ import kotlin.math.sign
 
 val itemHeight = 64.dp
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DragAndDropExampleUI(
     onBackEvent: () -> Unit

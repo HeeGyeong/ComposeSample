@@ -1,8 +1,8 @@
 package com.example.composesample.presentation.example.component.system.platform.display
 
+import com.example.composesample.util.findActivity
 import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
@@ -306,11 +306,6 @@ private fun Window.requestDisplayMode(modeId: Int) {
     attributes = attributes.apply { preferredDisplayModeId = modeId }
 }
 
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
 
 /** Compose 의 FrameRateCategory 선택지 — 숫자 투표와 카테고리 투표는 따로 집계된다 */
 private enum class ComposeFrameRateChoice(val label: String) {

@@ -1,6 +1,5 @@
 package com.example.composesample.presentation.example.component.ui.media.shimmer
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.HorizontalDivider
@@ -10,7 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.composesample.presentation.MainHeader
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ShimmerExampleUI(
     onBackEvent: () -> Unit

@@ -25,7 +25,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.Scaffold
@@ -48,7 +47,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FancyTopAppBarExampleUI(
     onBackEvent: () -> Unit
@@ -166,7 +164,6 @@ private fun ExampleButton(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PinnedScrollBehaviorExample() {
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -224,7 +221,6 @@ private fun PinnedScrollBehaviorExample() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EnterAlwaysScrollBehaviorExample() {
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -282,7 +278,6 @@ private fun EnterAlwaysScrollBehaviorExample() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExitUntilCollapsedMediumExample() {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -359,7 +354,6 @@ private fun ExitUntilCollapsedMediumExample() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExitUntilCollapsedLargeExample() {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()

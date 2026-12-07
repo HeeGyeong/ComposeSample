@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.ui.layout.flexbox
 
+import java.util.Locale
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -142,7 +143,7 @@ private fun OverflowConceptCard() {
 @Suppress("DEPRECATION") // FlowRowOverflow 를 넘기는 유일한 진입점(1.11.1 기준 deprecated, 대체 API 없음)
 @Composable
 private fun ExpandIndicatorCard() {
-    val allTags = remember { (1..16).map { "태그%02d".format(it) } }
+    val allTags = remember { (1..16).map { "태그%02d".format(Locale.US, it) } }
     var expanded by remember { mutableStateOf(false) }
 
     Card(
@@ -285,7 +286,7 @@ private fun ExpandCollapseIndicatorCard() {
 @Suppress("DEPRECATION") // ContextualFlowRowOverflow 를 넘기는 유일한 진입점(1.11.1 기준 deprecated, 대체 API 없음)
 @Composable
 private fun ComposeCountComparisonCard() {
-    val items = remember { (1..40).map { "아이템%02d".format(it) } }
+    val items = remember { (1..40).map { "아이템%02d".format(Locale.US, it) } }
     val maxLines = 2
 
     // 대조군: 일반 FlowRow — content 람다가 forEach 로 전체를 미리 호출하므로 화면에 안 보여도 전부 컴포즈된다.

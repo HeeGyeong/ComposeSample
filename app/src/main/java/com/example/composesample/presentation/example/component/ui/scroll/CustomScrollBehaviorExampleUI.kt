@@ -30,7 +30,6 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -71,7 +70,6 @@ import kotlin.math.abs
  * 기본 EnterAlways: 즉시 스냅 (애니메이션 없음)
  * 스크롤 방향에 따라 즉시 완전히 숨기거나 표시합니다.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 class BasicEnterAlwaysScrollBehavior(
     override val state: TopAppBarState,
 ) : TopAppBarScrollBehavior {
@@ -99,7 +97,6 @@ class BasicEnterAlwaysScrollBehavior(
  * 애니메이션 + 스크롤 버퍼 EnterAlways
  * tween 애니메이션과 스크롤 누적 버퍼를 추가합니다.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 class AnimatedEnterAlwaysScrollBehavior(
     override val state: TopAppBarState,
     private val coroutineScope: CoroutineScope,
@@ -145,7 +142,6 @@ class AnimatedEnterAlwaysScrollBehavior(
  * 최종 EnterAlways: 애니메이션 + 스크롤 버퍼 + 중복 방지 플래그
  * animationInProgress 플래그로 느린 스크롤 시 문제를 해결합니다.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 class FullEnterAlwaysScrollBehavior(
     override val state: TopAppBarState,
     private val coroutineScope: CoroutineScope,
@@ -197,7 +193,6 @@ class FullEnterAlwaysScrollBehavior(
 /**
  * ExitUntilCollapsed: 위로 스크롤 시 숨기고, 스크롤 끝 도달 시 표시
  */
-@OptIn(ExperimentalMaterial3Api::class)
 class FullExitUntilCollapsedScrollBehavior(
     override val state: TopAppBarState,
     private val coroutineScope: CoroutineScope,
@@ -276,7 +271,6 @@ class FullExitUntilCollapsedScrollBehavior(
     private var animationInProgress: Boolean = false
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomScrollBehaviorExampleUI(
     onBackEvent: () -> Unit
@@ -380,7 +374,6 @@ private fun TabItem(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun BasicSnapDemo() {
     val state = remember { TopAppBarState(0f, 0f, 0f) }
@@ -402,7 +395,6 @@ private fun BasicSnapDemo() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AnimatedBufferDemo() {
     val state = remember { TopAppBarState(0f, 0f, 0f) }
@@ -428,7 +420,6 @@ private fun AnimatedBufferDemo() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FullEnterAlwaysDemo() {
     val state = remember { TopAppBarState(0f, 0f, 0f) }
@@ -473,7 +464,6 @@ private fun FullEnterAlwaysDemo() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExitUntilCollapsedDemo() {
     val state = remember { TopAppBarState(0f, 0f, 0f) }
@@ -649,7 +639,6 @@ private fun ParameterControlCard(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TopAppBarDemoScaffold(
     scrollBehavior: TopAppBarScrollBehavior,

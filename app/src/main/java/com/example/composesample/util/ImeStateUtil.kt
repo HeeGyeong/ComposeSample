@@ -1,6 +1,5 @@
 package com.example.composesample.util
 
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.runtime.Composable
@@ -10,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun rememberImeState(): State<Boolean> {
     val imeState = remember {

@@ -49,6 +49,7 @@ RuntimeColorFilter cards that called the API 26 `WindowCapture` object without t
 both are fixed and the release report is now 0 errors. Its warnings are a subset of the debug list (13 `ObsoleteSdkInt`
 instead of 23, since release really is minSdk 24). On 2026-12-07 both counts dropped by 5 (debug 18, release 8) when the
 five `SDK_INT >= N` blocks around the removed Quick Settings refresh buttons went away (AUDIT-08).
+HotSwan's "SKIPPED" notices for app stand at 115 after the 2026-12-07 audit work (113 + `readResultOrNull` + `PassingIntentDataActivity.onCreate`).
 
 **Fixed (behaviour or correctness):**
 

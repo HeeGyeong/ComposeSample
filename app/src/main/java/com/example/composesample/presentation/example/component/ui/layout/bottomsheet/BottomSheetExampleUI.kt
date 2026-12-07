@@ -87,7 +87,7 @@ fun BottomSheetExampleUI(
                             onBackEvent.invoke()
                         }
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로 가기")
                     }
                     M2LegacyNotice(modifier = Modifier.padding(end = 12.dp), color = Color.White)
                 }

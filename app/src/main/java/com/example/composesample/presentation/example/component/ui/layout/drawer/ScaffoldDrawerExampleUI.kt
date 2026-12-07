@@ -1,6 +1,5 @@
 package com.example.composesample.presentation.example.component.ui.layout.drawer
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +15,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +38,6 @@ import androidx.compose.ui.zIndex
 import com.example.composesample.util.noRippleClickable
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScaffoldDrawerExampleUI(
     onBackEvent: () -> Unit
@@ -96,7 +93,7 @@ fun ScaffoldDrawerExampleUI(
                                     onBackEvent.invoke()
                                 }
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "")
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로 가기")
                             }
                         }
                     )
@@ -145,7 +142,6 @@ fun ScaffoldDrawerExampleUI(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ColumnScope.DrawerContainer(
     onClickEvent: () -> Unit,

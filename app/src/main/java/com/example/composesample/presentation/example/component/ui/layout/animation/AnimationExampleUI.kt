@@ -2,7 +2,6 @@ package com.example.composesample.presentation.example.component.ui.layout.anima
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateDp
@@ -258,7 +257,6 @@ fun MultiPropertyTransitionCard(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun SharedElementTransitionCard(
     isExpanded: Boolean,

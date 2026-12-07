@@ -1,6 +1,5 @@
 package com.example.composesample.presentation.example.component.interaction.clickevent
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +17,6 @@ import com.example.composesample.util.noRippleClickable
 import com.example.composesample.util.singleClickEvent
 import com.example.composesample.util.singleClickable
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ClickEventExampleUI(onBackEvent: () -> Unit) {
     LazyColumn(modifier = Modifier.padding(horizontal = 20.dp)) {

@@ -1,5 +1,6 @@
 package com.example.composesample.presentation.example.component.ui.media.image
 
+import java.util.Locale
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.BitmapRegionDecoder
@@ -103,7 +104,7 @@ fun argbBytes(width: Int, height: Int, sample: Int = 1): Long {
     return w.toLong() * h * 4
 }
 
-fun mb(bytes: Long): String = "%.1fMB".format(bytes / 1024f / 1024f)
+fun mb(bytes: Long): String = "%.1fMB".format(Locale.US, bytes / 1024f / 1024f)
 
 // ──────────────────────────────────────────────────────────────────────────
 // 원본 이미지 — APK 에 수십 MB 에셋을 넣지 않고 처음 한 번 그려서 캐시 폴더에 JPEG 로 저장한다
