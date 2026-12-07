@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [ main ]
 
+# 로컬 게이트(CLAUDE.md)와 같은 것을 돌린다:
+#   assembleDebug assembleRelease testDebugUnitTest :app:compileDebugAndroidTestKotlin :app:lintDebug :app:lintRelease
+# lintRelease 까지 필요한 이유: debug 변형은 HotSwan 런타임 때문에 병합 minSdk 가 26 이라, API 25 · 26 호출의 NewApi 는
+# release 변형(minSdk 24)에서만 잡힌다.
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -20,13 +24,16 @@ jobs:
           java-version: '21'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v3
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Assemble Debug
-        run: ./gradlew assembleDebug --no-daemon
+      - name: Assemble (debug · release) and compile instrumented tests
+        run: ./gradlew assembleDebug assembleRelease :app:compileDebugAndroidTestKotlin --no-daemon
 
       - name: Unit Tests
         run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Lint (debug · release)
+        run: ./gradlew :app:lintDebug :app:lintRelease --no-daemon
