@@ -496,7 +496,7 @@ private fun CostCard() {
     SectionCard(
         title = "⏱️ 비용 · 함정 ③ — 리컴포즈마다 비트맵을 새로 만든다",
         description = "원본처럼 Modifier.pixelate() = drawWithCache { … } 로 만들면 부를 때마다 새 람다가 생기고, drawWithCache 요소는 " +
-            "람다 동일성으로 비교해 호출부가 리컴포즈될 때마다 캐시 블록(비트맵 두 장 할당)이 다시 돈다(ui 1.12.1 소스). README 의 " +
+            "람다 동일성으로 비교해 호출부가 리컴포즈될 때마다 캐시 블록(비트맵 두 장 할당)이 다시 돈다(ui 1.12.1 소스 — 1.13.1 도 같다). README 의 " +
             "'크기마다 한 번 할당'은 요소가 고정될 때만 맞다 — remember 로 고정하거나 data class 요소의 Modifier.Node 로 만든다.",
         containerColor = Color(0xFFE8EAF6)
     ) {

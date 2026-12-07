@@ -599,7 +599,7 @@ private fun BrushLifecycleCard() {
         )
         Spacer(modifier = Modifier.height(6.dp))
         CodeBlock(
-            "// ui-graphics 1.12.1 ShaderBrush.applyTo (간추림)\n" +
+            "// ui-graphics 1.13.1 ShaderBrush.applyTo (간추림 — 1.12.1 과 같다)\n" +
                 "if (transformShader == null || createdSize != size) {\n" +
                 "    shader = createShader(size)\n" +
                 "    createdSize = size\n" +

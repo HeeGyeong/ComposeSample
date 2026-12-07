@@ -437,7 +437,7 @@ private fun HiddenSpinnerFrameCard(lab: HiddenSpinnerFrameLab) {
 
             SpinnerFact(
                 title = "alpha 는 보이는 것만 바꾼다",
-                body = "Modifier.alpha(0f) 는 graphicsLayer(alpha = 0f) 다. ui 1.12.1 에는 알파 0 레이어의 기록을 건너뛰는 지름길이 없고, " +
+                body = "Modifier.alpha(0f) 는 graphicsLayer(alpha = 0f) 다. ui 1.13.1 에도(1.12.1 과 같다) 알파 0 레이어의 기록을 건너뛰는 지름길이 없고, " +
                     "스피너의 Canvas 는 애니메이션 값을 그리기 단계에서 읽는다. 값이 바뀔 때마다 그리기가 무효화되어 창이 쉬지 않고 새 프레임을 그린다."
             )
             SpinnerFact(
@@ -453,7 +453,7 @@ private fun HiddenSpinnerFrameCard(lab: HiddenSpinnerFrameLab) {
             )
             SpinnerFact(
                 title = "가려도 · 창 밖이어도 · 크기 0 이어도 그린다",
-                body = "Compose 의 그리기 경로(NodeCoordinator.draw → 그리기 Modifier → 레이어 기록)에는 가림 · 화면 밖 · 크기 0 을 거르는 검사가 없다(ui 1.12.1). " +
+                body = "Compose 의 그리기 경로(NodeCoordinator.draw → 그리기 Modifier → 레이어 기록)에는 가림 · 화면 밖 · 크기 0 을 거르는 검사가 없다(ui 1.12.1 · 1.13.1 같음). " +
                     "배치된 노드라면 불투명 형제로 덮든, 다른 창(Dialog)으로 앱 창 전체를 덮든, 100,000px 밖으로 밀든, size(0.dp) 로 줄이든 " +
                     "Canvas 는 매 프레임 다시 불리고 창도 매 프레임 새로 그린다 — 셋 다 계속. " +
                     "이 앱의 실물: 예제 화면에 덮인 목록의 검색창 커서가 5초에 그린 프레임 10 을 만들었다(#177 측정 중 발견, 지금은 고침)."

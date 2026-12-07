@@ -383,7 +383,11 @@ private fun CompatibilityCard(
 
     SectionCard(
         title = "🧪 이 기기에서 색이 제대로 나오는가",
-        description = "1.12.1 렌더러는 색을 지정하지 않은 기본 Paint(검정)로 android.graphics.Canvas.drawVertices 를 부른다. " +
+        // 2026-12-07 ui-graphics 1.13.1 소스 대조: Android 는 API 34+ 에서 Mesh API 셰이더 렌더러(MeshGradientRendererV34Impl),
+        // 그 아래에서 drawVertices 렌더러(MeshGradientRendererImpl — android.graphics.Paint() 기본색)를 쓴다. 1.12.1 은 API 와 무관하게
+        // drawVertices 였다. 아래 실측 줄은 기기에서 직접 그려 읽으므로 어느 쪽이든 그 기기의 결과를 보인다.
+        description = "API 33 이하에서 렌더러는 색을 지정하지 않은 기본 Paint(검정)로 android.graphics.Canvas.drawVertices 를 부른다" +
+            "(Compose 1.13 부터 API 34+ 는 Mesh 셰이더로 그려 이 문제와 무관하다). " +
             "기기의 drawVertices 가 꼭짓점 색에 Paint 색을 곱하면(MODULATE) 메시 전체가 검게 나온다. " +
             "아래 값은 이 화면이 뜰 때 소프트웨어 캔버스에 직접 그려 가운데 픽셀을 읽은 실측이다.",
         containerColor = if (support.affected) Color(0xFFFFEBEE) else Color(0xFFE8F5E9)
