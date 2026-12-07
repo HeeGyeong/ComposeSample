@@ -5,26 +5,23 @@ alwaysApply: false
 ---
 # Dependency Management Guide
 
-## Core Libraries
-- Jetpack Compose: 1.5.0 or higher
-- Kotlin: 1.9.0 or higher
-- Coroutines: 1.7.0 or higher
-- Hilt: 2.48 or higher
+The source of truth is `CLAUDE.md` ("Dependency Upgrade Classification") and `gradle/libs.versions.toml`.
+
+## Stack (see CLAUDE.md for current versions)
+- Kotlin 2.4.x with the Compose compiler plugin, Jetpack Compose via the Compose BOM, Material 3
+- DI: **Koin** (not Hilt) - API dependencies use the `named()` qualifier (`docs/di/DIRules.md`)
+- Network: Retrofit + Gson, Ktor; local DB: Room; async: Coroutines + Flow
+- AGP 9.x with built-in Kotlin; Java 21 toolchain, bytecode target 17
 
 ## Version Management
-- Use Version Catalog
-- Manage with libs.versions.toml
-- Regular dependency updates required
-- Compatibility testing mandatory
+- Every version lives in the version catalog (`gradle/libs.versions.toml`)
+- Patch upgrades of libraries already in use are done directly; minor/major upgrades, alpha libraries and IDE-coupled tools (HotSwan) need approval
+- One library family per commit, with the checks listed in `CLAUDE.md`
 
 ## Module Dependencies
-- No circular dependencies
-- Use Hilt for dependency injection
-- Test dependencies in testImplementation
-- Debug dependencies in debugImplementation
+- No circular dependencies; `domain` is pure Kotlin (no Android, Room, Retrofit)
+- Test-only libraries go in `testImplementation` / `androidTestImplementation`, debug-only ones in `debugImplementation`
 
 ## Security
-- Follow ProGuard/R8 rules
-- Manage sensitive info in BuildConfig
-- Network security configuration required
-- Apply latest security patches
+- Do not put API keys or other secrets in default request headers or in the repository
+- Release builds are not minified (`minifyEnabled false`), so ProGuard rules are not applied

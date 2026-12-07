@@ -5,35 +5,24 @@ alwaysApply: false
 ---
 # Project Structure Guide
 
-## Layer Structure
+The source of truth is `CLAUDE.md` ("Module Structure") and `ARCHITECTURE.md`.
+
+## Modules
 ```
-app/
-├── domain/
-│   ├── model/
-│   ├── repository/
-│   └── usecase/
-├── data/
-│   ├── remote/
-│   ├── local/
-│   └── repository/
-└── presentation/
-    ├── ui/
-    ├── viewmodel/
-    └── navigation/
+app          # UI layer (Compose, ViewModel, DI modules, examples)
+data         # Repository implementations, API, Room
+domain       # Repository interfaces, UseCase, Model - pure Kotlin
+core         # Navigation interface
+coordinator  # Coordinator pattern implementation
+companionlab # Kotlin companion blocks example; only this module has the experimental compiler flag
 ```
 
-## Modularization Rules
-- Separate modules by feature
-- Common utilities in core module
-- UI components in design-system module
+## Layer Dependency Rules
+- domain: no dependencies (pure Kotlin)
+- data: depends on domain
+- app (presentation): depends on domain and data
 
-## Dependency Rules
-- Domain layer uses pure Kotlin only
-- Data layer depends on domain layer
-- Presentation layer depends only on domain layer
-
-## Resource Management
-- Strings in strings.xml
-- Colors in colors.xml
-- Themes in theme.xml
-- Images in drawable/ or mipmap/
+## Examples
+- `app/.../presentation/example/component/{ui,interaction,navigation,data,system,architecture}/...`
+- A new example follows the four steps in `CLAUDE.md` (constant -> list entry -> `*ExampleUI.kt` -> `ExampleUiRegistry.kt`)
+- Reference URLs go only in `exampleGuide.kt`; example screens keep their strings in code (Korean)
