@@ -30,6 +30,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -227,6 +228,12 @@ internal fun progressExtrasOf(notification: Notification): List<Pair<String, Str
 @Composable
 fun LiveUpdateNotificationExampleUI(onBackEvent: () -> Unit) {
     var options by remember { mutableStateOf(LiveUpdateOptions()) }
+
+    // 진행 중(ongoing) 알림은 사용자가 지울 수 없다 — 화면을 떠날 때 거둔다(MetricStyle 예제와 같은 처리)
+    val leaveContext = LocalContext.current
+    DisposableEffect(Unit) {
+        onDispose { NotificationManagerCompat.from(leaveContext).cancel(LIVE_UPDATE_NOTIFICATION_ID) }
+    }
 
     Column(
         modifier = Modifier

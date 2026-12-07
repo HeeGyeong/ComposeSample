@@ -11,6 +11,7 @@ import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -28,7 +30,6 @@ import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkRequest
@@ -102,13 +103,6 @@ private fun BasicUsageTab() {
         .addTag(uniqueWorkTag)
         .build()
 
-    // 반복해서 작업을 수행하는 WorkRequest
-    val periodicWorkRequest =
-        PeriodicWorkRequestBuilder<BackGroundWorker>(
-            repeatInterval = 1,
-            repeatIntervalTimeUnit = TimeUnit.HOURS
-        ).build()
-
     val uniqueReplaceWorkTag = "unique_replace_work_tag"
     val uniqueReplaceWorkRequest = OneTimeWorkRequest.Builder(BackGroundWorker::class.java)
         .setInputData(data)
@@ -123,8 +117,13 @@ private fun BasicUsageTab() {
 
     var workerResponseText by remember { mutableStateOf("Stop Worker") }
 
-    WorkManager.getInstance(context).getWorkInfoByIdLiveData(uniqueReplaceWorkRequest.id)
-        .observe(lifecycleContext) { workInfo ->
+    // 등록한 요청만 관찰하고, 화면을 떠나거나 대상이 바뀌면 옵저버를 뗀다.
+    // 전에는 컴포지션 본문에서 observe 를 불러, 다시 그려질 때마다(진행률 갱신 때마다) 새 요청 id 에 옵저버가 하나씩 쌓였다
+    var observedId by remember { mutableStateOf<UUID?>(null) }
+    DisposableEffect(observedId, lifecycleContext) {
+        val id = observedId ?: return@DisposableEffect onDispose { }
+        val liveData = WorkManager.getInstance(context).getWorkInfoByIdLiveData(id)
+        val observer = Observer<WorkInfo?> { workInfo ->
             if (workInfo != null) {
                 when (workInfo.state) {
                     WorkInfo.State.RUNNING -> {
@@ -159,6 +158,9 @@ private fun BasicUsageTab() {
                 }
             }
         }
+        liveData.observe(lifecycleContext, observer)
+        onDispose { liveData.removeObserver(observer) }
+    }
 
     LazyColumn(modifier = Modifier.padding(horizontal = 20.dp)) {
         item {
@@ -201,6 +203,7 @@ private fun BasicUsageTab() {
                     ExistingWorkPolicy.REPLACE,
                     uniqueReplaceWorkRequest
                 )
+                observedId = uniqueReplaceWorkRequest.id
 //                WorkManager.getInstance(context).cancelUniqueWork("uniqueWorkNameSample")
             }) {
                 Text(text = "Call Unique Replace WorkManager")

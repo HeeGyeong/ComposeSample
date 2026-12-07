@@ -1087,6 +1087,8 @@ private fun EdgeToEdgeCard(edge: EdgeLabState) {
             if (style == EdgeStyle.AutoByBackdrop) {
                 // 바 뒤 색을 알려면 바가 먼저 투명해야 한다 — 기본 auto 로 걸고 읽은 뒤 그 판정으로 다시 건다
                 a.applyEdgeStyle(EdgeStyle.Auto, null)
+                // 창은 이미 바뀌었다 — 여기서 dirty 를 세워 둬야, 아래 delay · 캡처 중에 화면을 떠나도 복원이 돈다
+                edge.applied = EdgeStyle.Auto
                 delay(300)
                 val first = sampleBackdrop(w)
                 edge.backdropIsDark = first?.statusArgb?.let { !prefersDarkIcons(it) }

@@ -239,13 +239,20 @@ class RealNetworkService : NetworkService {
     }
 
     override suspend fun connect() {
+        if (!_isActive.value) {
+            // close() 뒤에는 scope 가 취소돼 아무것도 돌지 않는다 — 'Connected' 로 보이지 않게 여기서 끝낸다
+            Log.d(TAG, "⚠️ NetworkService: closed — connect ignored")
+            return
+        }
         Log.d(TAG, "🌐 NetworkService: Connecting...")
-        _status.value = "Connecting..."
-        delay(2000)
-        _status.value = "Connected"
-        Log.d(TAG, "✅ NetworkService: Connected")
-
+        // 연결 대기부터 수신 루프까지 Job 하나 — 다시 누르면 앞의 것을 취소하고(고아 Job 방지), 대기 중 '종료'도 이 Job 을 취소한다
+        connectionJob?.cancel()
         connectionJob = scope.launch {
+            _status.value = "Connecting..."
+            delay(2000)
+            _status.value = "Connected"
+            Log.d(TAG, "✅ NetworkService: Connected")
+
             var counter = 0
             while (isActive) {
                 delay(3000)

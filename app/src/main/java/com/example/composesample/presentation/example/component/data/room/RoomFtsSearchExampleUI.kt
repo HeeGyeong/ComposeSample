@@ -22,6 +22,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,8 +48,18 @@ import kotlinx.coroutines.withContext
 fun RoomFtsSearchExampleUI(onBackEvent: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    // 시드 생성 · 측정은 한 번에 하나 — 도는 중에 다시 누르면 clear() 가 배치 사이에 끼어 행 수가 어긋나고,
+    // 반쯤 찬 테이블을 재게 된다
+    var exclusiveBusy by remember { mutableStateOf(false) }
+    fun runExclusive(block: suspend () -> Unit) {
+        if (exclusiveBusy) return
+        exclusiveBusy = true
+        scope.launch { try { block() } finally { exclusiveBusy = false } }
+    }
 
     val db = remember { FtsSearchDatabase.create(context) }
+    // 화면을 떠날 때 닫는다 — 닫지 않으면 들어올 때마다 새 인메모리 DB 가 생기고 연결 · 실행기가 GC 에만 맡겨진다
+    DisposableEffect(db) { onDispose { db.close() } }
     val docDao = remember { db.docDao() }
     val ftsDao = remember { db.docFtsDao() }
 
@@ -107,7 +118,7 @@ fun RoomFtsSearchExampleUI(onBackEvent: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = {
-                    scope.launch {
+                    runExclusive {
                         val n = seedSize.toIntOrNull()?.coerceIn(100, 100_000) ?: 5000
                         status = "시드 생성 중… (n=$n)"
                         docDao.clear()
@@ -140,10 +151,10 @@ fun RoomFtsSearchExampleUI(onBackEvent: () -> Unit) {
             Row(modifier = Modifier.fillMaxWidth()) {
                 Button(
                     onClick = {
-                        scope.launch {
+                        runExclusive {
                             if (rowCount == 0) {
                                 status = "시드를 먼저 생성하세요"
-                                return@launch
+                                return@runExclusive
                             }
                             val q = query.trim()
                             status = "LIKE 측정 중… (워밍업 1회 + ${BENCH_ROUNDS}회 반복)"
@@ -157,10 +168,10 @@ fun RoomFtsSearchExampleUI(onBackEvent: () -> Unit) {
                 Spacer(Modifier.padding(4.dp))
                 Button(
                     onClick = {
-                        scope.launch {
+                        runExclusive {
                             if (rowCount == 0) {
                                 status = "시드를 먼저 생성하세요"
-                                return@launch
+                                return@runExclusive
                             }
                             val q = query.trim()
                             status = "MATCH 측정 중… (워밍업 1회 + ${BENCH_ROUNDS}회 반복)"

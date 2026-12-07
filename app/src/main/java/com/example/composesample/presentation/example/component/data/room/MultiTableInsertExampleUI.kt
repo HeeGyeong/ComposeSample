@@ -17,6 +17,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,6 +43,8 @@ fun MultiTableInsertExampleUI(onBackEvent: () -> Unit) {
 
     // 예제용 in-memory DB — Composition 동안만 유지
     val db = remember { MultiTableInsertDatabase.create(context) }
+    // 화면을 떠날 때 닫는다 — 닫지 않으면 들어올 때마다 새 인메모리 DB 가 생기고 연결 · 실행기가 GC 에만 맡겨진다
+    DisposableEffect(db) { onDispose { db.close() } }
     val repo = remember { MultiTableInsertRepository(db) }
 
     var snapshot by remember { mutableStateOf<TableSnapshot?>(null) }

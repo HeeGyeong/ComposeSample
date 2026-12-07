@@ -88,6 +88,11 @@ class SnapshotFlowExampleViewModel : ViewModel(), DefaultLifecycleObserver {
         lifecycleOwner.lifecycle.addObserver(this)
     }
 
+    /** 화면을 떠날 때 뗀다 — 떼지 않으면 액티비티 수명주기가 (비워진 뒤의) 이 ViewModel 을 계속 붙잡고 부른다 */
+    fun clearLifecycleOwner(lifecycleOwner: LifecycleOwner) {
+        lifecycleOwner.lifecycle.removeObserver(this)
+    }
+
     fun incrementUserInput() {
         _userInputCount.value += 1
     }

@@ -50,8 +50,9 @@ fun DataCacheExampleUI(
         koinViewModel<DataCacheViewModel>(viewModelStoreOwner = viewModelStoreOwner)
     val textState = remember { mutableStateOf("") }
     // 저장 된 데이터를 그대로 가져옴. textState의 default 값은 빈 문자열이므로, 전체를 가져온다.
-    val userList =
-        dataCacheViewModel.searchUserName(textState.value).collectAsStateWithLifecycle(initialValue = emptyList())
+    // 검색어가 바뀔 때만 새 Flow — remember 없이 만들면 다시 그려질 때마다 새 Flow 라 수집(쿼리)이 매번 다시 시작된다
+    val userFlow = remember(textState.value) { dataCacheViewModel.searchUserName(textState.value) }
+    val userList = userFlow.collectAsStateWithLifecycle(initialValue = emptyList())
 
     LazyColumn(
         modifier = Modifier

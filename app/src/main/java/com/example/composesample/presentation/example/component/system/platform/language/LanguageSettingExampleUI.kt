@@ -14,6 +14,7 @@ import android.provider.Settings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -114,14 +116,13 @@ fun LanguageSettingExampleUI(onBackEvent: () -> Unit) {
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
+        // 권한이 허용되면 아래 LaunchedEffect(hasLocationPermission) 가 위치 정보를 가져온다
+        // (여기서도 따로 띄우면 조회가 두 번 일어난다)
         hasLocationPermission = isGranted
-        if (isGranted) {
-            // 권한이 허용되면 위치 정보 가져오기
-            MainScope().launch {
-                fetchLocationInfo()
-            }
-        }
     }
+
+    // 화면에 묶인 스코프 — MainScope() 를 그때그때 만들면 취소할 길이 없어 화면을 떠난 뒤에도 조회가 계속된다
+    val scope = rememberCoroutineScope()
 
     // 초기 위치 정보 가져오기
     LaunchedEffect(hasLocationPermission) {
@@ -244,7 +245,7 @@ fun LanguageSettingExampleUI(onBackEvent: () -> Unit) {
                         if (!isEmulator && hasLocationPermission) {
                             IconButton(
                                 onClick = {
-                                    kotlinx.coroutines.MainScope().launch {
+                                    scope.launch {
                                         fetchLocationInfo()
                                     }
                                 }
@@ -474,9 +475,18 @@ suspend fun getLocationInfo(
             // suspendCancellableCoroutine 으로 감싸 사용. 이하 단말은 sync 호출 유지.
             val addresses: List<Address>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 suspendCancellableCoroutine { cont ->
-                    geocoder.getFromLocation(location.latitude, location.longitude, 1) { result ->
-                        if (cont.isActive) cont.resume(result)
+                    // onError 의 기본 구현은 비어 있다 — 받지 않으면 지오코더가 실패했을 때(네트워크 없음 등)
+                    // 코루틴이 영영 재개되지 않아 로딩 표시가 끝나지 않는다
+                    val listener = object : Geocoder.GeocodeListener {
+                        override fun onGeocode(result: MutableList<Address>) {
+                            if (cont.isActive) cont.resume(result)
+                        }
+
+                        override fun onError(errorMessage: String?) {
+                            if (cont.isActive) cont.resumeWithException(Exception(errorMessage ?: "주소 변환 실패"))
+                        }
                     }
+                    geocoder.getFromLocation(location.latitude, location.longitude, 1, listener)
                 }
             } else {
                 @Suppress("DEPRECATION")

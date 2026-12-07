@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Observer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,8 +55,11 @@ fun ApiDisconnectExampleUI(
     Log.d("NetworkLog", "isConnectNetwork : ${isConnectNetwork.value}")
 
     // 네트워크 연결 정보를 옵저빙한다.
-    apiExampleViewModel.getNetworkStatus()
-        .observe(LocalLifecycleOwner.current) { isConnected ->
+    // 컴포지션 본문이 아니라 이펙트에서 붙이고, 떠날 때 뗀다(본문에서 observe 하면 다시 그려질 때마다 호출된다)
+    val networkStatus = apiExampleViewModel.getNetworkStatus()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(networkStatus, lifecycleOwner) {
+        val observer = Observer<Boolean> { isConnected ->
             if (isConnected) {
                 Log.d("NetworkLog", "isConnected")
                 isConnectNetwork.value = true
@@ -63,6 +68,9 @@ fun ApiDisconnectExampleUI(
                 isConnectNetwork.value = false
             }
         }
+        networkStatus.observe(lifecycleOwner, observer)
+        onDispose { networkStatus.removeObserver(observer) }
+    }
 
     /**
      * 최초 진입 시 동작을 확인하기 위한 로그.

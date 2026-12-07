@@ -159,6 +159,12 @@ class SSEViewModel() : ViewModel() {
                     .retryDelayStrategy(
                         RetryDelayStrategy.defaultStrategy().initialDelay(3, TimeUnit.SECONDS)
                     )
+                // 앞선 소스가 남아 있으면 닫고 새로 만든다 — 연결이 열리기 전에 다시 누르거나 오류 뒤 재시도 중에 누르면
+                // 참조만 덮어써, 이전 소스(스레드 · 재시도 루프)가 프로세스가 끝날 때까지 남았다
+                eventSourceHolder?.let { previous ->
+                    eventSourceHolder = null
+                    runCatching { previous.close() }
+                }
                 eventSourceHolder = BackgroundEventSource.Builder(
                     createEventHandler(),
                     eventSourceBuilder

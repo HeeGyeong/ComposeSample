@@ -150,7 +150,12 @@ fun PictureInPictureExampleUI(onBackEvent: () -> Unit) {
             isInPipMode = info.isInPictureInPictureMode
         }
         componentActivity?.addOnPictureInPictureModeChangedListener(listener)
-        onDispose { componentActivity?.removeOnPictureInPictureModeChangedListener(listener) }
+        onDispose {
+            componentActivity?.removeOnPictureInPictureModeChangedListener(listener)
+            // 이 화면이 심은 자동 진입 설정을 거둔다 — 파라미터는 여러 예제가 함께 쓰는 액티비티에 남아,
+            // 그대로 두면 다른 예제에서 홈으로 나갈 때도 PiP 로 들어간다
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) activity?.let { disableAutoEnterPip(it) }
+        }
     }
 
     // PiP 창은 아주 작다. 카드 목록을 그대로 두면 아무것도 읽히지 않으므로 최소 UI 로 바꾼다.
@@ -367,6 +372,14 @@ private fun enterPip(activity: Activity?, options: PipOptions, hint: Rect?): Str
             onSuccess = { entered -> if (entered) "진입 성공 (반환 true)" else "거부됨 (반환 false)" },
             onFailure = { throwable -> "${throwable.javaClass.simpleName}: ${throwable.message}" }
         )
+}
+
+/** 화면을 떠날 때 자동 진입만 끈다(setAutoEnterEnabled 는 API 31 부터) */
+@RequiresApi(Build.VERSION_CODES.S)
+private fun disableAutoEnterPip(activity: Activity) {
+    runCatching {
+        activity.setPictureInPictureParams(PictureInPictureParams.Builder().setAutoEnterEnabled(false).build())
+    }
 }
 
 /** 진입하지 않고 파라미터만 갱신 — autoEnter 를 쓰려면 이 경로가 필요하다 */

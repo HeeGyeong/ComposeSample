@@ -24,6 +24,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -218,8 +219,9 @@ private fun CollectAsStateWithLifecycleCard(viewModel: SnapshotFlowExampleViewMo
     val animationProgress by viewModel.animationProgress.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     
-    LaunchedEffect(Unit) {
+    DisposableEffect(viewModel, lifecycleOwner) {
         viewModel.setLifecycleOwner(lifecycleOwner)
+        onDispose { viewModel.clearLifecycleOwner(lifecycleOwner) }
     }
 
     Card(
