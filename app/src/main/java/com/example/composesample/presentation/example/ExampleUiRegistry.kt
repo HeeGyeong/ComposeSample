@@ -109,6 +109,7 @@ import com.example.composesample.presentation.example.component.ui.graphics.Gooe
 import com.example.composesample.presentation.example.component.ui.graphics.MeshGradientExampleUI
 import com.example.composesample.presentation.example.component.ui.graphics.MeshRibbonExampleUI
 import com.example.composesample.presentation.example.component.ui.graphics.ProgressiveBlurExampleUI
+import com.example.composesample.presentation.example.component.ui.graphics.WideColorGamutExampleUI
 import com.example.composesample.presentation.example.component.ui.graphics.PixelateExampleUI
 import com.example.composesample.presentation.example.component.ui.graphics.NewShadowApiExampleUI
 import com.example.composesample.presentation.example.component.ui.layout.animation.AnimatedContentExampleUI
@@ -393,6 +394,7 @@ import com.example.composesample.util.ConstValue.VisibilityExample
 import com.example.composesample.util.ConstValue.CapturedAnimatedVisibilityExample
 import com.example.composesample.util.ConstValue.PolygonShapeExample
 import com.example.composesample.util.ConstValue.ProgressiveBlurExample
+import com.example.composesample.util.ConstValue.WideColorGamutExample
 import com.example.composesample.util.ConstValue.WebViewIssueExample
 import com.example.composesample.util.ConstValue.WithContextExample
 import com.example.composesample.util.ConstValue.CoroutineBridgesExample
@@ -629,6 +631,7 @@ val exampleUiRegistry: Map<String, @Composable (onBackEvent: () -> Unit) -> Unit
     CapturedAnimatedVisibilityExample to { onBackEvent -> CapturedAnimatedVisibilityExampleUI(onBackEvent) },
     PolygonShapeExample to { onBackEvent -> PolygonShapeExampleUI(onBackEvent) },
     ProgressiveBlurExample to { onBackEvent -> ProgressiveBlurExampleUI(onBackEvent) },
+    WideColorGamutExample to { onBackEvent -> WideColorGamutExampleUI(onBackEvent) },
     RecompositionTestExample to { onBackEvent -> RecompositionTestExampleUI(onBackEvent) },
     ReboundExample to { onBackEvent -> ReboundExampleUI(onBackEvent) },
     TurbineFlowTestExample to { onBackEvent -> TurbineFlowTestExampleUI(onBackEvent) },

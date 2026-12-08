@@ -271,4 +271,40 @@ package com.example.composesample.presentation.example.component.ui.graphics
  * - 헤더 밑으로 돌아오는 5번 칸(블러 끔 · 스크림만 = 1): ① 오버레이 전환 85% 1.14 → 끝난 첫 프레임 0.04(한 번에 1.10), ② 오버레이 안 씀 0.04 내내,
  *   ③ 원문 해법 1.36 → 1.00 → +150ms 0.19 → +800ms 0.04. API 30 은 블러가 없어 ① · ③ 스크림 차(0.47~0.50)만 남는다.
  * - HotSwan: 픽셀 계산(BlurPixelMath)을 메인에서 돌리던 첫 판이 debug 에서 ANR 28건 → Dispatchers.Default + 제외(ComposeHotReloadGuide.md).
+ *
+ * ## Wide Color Gamut — Display P3 색과 창 colorMode (#181 · WideColorGamutExampleUI · WideColorGamutLab.kt · WideColorGamutApi29.kt)
+ * - 원문(Arda Kazancı, Android Weekly #753 — 'Wide color gamut support in Compose 1.12' 절, #179 와 같은 글):
+ *   https://ardakazanci.com/posts/new-graphics-features-in-jetpack-compose-and-android/
+ * - 광색역 콘텐츠 가이드: https://developer.android.com/training/wide-color-gamut
+ * - Window.setColorMode · isWideColorGamut: https://developer.android.com/reference/android/view/Window#isWideColorGamut()
+ * - Configuration.isScreenWideColorGamut: https://developer.android.com/reference/android/content/res/Configuration#isScreenWideColorGamut()
+ *
+ * ### 원문 주장과 판정(소스 · SM-A725F Android 14 실측, debug · release 같은 값)
+ * - '1.12 는 DisplayP3 · ExtendedSrgb · Bt2020Hlg 를 존중한다' → 맞다. ui-graphics 1.11.4 의 setNativeColor 는 `toArgb()`(sRGB 로 잘라 8비트),
+ *   1.12.1 부터 API 29+ 는 `Paint.setColor(long)` · 그라데이션 color long(toSupportedColorLong — Oklab · XYZ · Lab 만 sRGB 로).
+ *   오프스크린 P3 비트맵에 그린 원문 VividP3Red = (1.000, 0.051, 0.051), toArgb 경로면 (0.917, 0.200, 0.137). extSRGB 1.5 → F16 1.500,
+ *   HLG(0.9, 0.2, 0.1) → extSRGB (1.747, −0.502, −0.192)(Compose 변환과 0.001 차). API 26~28 은 1.13 에서도 toArgb, HLG · PQ 는 API 34 미만이면 sRGB 로.
+ * - '넓은 · 선형 공간에서 보간하면 가운데가 탁하지 않다' → Compose Brush 에는 보간 공간 설정이 없고, 섞는 공간은 색이 아니라 그리는 곳이 정한다:
+ *   빨강→초록 가운데가 sRGB 비트맵에서 끝 색이 sRGB 든 선형 sRGB 든 (0.498, 0.498, 0)(휘도 0.20), 선형 F16 비트맵이면 (0.737, 0.737, 0)(0.47).
+ *   Brush 로 바꾸려면 정지점을 Compose lerp(Oklab)로 미리 계산 — 9개면 (0.816, 0.659, 0)(0.41).
+ * - '기본 모드 창은 sRGB 로 자른다' → 이 기기에서는 두 모드 모두 잘렸다(P3 빨강 칸 = sRGB 빨강 칸 = P3(0.917, 0.200, 0.137), 왼쪽 sRGB 대조군 같음).
+ *   원인은 아래 화면 모드. 색 관리 기기에서 WIDE 칸이 살아나는지는 기기 설정을 바꿔야 해 재지 않았다.
+ * - '원문 코드로 켠다' → 켜지지 않는다. `Window.isWideColorGamut()` = `getColorMode() == WIDE && isScreenWideColorGamut()`(android-35 Window.java)라
+ *   기본 모드 창에서 조건이 항상 false(실측: 조건 false → DEFAULT 그대로). onDispose 의 DEFAULT 는 들어올 때 값을 지운다 → 들어올 때 값으로 되돌림
+ *   (나간 뒤 dumpsys window 의 창 속성에 colorMode 표시 없음 = DEFAULT 확인).
+ * - 'RGB_565 는 띠, HARDWARE 를 쓰라' → 565 는 색 공간 태그(Display P3)는 남지만 512px 그라데이션의 빨강 단계 116 → 15 · 띠 폭 1.3 → 10.4px.
+ *   HARDWARE · RGBA_F16 copy 는 원본과 같은 단계 · 끝 색. Coil · Glide 기본값은 확인하지 않았다.
+ *
+ * ### 원문에 없던 것
+ * - **삼성 '선명한 화면'(persist.sys.sf.native_mode = 1)은 광색역을 끈다**: AOSP 14 `WindowManagerService.hasWideColorGamutSupport()` 가 native_mode 1 이면
+ *   false → `DisplayContent` 가 Configuration 의 WIDE_COLOR_GAMUT 를 NO 로. 그래서 Display.isWideColorGamut = true(패널 P3) 인데
+ *   Configuration = false, `ViewRootImpl.updateColorModeIfNeeded` 가 colorMode 요청을 DEFAULT 로 바꾼다 — window.colorMode 는 WIDE 로 읽히지만
+ *   SurfaceFlinger 의 창 버퍼는 V0_SRGB 그대로, 디스플레이는 ColorMode NATIVE(DisplayColorSetting Unmanaged). 조건을 Display 로만 보면 안 되는 이유.
+ * - **sRGB 색과 P3 색을 한 Brush 에 넣으면 API 29+ 에서 IllegalArgumentException('All colors must be in the same ColorSpace!')**: 1.12 부터 그라데이션이
+ *   color long 이고 플랫폼 `Shader.detectColorSpace` 가 공간이 다르면 던진다. Color.White · Color.Transparent 도 sRGB. 넓은 쪽 공간으로 convert 해서 모은다.
+ *   1.11 은 정수 색이라 이 예외가 없었다(올리면 생길 수 있는 회귀).
+ * - RGB_565 copy 의 색 공간이 Display P3 로 남는다(API 34) — 잘림이 아니라 정밀도(5 · 6비트)가 문제.
+ * - Compose Color.convert(Srgb) 는 0..1 로 자르고 8비트로 맞춘다(Color 생성자), ExtendedSrgb 로 옮기면 범위 밖 값이 남는다 — 'sRGB 밖' 판정에 쓴다.
+ * - 측정 방법: 오프스크린은 `Bitmap.createBitmap(…, ColorSpace)` + Compose `Canvas(imageBitmap)` · `CanvasDrawScope` 로 그려 `getColor`(API 29),
+ *   창은 PixelCopy 로 Display P3 비트맵에 읽기. 에뮬레이터는 광색역 화면이 아니고(12-01 Pixel_8_API_36 'supports wide color: 0'), 이번엔 Mac 스왑이 차서 띄우지 않았다.
  */

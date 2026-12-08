@@ -1095,5 +1095,12 @@ val examples2026 = listOf(
         description = "선언 · KSP 생성 · 자기 패키지 검색 · 실행 · 켜고 끄기 (API 36)",
         blogUrl = "",
         exampleType = ConstValue.AppFunctionsExample
+    ),
+    ExampleObject(
+        lastUpdate = "26. 12. 08",
+        title = "Wide Color Gamut — Display P3 색과 창 colorMode",
+        description = "기본 모드 창은 sRGB 로 자른다 · 원문 조건으로는 안 켜짐 · 1.12 색 공간 전달 · 섞인 Brush 예외",
+        blogUrl = "",
+        exampleType = ConstValue.WideColorGamutExample
     )
 )
