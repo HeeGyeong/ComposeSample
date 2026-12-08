@@ -4,17 +4,18 @@ package com.example.composesample.presentation.example.component.architecture.de
  * Koin Compiler Plugin 예제 참고 자료 (KoinCompilerPluginExampleUI · KoinCompilerPluginLab.kt)
  *
  * ## 개요
- * Koin Compiler Plugin(`io.insert-koin.compiler.plugin` 1.2.3)은 KSP 가 아니라 **Kotlin 컴파일러 플러그인**이다.
+ * Koin Compiler Plugin(`io.insert-koin.compiler.plugin` 1.2.4)은 KSP 가 아니라 **Kotlin 컴파일러 플러그인**이다.
  * startKoin · koinApplication 진입점마다 DI 그래프를 맞춰 보고, 빠진 정의를 빌드 오류로 낸다. 2026-11-05(#106) 이 앱에 실제로 적용했다 —
  * 그전의 이 예제는 KSP 판(koin-annotations + koin-ksp-compiler) 애노테이션을 의존성 없이 글로만 설명하는 화면이었다.
  *
  * - 저장소 · README: https://github.com/InsertKoinIO/koin-compiler-plugin
+ * - 1.2.4 릴리스(2026-12-07 — 컴파일 안전성 메모(W003 · W006 · W009~W015)는 userLogs 일 때만 · 다른 모듈 최상위 함수 등록 · W016 · W017 · M002): https://github.com/InsertKoinIO/koin-compiler-plugin/releases/tag/1.2.4
  * - 1.2.3 릴리스(2026-11-05 — 진단마다 file:line:column · 다른 Gradle 모듈 정의의 D001 위치 · W012~W015): https://github.com/InsertKoinIO/koin-compiler-plugin/releases/tag/1.2.3
  * - 1.2.2 릴리스(2026-11-04): https://github.com/InsertKoinIO/koin-compiler-plugin/releases/tag/1.2.2
  * - 1.2.1 릴리스(Kotlin 2.4.20 지원 · 버전 검사 엄격화): https://github.com/InsertKoinIO/koin-compiler-plugin/releases/tag/1.2.1
- * - 컴파일 안전성 규칙: https://github.com/InsertKoinIO/koin-compiler-plugin/blob/1.2.3/docs/COMPILE_TIME_SAFETY.md
- * - 지원 Kotlin 목록: https://github.com/InsertKoinIO/koin-compiler-plugin/blob/1.2.3/supported-kotlin-versions.txt
- * - KSP 판에서 옮기기: https://github.com/InsertKoinIO/koin-compiler-plugin/blob/1.2.3/docs/MIGRATION_FROM_KSP.md
+ * - 컴파일 안전성 규칙: https://github.com/InsertKoinIO/koin-compiler-plugin/blob/1.2.4/docs/COMPILE_TIME_SAFETY.md
+ * - 지원 Kotlin 목록: https://github.com/InsertKoinIO/koin-compiler-plugin/blob/1.2.4/supported-kotlin-versions.txt
+ * - KSP 판에서 옮기기: https://github.com/InsertKoinIO/koin-compiler-plugin/blob/1.2.4/docs/MIGRATION_FROM_KSP.md
  *
  * ## 적용 (gradle/libs.versions.toml · build.gradle · app/build.gradle)
  * - `koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koinCompilerPlugin" }` → app 에만 적용.
@@ -100,4 +101,19 @@ package com.example.composesample.presentation.example.component.architecture.de
  *   PriceCalculator 선언 줄, 1.2.2 는 파일 이름만) · D002 55:73 · Gson 삭제 → D002 ApiModule.kt:24:34 · SSEViewModel 삭제 → 같은 3곳 ·
  *   A ↔ B 순환(앱 안에서) → 같은 D004 문구. 실행 중에 고르는 모듈 목록 + CartClock 삭제는 1.2.3 에서도 빌드가 통과했다(W003 만,
  *   이제 if 식 자리 KoinCompilerPluginLab.kt:46:65 를 가리킴). 이 앱 빌드에서 새 경고(W012~W015) 0
+ *
+ * ## 1.2.3 → 1.2.4 상향 (2026-12-08, DEP-CURRENCY-48 — 패치)
+ * - 노트: 다른 Gradle 모듈의 최상위 @Singleton · @Factory 함수 등록, @Scope · @Scoped 단독 경고(W016 · W017), @Monitor 는 Kotzilla SDK 로
+ *   (M002), 아무도 등록하지 않는 최상위 함수는 컴파일 안전성에서 빠져 D001, 그리고 **컴파일 안전성 메모는 userLogs = true 일 때만** —
+ *   문서(COMPILE_TIME_SAFETY.md 1.2.4) 기준 W003 · W006 · W009 ~ W015 와 진입점 없는 모듈의 'validation skipped' 가 메모이고, userLogs 가
+ *   없으면 INFO(--info 로만 보임). 기본 빌드에 남는 것은 W001 · W008 · W016 · W017 · P001 · M002. 검증 Kotlin 목록은 그대로(2.4.20 까지,
+ *   2.5 없음 → DEP-CURRENCY-42 는 계속 대기). 이 앱은 DSL 만 써서 애노테이션 · 최상위 함수 쪽 변경은 닿지 않는다
+ * - 다시 컴파일한 app debug · release · 단위 테스트 · 계측 테스트(compile*Kotlin 4개 모두 재실행)와 data: 클래스 9,487개(힌트 22개 포함) ·
+ *   APK dex 31개 바이트 동일. 해석 변화는 app 의 kotlinCompilerPluginClasspath* 4곳과 빌드 스크립트의 플러그인 좌표뿐 → 기기 대조 생략
+ * - 같은 변이를 1.2.3 · 1.2.4 에서 나란히(줄을 비워 번호 유지): 변이 없음 · CartClock 삭제(D001 21:1 + D002 55:73) · Gson 삭제(D002
+ *   ApiModule.kt:24:34) · SSEViewModel 삭제(D002 SSEExampleUI 50:38 · ReverseLazyColumnExampleUI 53:38 · 180:38 — 그 사이 코드가 바뀌어
+ *   1.2.3 기록의 51 · 51 · 175 에서 옮겨 감) · A ↔ B 순환(D004) 다섯 가지는 두 버전의 진단이 글자까지 같다. 실행 중 모듈 목록 + CartClock
+ *   삭제는 둘 다 빌드 통과인데, 1.2.3 이 찍던 'w: KoinCompilerPluginLab.kt:46:60 [KOIN-W003] Graph not verifiable at compile time' 이
+ *   1.2.4 기본 빌드에서는 사라졌다 — 임시로 userLogs = true 를 켜자 같은 줄이 다시 나왔다. 즉 검사가 꺼지는데 기본 빌드는 아무 말도 없다
+ *   (다른 진입점까지 꺼지는 것은 문서에 없는 동작 그대로). Kotlin 2.4.21 버전 경고 한 줄은 1.2.4 에서도 컴파일마다 그대로
  */

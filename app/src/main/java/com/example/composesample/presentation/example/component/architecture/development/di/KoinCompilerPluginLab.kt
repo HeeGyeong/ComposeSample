@@ -64,9 +64,9 @@ fun resolveCheckoutGraph(): GraphReport {
 
 // ==================== 3. 빌드는 통과하고 실행 중에 터지는 것 ====================
 
-// 실행 중에 고르는 모듈 목록(`modules(if (flag) a else b)`)은 여기 두지 않는다 — 컴파일 단위에 그런 진입점이 하나라도 있으면
-// 플러그인이 KOIN-W003 경고를 내고 다른 파일의 진입점까지 D001 · D002 검사를 끈다(1.2.2 측정: 임시 파일에 하나를 두자 checkoutModule 의
-// single<CartClock>() 이나 apiModule 의 Gson 정의를 지워도 빌드가 통과했다). 그 결과는 화면과 가이드에 측정값으로만 적는다.
+// 실행 중에 고르는 모듈 목록(`modules(if (flag) a else b)`)은 여기 두지 않는다 — 컴파일 단위에 그런 진입점이 하나라도 있으면 다른
+// 진입점까지 D001 · D002 검사가 꺼진다(1.2.2 ~ 1.2.4 측정: checkoutModule 의 single<CartClock>() 을 지워도 빌드 통과). 알리는 KOIN-W003 은
+// 1.2.4 부터 userLogs = true 일 때만 보여 기본 빌드에서는 조용하다. 그 결과는 화면과 가이드에 측정값으로만 적는다.
 enum class RuntimeGap(val label: String) {
     QUALIFIER("한정자 불일치"),
     PARAMETERS("parametersOf 누락")

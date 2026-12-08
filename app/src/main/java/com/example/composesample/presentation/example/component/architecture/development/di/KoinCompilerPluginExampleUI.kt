@@ -67,7 +67,7 @@ fun KoinCompilerPluginExampleUI(onBackEvent: () -> Unit) {
 private fun OverviewCard() {
     SectionCard(title = "빌드가 DI 그래프를 검사한다") {
         BodyText(
-            "Koin Compiler Plugin 1.2.3 은 KSP 가 아니라 **Kotlin 컴파일러 플러그인**이다. app/build.gradle 에 플러그인 한 줄을 " +
+            "Koin Compiler Plugin 1.2.4 는 KSP 가 아니라 **Kotlin 컴파일러 플러그인**이다. app/build.gradle 에 플러그인 한 줄을 " +
                 "걸면 compileDebugKotlin · compileReleaseKotlin 이 startKoin · koinApplication 진입점마다 그래프를 맞춰 보고, " +
                 "빠진 정의를 **빌드 오류**로 낸다. 이 화면의 그래프는 모두 이 앱에서 실제로 컴파일 · 실행된 것이다."
         )
@@ -147,9 +147,9 @@ private fun BuildErrorCard() {
         )
         MeasuredError(
             title = "viewModelModule 에서 viewModel { SSEViewModel() } 삭제 — 화면 3곳",
-            log = "e: …/data/sse/SSEExampleUI.kt:51:38 [Koin][KOIN-D002] Missing definition: …SSEViewModel\n" +
-                "e: …/lazycolumn/ReverseLazyColumnExampleUI.kt:51:38 [Koin][KOIN-D002] Missing definition: …SSEViewModel\n" +
-                "e: …/lazycolumn/ReverseLazyColumnExampleUI.kt:175:38 [Koin][KOIN-D002] Missing definition: …SSEViewModel\n" +
+            log = "e: …/data/sse/SSEExampleUI.kt:50:38 [Koin][KOIN-D002] Missing definition: …SSEViewModel\n" +
+                "e: …/lazycolumn/ReverseLazyColumnExampleUI.kt:53:38 [Koin][KOIN-D002] Missing definition: …SSEViewModel\n" +
+                "e: …/lazycolumn/ReverseLazyColumnExampleUI.kt:180:38 [Koin][KOIN-D002] Missing definition: …SSEViewModel\n" +
                 "  resolved by: koinViewModel<SSEViewModel>()"
         )
         MeasuredError(
@@ -221,10 +221,11 @@ private fun RuntimeGapCard() {
         Text(text = "실행 중에 고른 모듈 목록 — 이 앱에 넣지 않은 이유", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF212121))
         Spacer(modifier = Modifier.height(4.dp))
         BodyText(
-            "modules(if (flag) a else b) 는 KOIN-W003 경고만 내고 통과한다. 그런데 컴파일 단위에 이런 진입점이 **하나라도** 있으면 " +
-                "다른 파일의 검사까지 꺼졌다 — 임시 파일에 하나를 두자 checkoutModule 에서 single<CartClock>() 을 지워도(D001), " +
-                "apiModule 에서 Gson 정의를 지워도(D002) 빌드가 통과했고, 경고는 엉뚱하게 'the entry point loading apiModule' 을 " +
-                "가리켰다(1.2.2). 목록은 listOf · + 로 고정해 둔다."
+            "modules(if (flag) a else b) 는 빌드를 통과한다. 그런데 컴파일 단위에 이런 진입점이 **하나라도** 있으면 " +
+                "다른 진입점의 검사까지 꺼졌다 — checkoutModule 에서 single<CartClock>() 을 지워도(D001) 빌드가 통과했다(1.2.2 · 1.2.3 · " +
+                "1.2.4 같음, 1.2.2 에서는 Gson 정의 삭제(D002)도 통과). 이를 알리는 KOIN-W003 경고는 1.2.3 까지 기본으로 찍혔지만 " +
+                "1.2.4 부터는 koinCompiler { userLogs = true } 일 때만 보인다 — 기본 빌드는 아무 말 없이 검사를 건너뛴다. " +
+                "목록은 listOf · + 로 고정해 둔다."
         )
     }
 }
