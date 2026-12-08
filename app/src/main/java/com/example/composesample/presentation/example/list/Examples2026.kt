@@ -47,9 +47,9 @@ val examples2026 = listOf(
         exampleType = ConstValue.SwipeToDismissM3Example
     ),
     ExampleObject(
-        lastUpdate = "26. 02. 05",
+        lastUpdate = "26. 12. 08",
         title = "Shared Element Transitions",
-        description = "화면 간 요소를 부드럽게 전환하는 공유 요소 애니메이션",
+        description = "화면 간 요소를 부드럽게 전환하는 공유 요소 애니메이션 · 컨테이너 vs 요소 · 칩 잘림(scaleToBounds) · 두 목록의 같은 key",
         blogUrl = blogUrl(200),
         exampleType = ConstValue.SharedElementTransitionExample
     ),

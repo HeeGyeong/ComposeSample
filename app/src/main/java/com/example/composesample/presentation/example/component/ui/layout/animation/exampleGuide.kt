@@ -10,6 +10,32 @@ package com.example.composesample.presentation.example.component.ui.layout.anima
  * - 고유 key로 요소를 식별(양쪽 상태에서 동일 key 필요), AnimatedContent/AnimatedVisibility의 animatedVisibilityScope 전달 필수
  * - skipToLookaheadSize()로 깜빡임 없는 크기 전환, boundsTransform으로 tween/spring 등 커스텀 애니메이션 적용
  *
+ * ### 공유 범위를 어디까지 묶나 (카드 5~7, #194)
+ * - 원문: https://msfjarvis.dev/posts/mistakes-i-made-with-shared-transitions-in-compose/
+ *   (Harsh Shandilya, Android Weekly #756) — 컨테이너 대신 요소마다 · 태그를 하나씩 움직이면 이상해져 줄 하나로 묶음(원문도 이유는 모른다고 적음) ·
+ *   같은 글이 두 목록에 있으면 목록 사이에서 날아가 목록마다 범위를 나눔. 원문의 첫 문제(Navigation3 1.3.0-alpha04 에서 애니메이션 없음)는
+ *   이 프로젝트가 정식 1.2.2 라 해당 없음.
+ * - API 레퍼런스: https://developer.android.com/reference/kotlin/androidx/compose/animation/SharedTransitionScope
+ * - 소스 근거(animation 1.13.1):
+ *   - sharedElement 는 전환 중 approachMeasure 에서 자식을 Constraints.fixed(애니메이션 폭, 높이) 로 잰다(SharedContentNode).
+ *     크기가 바뀌는 Text · 칩은 그 폭에서 줄이 바뀌어 잘린다.
+ *   - sharedBounds 의 기본 resizeMode 는 scaleToBounds(ContentScale.FillWidth, Center)(SharedTransitionDefaults.ResizeMode) —
+ *     자식을 목표(lookahead) 크기로 한 번 재고 배율만 바꾼다. 문서도 "scaleToBounds works best for sharedBounds when used to animate shared Text".
+ *   - SharedContentState.isMatchFound(→ 상태 기계의 mutableStateOf) 와 SharedTransitionScope.isTransitionActive(mutableStateOf) 는
+ *     스냅숏 상태라 snapshotFlow { isTransitionActive && state.isMatchFound } 로 '이번 동작에서 실제로 날아간 key' 를 모을 수 있다(FlightLog).
+ * - 실측(Pixel 8 API 36 에뮬, debug, Compose 1.13.1):
+ *   - 카드 5: 컨테이너 하나 → 날아간 key 1개(post1), 전환 중간 프레임에 목록 제목과 상세 제목이 함께 보임. 요소마다 → 3개(thumb1 · title1 · tags1),
+ *     글자 · 태그 줄은 sharedBounds + scaleToBounds 라 잘리지 않고 배율만 바뀜.
+ *   - 카드 6 '전환 중 잘린 측정'(onTextLayout 에서 isTransitionActive 이고 lineCount > 1 또는 hasVisualOverflow 인 횟수, 열기/닫기, 2회):
+ *     칩 크기 다름 — 칩마다 15/20 · 18/24, 줄 하나 21/27 · 25/30(둘 다 칩 3개 모두 잘림), 칩마다 + scaleToBounds 0/0 · 0/0.
+ *     칩 크기 같음 — 셋 다 0/0. 즉 잘림은 묶는 단위가 아니라 두 상태의 크기 차이에서 오고, 원문의 '줄 하나로 묶기' 는 이 원인을 고치지 못한다.
+ *     원문이 본 현상이 이것인지는 영상만으로 알 수 없다(원문 태그가 두 화면에서 같은 크기라면 다른 원인이다).
+ *   - 함정: 상세 쪽 시작 여백(40dp)을 공유 요소 안쪽(sharedElement 뒤)에 두면 칩 크기가 같아도 줄의 크기가 달라져 줄 하나 모드가 6~9번
+ *     잘렸다 → 여백은 공유 요소 바깥(앞)에 둔다.
+ *   - 카드 7: key = 글 id → 인기↔최신 탭 전환마다 thumb12 · title12 가 날아가고, 최신에서 연 상세를 인기 탭으로 닫아도 날아감.
+ *     key = 목록 + 글 id → 탭 전환 0개, 자기 목록 ↔ 상세만 2개, 최신 상세 → 인기 탭 0개. 원문의 '목록마다 범위' 를 key 이름 공간으로 구현했다
+ *     (목록마다 SharedTransitionLayout 을 두는 방법은 상세도 그 안에 있어야 한다).
+ *
  * ## SharedElementDebugToolingExampleUI (Compose 1.11 Shared Element 디버그 오버레이)
  * - 출처:
  *   - 공식 공지: https://android-developers.googleblog.com/2026/04/jetpack-compose-april-2026-updates.html

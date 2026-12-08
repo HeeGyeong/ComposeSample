@@ -86,6 +86,9 @@ fun SharedElementTransitionExampleUI(
             item { ListToDetailExample() }
             item { TextTransformationExample() }
             item { MultipleElementsExample() }
+            item { ContainerVsElementsCard() }
+            item { ChipsCard() }
+            item { TwoListsCard() }
         }
     }
 }
