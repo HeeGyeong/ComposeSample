@@ -1102,5 +1102,12 @@ val examples2026 = listOf(
         description = "기본 모드 창은 sRGB 로 자른다 · 원문 조건으로는 안 켜짐 · 1.12 색 공간 전달 · 섞인 Brush 예외",
         blogUrl = "",
         exampleType = ConstValue.WideColorGamutExample
+    ),
+    ExampleObject(
+        lastUpdate = "26. 12. 10",
+        title = "WebContent — 화면보다 오래 사는 웹 세션",
+        description = "androidx.web alpha01 · 재생성 뒤 페이지 · JS · 폼 유지 · attach/detach 규칙 · 기능 판정",
+        blogUrl = "",
+        exampleType = ConstValue.WebContentExample
     )
 )

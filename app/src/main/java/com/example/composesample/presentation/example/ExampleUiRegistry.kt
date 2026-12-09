@@ -28,6 +28,7 @@ import com.example.composesample.presentation.example.component.system.platform.
 import com.example.composesample.presentation.example.component.system.notification.LiveUpdateNotificationExampleUI
 import com.example.composesample.presentation.example.component.system.notification.MetricStyleNotificationExampleUI
 import com.example.composesample.presentation.example.component.system.platform.display.DisplayRefreshRateExampleUI
+import com.example.composesample.presentation.example.component.system.platform.webview.WebContentExampleUI
 import com.example.composesample.presentation.example.component.system.platform.webview.WebViewBridgeExampleUI
 import com.example.composesample.presentation.example.component.data.download.RangeDownloadExampleUI
 import com.example.composesample.presentation.example.component.data.outbox.OfflineOutboxExampleUI
@@ -422,6 +423,7 @@ import com.example.composesample.util.ConstValue.BiometricAuthExample
 import com.example.composesample.util.ConstValue.LiveUpdateNotificationExample
 import com.example.composesample.util.ConstValue.MetricStyleNotificationExample
 import com.example.composesample.util.ConstValue.DisplayRefreshRateExample
+import com.example.composesample.util.ConstValue.WebContentExample
 import com.example.composesample.util.ConstValue.WebViewBridgeExample
 import com.example.composesample.util.ConstValue.RangeDownloadExample
 import com.example.composesample.util.ConstValue.OfflineOutboxExample
@@ -598,6 +600,7 @@ val exampleUiRegistry: Map<String, @Composable (onBackEvent: () -> Unit) -> Unit
     GooeyTextMorphExample to { onBackEvent -> GooeyTextMorphExampleUI(onBackEvent) },
     MeshRibbonExample to { onBackEvent -> MeshRibbonExampleUI(onBackEvent) },
     WebViewBridgeExample to { onBackEvent -> WebViewBridgeExampleUI(onBackEvent) },
+    WebContentExample to { onBackEvent -> WebContentExampleUI(onBackEvent) },
     RangeDownloadExample to { onBackEvent -> RangeDownloadExampleUI(onBackEvent) },
     OfflineOutboxExample to { onBackEvent -> OfflineOutboxExampleUI(onBackEvent) },
     DataStoreExample to { onBackEvent -> DataStoreExampleUI(onBackEvent) },

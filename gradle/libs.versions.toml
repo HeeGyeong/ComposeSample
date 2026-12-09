@@ -346,6 +346,11 @@ appstate = "1.0.0-alpha02"
 # 컴파일러는 KSP(app 에만). 본체가 끌고 오는 새 전이: appsearch 1.1.0 · appsearch-platform-storage · guava 32.0.1-android ·
 # kotlinx-coroutines-guava(전후 해석 대조 — system/ai exampleGuide.kt). appfunctions-testing 은 Robolectric 4.17-beta-3 을 끌고 와 넣지 않았다.
 appfunctions = "1.0.0"
+# androidx.web(#170, 2026-12-10 신규 — 사용자 승인 alpha01) — WebContent: 웹 엔진 세션(페이지 · JS · 폼 · 설정 · 클라이언트)을 View · Activity 보다
+# 오래 보관하고 WebContentView 를 붙였다 뗀다. alpha01 에 둔 이유: alpha02 는 WebFeature.WEB_CONTENT 판정을 WebView 의 'WEB_CONTENT_V2' 로 묻는데
+# 실기기 WebView 158.0.8127.92(정식)의 기능 목록에는 'WEB_CONTENT' · 'WEB_SURFACE'(V1)만 있다(dex 바이트코드 대조 2026-12-10) → alpha02 는 미지원 판정.
+# web-compose(WebSurface)는 alpha02 전용이라 넣지 않았다. 런타임 요구(annotation 1.8.1 · stdlib 2.2.20 · coroutines 1.9.0 · jspecify 1.0.0)는 기존 이하.
+androidxWeb = "1.0.0-alpha01"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "applicationVersion" }
@@ -530,6 +535,8 @@ appstateTransformTesting = { module = "androidx.appstate.transform:transform-tes
 
 # AppFunctions(#169) — 본체 + KSP 컴파일러(같은 version.ref)
 appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appfunctions" }
+# androidx.web(#170) — WebContent · WebContentView · WebFeature
+androidxWeb = { module = "androidx.web:web", version.ref = "androidxWeb" }
 appfunctionsCompiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "appfunctions" }
 
 [bundles]

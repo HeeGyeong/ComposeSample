@@ -283,6 +283,9 @@ dependencies {
 
     // AppFunctions 1.0.0 — 앱 기능을 에이전트용 함수로 노출 · 자기 패키지 검색 · 실행(#169). 컴파일러는 KSP 로 서비스 · 스키마 XML 을 만든다
     implementation(libs.appfunctions)
+
+    // androidx.web 1.0.0-alpha01 — WebContent 로 웹 세션을 액티비티 재생성 너머로 보관(#170). alpha02 는 이 기기 WebView 158 이 V2 기능을 광고하지 않아 미지원
+    implementation(libs.androidxWeb)
     ksp(libs.appfunctionsCompiler)
 
     // Unit Test

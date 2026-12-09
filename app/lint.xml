@@ -17,6 +17,14 @@
         <ignore regexp="androidx\.appstate" />
     </issue>
     <!--
+        GradleDependency(androidx.web 만): WebContent 예제(#170)는 1.0.0-alpha01 에 일부러 둔다(사용자 승인 2026-12-10).
+        alpha02 는 WebFeature.WEB_CONTENT 판정을 WebView 의 'WEB_CONTENT_V2' 로 묻는데, 정식 WebView 158.0.8127.92 의 기능 목록에는
+        V1 이름만 있어(APK 바이트코드 대조) 같은 기기에서 미지원이 된다. V2 를 광고하는 정식 WebView 가 나오면 이 줄을 지우고 올린다.
+    -->
+    <issue id="GradleDependency">
+        <ignore regexp="androidx\.web" />
+    </issue>
+    <!--
         NewerVersionAvailable(Kotlin 2.4.21 → 2.5.0 알림만): Kotlin 2.5.0 은 HotSwan 컴파일러 플러그인(2.1.0 · 최신 2.3.0)이 없어진
         IrPluginContext.getMessageCollector() 를 불러 debug 컴파일이 실패하고, Koin Compiler Plugin 1.2.3(최신)이 2.4.20 어댑터로 내려가
         KOIN-D002 오탐을 내서 보류했다(DEP-CURRENCY-42, 2026-12-03 실측 — KnownLimitations 'Kotlin 2.5.0 — deferred'). 2.5.0 만 거르므로

@@ -46,4 +46,29 @@ package com.example.composesample.presentation.example.component.system.platform
  *   → 신뢰 콘텐츠만 띄우고, 보낸 프레임 오리진이 필요하면 androidx.webkit addWebMessageListener(allowedOriginRules · sourceOrigin · isMainFrame)
  * - 구현 메모: WebView 는 ViewModel 에 두지 않고 카드 수명 홀더가 가진다. WebViewClient·WebMessageCallback 은 이름 있는 클래스(HotSwan ⑰),
  *   브리지 콜백의 화면 상태 쓰기는 Handler 로 메인에. onRelease: removeJavascriptInterface → stopLoading → about:blank → removeAllViews → destroy
+ *
+ * ## WebContentExampleUI (androidx.web WebContent — 화면보다 오래 사는 웹 세션, #170)
+ * - 릴리스 노트: https://developer.android.com/jetpack/androidx/releases/web (alpha01 2026-11-04 · alpha02 2026-12-02)
+ * - API: https://developer.android.com/reference/kotlin/androidx/web/WebContent
+ * - Compose 사용법: Jetpack Compose November '26 release — https://developer.android.com/blog/posts/jetpack-compose-november-2026-release
+ *   (AndroidView factory 에서 webContent.attach(context, ::WebContentView), onRelease 에서 부모에서 뗀 뒤 detach(), 세션은 ViewModel · retain)
+ * - 글: Nav Singh 'Fixing Jetpack Compose's Last Big Migration Pain Point: Seamless WebViews with WebContent'(ProAndroidDev, Android Weekly #755)
+ *   — ViewModel 이 WebContent 를 들고 onCleared 에서 close(), factory 가 다시 돌 때 url 가드, 붙은 채 detach/attach 하면 IllegalStateException
+ * - 소스: androidx.web:web 1.0.0-alpha01 · alpha02 sources(dl.google.com maven2 androidx/web/web), Compose ui-android 1.13.1 sources(AndroidViewHolder)
+ * 핵심 개념(실측: Pixel 8 API 36 에뮬 · SM-A725F Android 14, WebView 158.0.8127.92, debug · release 동일 — 2026-12-10):
+ * - 구현은 앱이 아니라 기기의 WebView APK. WebFeature.isFeatureSupported 가 WebView 의 기능 이름 목록을 본다 — alpha01 은 'WEB_CONTENT' ·
+ *   'WEB_SURFACE', alpha02 는 'WEB_CONTENT_V2' · 'WEB_SURFACE_V2' 를 묻는다(eng · userdebug 기기는 ':dev' 접미사도 인정). WebView 158 의 목록
+ *   (APK 바이트코드)에는 V1 만 있어 alpha02 는 미지원 → 이 앱은 alpha01. alpha01 의 WEB_SURFACE 상수는 @RestrictTo(LIBRARY_GROUP) 라
+ *   앱은 WEB_CONTENT 만 묻는다(부르면 lint RestrictedApi 오류). WebView 133 은 false, 검사 없이 WebContent() 는
+ *   UnsupportedOperationException('This method is not supported by the current WebView APK'). WebContentView 는 미지원이어도 일반 WebView 로 쓸 수 있다
+ * - recreate() 비교: 일반 WebView 는 새 페이지(JS 메모리 · 폼 · 스크롤 잃음), WebContent 는 같은 페이지 · 로드 1번 · JS 타이머도 계속(틱 = 나이).
+ *   새 뷰에 설정 · WebViewClient 를 다시 넣지 않아도 JS 켜짐 · 같은 클라이언트 객체 → 클라이언트는 액티비티를 붙잡지 않게 ViewModel 에.
+ *   View.scrollY 는 넘어온다(CSS px × 밀도). factory 에 오는 context 는 WebView APK 래퍼(→ 액티비티) — 뷰는 그 context 로 만든다
+ * - onRelease 순서: Compose 1.13.1 에서는 layoutNode.onDetach 가 removeAllViewsInLayout() 으로 뷰를 먼저 빼서 onRelease 때 이미 부모가 없다 →
+ *   '바로 detach' 도 성공, detach 를 빼도 다음 attach 예외 없음. IllegalStateException 은 뷰가 계층에 있을 때(붙은 채 다시 attach)만
+ * - 로드 가드: factory 는 붙일 때마다 다시 돈다 — 가드 없이 loadData 하면 세션이 살아 있어도 다시 로드(상태 잃음)
+ * - 누수: WeakReference 로 센 액티비티 — 숨긴 채(떼어진 채) 다시 만들면 원문 순서로 detach 해도 GC 뒤 2개(마지막에 붙었던 액티비티를 세션이
+ *   다음 attach 까지 쥠), 다시 붙이거나 close() 하면 1개. detach 를 빼도 같은 숫자 — 떠날 때는 close()
+ * - 금지된 호출: applicationContext 로 attach → IllegalArgumentException, 닫은 세션 attach → IllegalStateException — 모두 뷰를 만들기 전 검사
+ * - 구현 메모: 세션 둘(재생성 비교 · 규칙 실험)을 따로 둬 함정 실험이 비교 카드를 망가뜨리지 않게 한다. 뷰 참조는 컴포지션 수명 칸에만
  */

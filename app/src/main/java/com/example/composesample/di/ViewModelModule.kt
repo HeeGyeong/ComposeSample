@@ -10,6 +10,7 @@ import com.example.composesample.presentation.example.component.architecture.dev
 import com.example.composesample.presentation.example.component.architecture.development.tracing.CoroutineTracingViewModel
 import com.example.composesample.presentation.example.component.architecture.development.tracing.ProfilingManagerViewModel
 import com.example.composesample.presentation.example.component.system.ai.appfunctions.AppFunctionsViewModel
+import com.example.composesample.presentation.example.component.system.platform.webview.WebContentViewModel
 import com.example.composesample.presentation.example.component.architecture.pattern.compositionLocal.CompositionLocalViewModel
 import com.example.composesample.presentation.example.component.architecture.pattern.mvi.MVIExampleViewModel
 import com.example.composesample.presentation.example.component.architecture.pattern.molecule.MoleculePresenterViewModel
@@ -108,6 +109,8 @@ val viewModelModule: Module = module {
     viewModel { AppFunctionsViewModel(androidApplication()) }
     // A2UI 기본 카탈로그의 함수(openUrl)가 Application 컨텍스트를 쥔다
     viewModel { A2uiDemoViewModel(androidApplication()) }
+    // 웹 세션(WebContent)을 액티비티 재생성 너머로 보관 — 예제를 닫으면 onCleared 에서 close()(#170)
+    viewModel { WebContentViewModel() }
     viewModel { CoroutineBridgesViewModel() }
     viewModel { MoleculePresenterViewModel() }
     viewModel { CoordinatorViewModel(get(), get()) }
