@@ -817,9 +817,9 @@ val examples2026 = listOf(
         exampleType = ConstValue.ComposeLifecycleOwnerExample
     ),
     ExampleObject(
-        lastUpdate = "26. 09. 30",
-        title = "Mesh Gradient (Compose 1.12)",
-        description = "MeshGradientPainter로 꼭짓점·제어점·색 보간을 편집하고 그리기 비용 실측",
+        lastUpdate = "26. 12. 09",
+        title = "Mesh Gradient (Compose 1.12 · 1.13)",
+        description = "꼭짓점·제어점·색 보간 편집 · 1.13 화면 Mesh 셰이더 vs 비트맵 drawVertices 실측",
         blogUrl = "",
         exampleType = ConstValue.MeshGradientExample
     ),

@@ -93,10 +93,42 @@ package com.example.composesample.presentation.example.component.ui.graphics
  *   blurBehindRadius 32 · fl=DIM_BEHIND BLUR_BEHIND · 선명도 12.90 → 1.07 → 연 채로 Unspecified 면 fl 에서 BLUR_BEHIND 가 빠지고
  *   (반경 필드 32 는 남음) 10.58, NaN 이면 DIM_BEHIND 도 빠져 밝기 163.7 → 234.5(닫힌 화면과 같음)
  *
- * ## Mesh Gradient (MeshGradientPainter — Compose 1.12 신규)
+ * ## Mesh Gradient (MeshGradientPainter — Compose 1.12 신규, 1.13 렌더러 다시 재기 #196)
  * - 공식 문서(Mesh gradients): https://developer.android.com/develop/ui/compose/graphics/draw/mesh-gradient
  * - 릴리스 노트(compose-ui 1.12.0-alpha02 Modifier 도입 → alpha03 Painter 로 교체): https://developer.android.com/jetpack/androidx/releases/compose-ui
  * - 하드웨어 가속 지원표(drawVertices = API 29): https://developer.android.com/develop/ui/views/graphics/hardware-accel
+ * - 1.13.1 렌더러 소스(ui-graphics-android-1.13.1-sources.jar — MeshGradientRenderer.android.kt · MeshGradientRendererV34Impl ·
+ *   BaseShaderMeshGradientRenderer · MeshGradientTessellation): https://dl.google.com/android/maven2/androidx/compose/ui/ui-graphics-android/1.13.1/
+ * - 창 없이 GPU 로 그리기(HardwareRenderer · RenderNode, API 29): https://developer.android.com/reference/android/graphics/HardwareRenderer
+ *
+ * ### 1.13 에서 렌더러가 둘로 갈렸다 (#196 — 1.13.1 소스 + Pixel_8_API_36 에뮬 debug · release 실측)
+ * - `MeshGradientRenderer()` 는 API 34+ 면 `MeshGradientRendererV34Impl`(Mesh 셰이더), 아니면 `MeshGradientRendererImpl`(drawVertices).
+ *   V34 렌더러는 `drawFallbackIfNeeded` 에서 `nativeCanvas.isHardwareAccelerated` 가 false 면 drawVertices 렌더러로 그린다
+ *   → **화면(하드웨어 가속)과 Canvas(bitmap)(소프트웨어)가 API 34+ 에서 다른 렌더러**. 1.12.1 은 둘 다 drawVertices 였다
+ * - Mesh 셰이더: 패치마다 Mesh 하나, uniform 으로 네 꼭짓점 위치 · 베지어 오프셋 · 4×4 OkLab 색을 넣고 정점 셰이더가 위치,
+ *   프래그먼트 셰이더가 **픽셀마다 OkLab → 선형 sRGB** 를 계산. `drawMesh(mesh, BlendMode.DST, paint)` 라 Paint 색을 쓰지 않는다
+ *   → 화면 경로는 '검정 메시' 문제와 무관. 반면 drawVertices 렌더러는 1.13.1 에도 기본 `android.graphics.Paint()` 그대로
+ * - 그래서 예제의 측정(판정 · 색 보간 · 추론 규칙 검증)이 전부 소프트웨어 비트맵에 그리던 것은 **API 34+ 에서 화면과 다른 렌더러를 쟀다**.
+ *   측정을 두 경로로 나눔: 화면 경로 = RenderNode 에 기록(RecordingCanvas, isHardwareAccelerated = true) → HardwareRenderer →
+ *   ImageReader → wrapHardwareBuffer → ARGB_8888 사본(MeshGradientGpuOffscreen.kt), 비트맵 경로 = 기존 소프트웨어 캔버스.
+ *   호환 모드 자동 적용은 화면 경로 판정으로만(측정 중이면 API 34+ 는 끔 — Mesh 는 Paint 로 검어질 수 없다)
+ * - 렌더러 서명: 꼭짓점이 4개뿐인 24px 띠의 OkLab 기대값과 최대 차이 **화면 1 · 비트맵 28**(0~255). drawVertices 는 꼭짓점에서만
+ *   OkLab 값을 구하고 사이를 직선으로 잇는다. 256px 1×1 가운데 픽셀은 화면 #8C53A3 · 비트맵 #8C53A2 · lerp #8C53A2(차 0~1)
+ * - 추론 규칙(MeshGradientConfig.inferBezierControlPointsIfRequired)은 두 렌더러가 공유하는 설정 단계 — 1.12.1 바이트코드에서 옮긴 식과 같다.
+ *   240×200 자동 vs 계산값 직접 지정: 기본 배치 · 가운데 이동 · 직접 지정 혼합 3조건 모두 **화면 경로 · 비트맵 경로 차이 0**
+ * - 호환 모드는 API 34+ 에서도 '먹는다' — 그 캔버스가 소프트웨어라 V34 렌더러가 drawVertices 로 되돌아가기 때문. 즉 켜면 화면 렌더러가 바뀐다.
+ *   두 미리보기 칸 가운데 색 차이 1 이내. 소프트웨어 캔버스에서 drawMesh 를 부르는 일은 없다(#179: 비트맵 캔버스 drawMesh 는 RuntimeException)
+ * - **API 34+ 생성자가 `MeshSpecification.make`(AGSL 컴파일)** — V34 렌더러의 프로퍼티 초기화. Painter 생성 평균 release 0.25~0.68ms ·
+ *   debug 0.52ms(에뮬). rows · columns · hasBicubicColor 는 생성자 인자라 바꾸면 다시 만든다 → 격자 카드의 흔들기는 State 로 넘겨
+ *   블록에서 읽게 바꿈(슬라이더가 Painter 를 다시 만들지 않고 9점 모두 다시 그려짐 확인)
+ * - 화면 경로 첫 측정(HardwareRenderer 생성 · Mesh 준비)은 release 140~221ms · debug 138~568ms 라 컴포지션 안에서 재면 그만큼 화면이 멈췄다
+ *   (첫 빌드 221ms 실측) → produceState + Dispatchers.Default. 색 보간 표본 · 추론 검증 버튼도 백그라운드로. 진입 중 Choreographer 건너뜀 0
+ * - 분할 수(TargetPx 8 · 4~64)는 두 렌더러가 같은 식. 바뀌면 정점 · 색 버퍼를, Mesh 렌더러는 패치마다 Mesh 객체까지 새로 만든다.
+ *   애니메이션 3×3 은 초당 5~11번 바뀜(앱 거울 식 MeshGradientLab.subdivisions — 단위 테스트로 소스 식 대조)
+ * - 애니메이션 메인 스레드 기록(release, 1초 창 중앙값): Mesh 2×2 약 90µs · 3×3 약 210µs · 5×5 약 160µs vs 호환(CPU 래스터) 5.7 · 8.3 · 7.9ms.
+ *   초당 그리기는 Mesh 6~32회 < 호환 36~44회 — 이 에뮬 GPU 가 swangle(소프트웨어)라 픽셀마다 OkLab 셰이더가 병목. **실기기 GPU 는 미측정**
+ * - 미측정: SM-A725F 는 지금 API 34(#107 때 API 33 — 화면 · 비트맵 모두 검정). 예상은 화면 Mesh 정상 · 비트맵 검정(→ 1.13 이전 판정이면
+ *   호환 모드가 괜히 켜짐)이지만 이번에는 실기기로 재지 않았다. 에뮬은 #107 처럼 Paint 색을 무시해 두 경로 모두 정상
  *
  * ### 핵심 개념 (1.12.1 aar javap + 실기기·에뮬레이터 실측)
  * - **공개 진입점은 `MeshGradientPainter(rows, columns, hasBicubicColor = false) { setVertex(...) }` 하나**다.
@@ -119,7 +151,7 @@ package com.example.composesample.presentation.example.component.ui.graphics
  * - 렌더러는 패치를 화면에서 약 8px 간격으로 4~64등분(TargetPxPerSegment 8, Min 4, Max 64) → 격자를 늘려도 비용이 비례하지 않는다
  *   (release 호환 모드 3×3 약 25ms vs 5×5 약 26ms)
  *
- * ### ⚠️ 기기에 따라 메시 전체가 검게 나온다 (1.12.1)
+ * ### ⚠️ 기기에 따라 메시 전체가 검게 나온다 (1.12.1 — 1.13 은 API 33 이하 화면과 모든 API 의 소프트웨어 캔버스만 해당)
  * - 렌더러는 **색을 지정하지 않은 `android.graphics.Paint()`(검정)** 로 `Canvas.drawVertices(TRIANGLES, …, colors, …)` 를 부른다.
  *   1.12.0 릴리스 노트는 "hardware-accelerated Canvas.drawMesh" 를 쓴다고 적었지만, 1.12.1 ui aar 에는 drawMesh 호출이 0건이고
  *   drawVertices(MeshGradientRendererImpl) 만 있다
@@ -131,7 +163,8 @@ package com.example.composesample.presentation.example.component.ui.graphics
  *   그 소프트웨어 캔버스에 그린 뒤 `drawImage` 로 옮긴다. 흰색(1.0)을 곱하므로 영향 받는 기기에서도 색이 나오고, 그렇지 않은 기기에서는 결과가 같다
  * - 비용(A72, 3×3 bicubic, 폭 전체·높이 180dp): release 기본 약 7.2ms(60회/초) → 호환 약 25ms(36회/초),
  *   debug 기본 약 29ms → 호환 약 52ms. 정적 그림에는 충분하지만 애니메이션에는 무겁다
- * - 판정은 화면이 뜰 때 소프트웨어 캔버스에 1×1 메시를 그려 가운데 픽셀이 검정인지로 한다(실측상 화면 렌더·레이어 캡처와 결과가 같았다)
+ * - 판정은 화면이 뜰 때 소프트웨어 캔버스에 1×1 메시를 그려 가운데 픽셀이 검정인지로 했다(1.12.1 실측상 화면 렌더·레이어 캡처와 결과가 같았다).
+ *   1.13 부터는 화면 경로를 GPU 오프스크린으로 따로 재서 판정한다(위 1.13 절)
  * - 픽셀 비교 검증은 **빈 그림 거짓 통과**에 주의 — 두 그림이 모두 검정이면 차이 0 이 나온다. 예제는 흰 Paint 캔버스로 그리고 색 가짓수를 함께 확인한다
  *
  * ## Pixelate 모자이크 Modifier (PixelateExampleUI · PixelateModifier.kt)

@@ -46,7 +46,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -83,24 +85,26 @@ import androidx.core.graphics.createBitmap
 import androidx.core.graphics.get
 import com.example.composesample.presentation.MainHeader
 import com.example.composesample.util.component.ValueSlider
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
-import kotlin.math.abs
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import androidx.compose.ui.graphics.Canvas as ComposeCanvas
 
 /**
- * Mesh Gradient — MeshGradientPainter (Compose 1.12 신규)
+ * Mesh Gradient — MeshGradientPainter (Compose 1.12 신규, 1.13 에서 ui-graphics 로 이동 · 렌더러 둘로 갈림)
  *
  * rows·columns 는 "패치" 수이고 꼭짓점은 (rows+1)×(columns+1) 개다. 꼭짓점마다 위치(0~1 정규화)·색·
- * 좌상우하 베지어 제어점(꼭짓점 기준 상대 오프셋)을 주면, 렌더러가 패치를 베지어 곡면으로 잘게 나눠
- * Canvas.drawVertices(TRIANGLES) 로 그린다. 공개 진입점은 MeshGradientPainter 하나다
- * (MeshGradientConfig·MeshGradientRenderer 는 Kotlin internal).
+ * 좌상우하 베지어 제어점(꼭짓점 기준 상대 오프셋)을 주면, 렌더러가 패치를 베지어 곡면으로 잘게 나눠 그린다.
+ * 공개 진입점은 MeshGradientPainter 하나다(MeshGradientConfig·MeshGradientRenderer 는 Kotlin internal).
  *
- * 렌더러는 색을 지정하지 않은 기본 Paint(검정)로 drawVertices 를 부르는데, 꼭짓점 색에 Paint 색을 곱하는
- * 기기에서는 메시 전체가 검게 나온다. 화면이 뜰 때 이를 판정해 호환 모드(흰 Paint 소프트웨어 렌더)를 자동으로 켠다.
+ * 1.13.1 렌더러: 하드웨어 가속 캔버스는 API 34+ 에서 Mesh 셰이더(픽셀마다 OkLab, BlendMode.DST 라 Paint 색 무시),
+ * API 33 이하에서 Canvas.drawVertices(기본 Paint = 검정). 소프트웨어 캔버스(Canvas(bitmap))는 API 와 무관하게 drawVertices.
+ * drawVertices 가 꼭짓점 색에 Paint 색을 곱하는 기기에서는 그 경로의 메시가 전부 검게 나온다.
+ * 화면이 뜰 때 화면 경로(GPU 오프스크린)와 비트맵 경로를 각각 그려 판정하고, 화면 경로가 검을 때만 호환 모드를 자동으로 켠다.
  * 참고 자료와 핵심 개념은 같은 폴더의 exampleGuide.kt 참고.
  */
 @Composable
@@ -108,9 +112,16 @@ fun MeshGradientExampleUI(
     onBackEvent: () -> Unit
 ) {
     val density = LocalDensity.current
-    // 화면이 뜰 때 한 번, 이 기기의 drawVertices 가 Paint 색을 곱하는지 직접 그려서 판정한다
-    val support = remember(density) { measureColorSupport(density) }
-    var compatMode by remember(support) { mutableStateOf(support.affected) }
+    // 화면이 뜰 때 한 번, 이 기기의 drawVertices 가 Paint 색을 곱하는지 직접 그려서 판정한다.
+    // 비트맵 경로(소프트웨어 캔버스)는 작아서 바로 재고, 화면 경로(GPU 오프스크린)는 첫 HardwareRenderer 와
+    // Mesh 셰이더 준비로 수백 ms 가 걸려(에뮬 release 221ms 실측 — 컴포지션 안에서 재면 그동안 화면이 멈춘다) 백그라운드에서 잰다
+    val bitmapSupport = remember(density) { measureColorSupport(density) }
+    val gpuResult by produceState<GpuResult?>(initialValue = null, density) {
+        value = withContext(Dispatchers.Default) { measureGpu(density) }
+    }
+    val support = remember(bitmapSupport, gpuResult) { bitmapSupport.withGpu(gpuResult) }
+    // 화면 경로 결과가 오면 판정이 바뀔 수 있어 그 값으로 다시 시작한다
+    var compatMode by remember(support.affected) { mutableStateOf(support.affected) }
 
     Column(
         modifier = Modifier
@@ -129,11 +140,11 @@ fun MeshGradientExampleUI(
         ) {
             item { OverviewCard(compat = compatMode, affected = support.affected) }
             item { CompatibilityCard(support = support, compat = compatMode, onCompatChange = { compatMode = it }) }
-            item { ColorSpaceCard(compat = compatMode) }
+            item { ColorSpaceCard(compat = compatMode, support = support) }
             item { GridInterpolationCard(compat = compatMode) }
             item { VertexEditorCard(compat = compatMode) }
             item { AnimatedMeshCard(compat = compatMode) }
-            item { PitfallCard(compat = compatMode) }
+            item { PitfallCard(compat = compatMode, support = support) }
         }
     }
 }
@@ -162,7 +173,7 @@ private const val EditorColumns = 2
 
 /**
  * 2×2 패치 메시. skipCenter 가 true 면 가운데 꼭짓점(1,1)의 setVertex 를 빼먹는다(함정 카드용).
- * Painter 는 onDraw 마다 이 블록을 다시 실행한다(1.12.1 바이트코드: onDraw → configure(block) → renderer.draw).
+ * Painter 는 onDraw 마다 이 블록을 다시 실행한다(1.13.1 소스: onDraw → configure(block) → renderer.draw — 1.12.1 과 같다).
  */
 private fun heroMeshPainter(skipCenter: Boolean = false): MeshGradientPainter =
     MeshGradientPainter(rows = 2, columns = 2, hasBicubicColor = true) {
@@ -269,15 +280,57 @@ private class WhiteVertexPaintPainter(private val delegate: Painter) : Painter()
 private fun rememberDisplayPainter(painter: MeshGradientPainter, compat: Boolean): Painter =
     remember(painter, compat) { if (compat) WhiteVertexPaintPainter(painter) else painter }
 
+/** 화면 경로(하드웨어 가속 캔버스)를 GPU 오프스크린으로 그려 읽은 값 */
+private class GpuSupport(
+    val meshDefault: Color,
+    val rowGap: Int,
+    val hardwareAccelerated: Boolean,
+    val millis: Long
+)
+
+/** 백그라운드에서 잰 화면 경로 결과 + Painter 생성 비용 */
+private class GpuResult(
+    val gpu: GpuSupport?,
+    val error: String?,
+    /** MeshGradientPainter 하나를 만드는 평균 시간 — API 34+ 는 생성자에서 MeshSpecification.make(AGSL 컴파일) */
+    val constructMicros: Long
+)
+
 private data class ColorSupport(
     val blackPaintVertices: Color,
     val whitePaintVertices: Color,
+    /** 소프트웨어 비트맵에 그린 메시(렌더러의 기본 Paint 그대로) */
     val meshDefault: Color,
-    val meshWhitePaint: Color
+    val meshWhitePaint: Color,
+    /** 24px 띠를 흰 Paint 소프트웨어 캔버스에 그렸을 때 OkLab 기대값과의 최대 차이 — drawVertices 서명 */
+    val softwareRowGap: Int,
+    /** 화면 경로 측정이 아직 백그라운드에서 도는 중 */
+    val gpuPending: Boolean = true,
+    /** API 29+ 에서만 — 실패하면 null 이고 gpuError 에 이유 */
+    val gpu: GpuSupport? = null,
+    val gpuError: String? = null,
+    val constructMicros: Long? = null
 ) {
-    /** 기본 경로의 메시가 검게 나오고, 흰 Paint 로는 색이 나오면 영향 받는 기기다 */
-    val affected: Boolean
+    /** 비트맵(소프트웨어 캔버스)에 그린 메시가 검고, 흰 Paint 로는 색이 나오면 그 경로는 영향 받는다 */
+    val bitmapAffected: Boolean
         get() = meshDefault.isNearlyBlack() && !meshWhitePaint.isNearlyBlack()
+
+    /**
+     * 화면이 실제로 검게 나오는가 — 호환 모드 자동 적용 기준. GPU 측정이 있으면 그것으로 판정한다.
+     * 측정 중일 때 API 34+ 는 false — 화면의 Mesh 셰이더는 BlendMode.DST 라 Paint 색으로 검어질 수 없어,
+     * 결과가 오기 전에 호환 모드(CPU 래스터)를 켜지 않는다. 그 밖(API 34 미만 · 측정 없음 · 실패)은 비트맵 값으로 대신한다
+     * (API 34 미만은 화면도 drawVertices 라 같은 렌더러다 — 1.12.1 까지는 모든 API 가 그랬다).
+     */
+    val affected: Boolean
+        get() = when {
+            gpu != null -> gpu.meshDefault.isNearlyBlack() && !meshWhitePaint.isNearlyBlack()
+            gpuPending && Build.VERSION.SDK_INT >= MeshGradientLab.MESH_SHADER_API -> false
+            else -> bitmapAffected
+        }
+
+    fun withGpu(result: GpuResult?): ColorSupport =
+        if (result == null) this
+        else copy(gpuPending = false, gpu = result.gpu, gpuError = result.error, constructMicros = result.constructMicros)
 }
 
 private fun Color.isNearlyBlack(): Boolean = red + green + blue < 0.05f
@@ -297,13 +350,63 @@ private fun platformVerticesMidpoint(paintColor: Int): Color {
     return Color(bitmap[32, 8])
 }
 
+// 서명용 띠 폭 — 24px 면 분할 수가 최소값 4(꼭짓점 4개)라 drawVertices 의 꼭짓점 사이 직선 보간 오차가 드러난다
+private const val SignatureWidth = 24
+private const val SignatureHeight = 4
+
+private fun ImageBitmap.middleRow(): IntArray =
+    IntArray(width).also { readPixels(it, startX = 0, startY = height / 2, width = width, height = 1) }
+
+private fun Bitmap.middleRow(): IntArray =
+    IntArray(width).also { getPixels(it, 0, width, 0, height / 2, width, 1) }
+
+/** 백그라운드 스레드에서 부른다 — Painter 생성 비용과 화면 경로(GPU 오프스크린) */
+private fun measureGpu(density: Density): GpuResult {
+    val constructRepeat = 5
+    val constructStart = System.nanoTime()
+    repeat(constructRepeat) { redBlueMeshPainter() }
+    val constructMicros = (System.nanoTime() - constructStart) / constructRepeat / 1_000
+    val (gpu, error) = measureGpuPath(density)
+    return GpuResult(gpu, error, constructMicros)
+}
+
+private fun measureGpuPath(density: Density): Pair<GpuSupport?, String?> {
+    if (!gpuOffscreenAvailable()) return null to "API 29 미만 — GPU 오프스크린 측정 없음(비트맵 값으로 대신 판정)"
+    return runCatching {
+        val start = System.nanoTime()
+        val middle = MeshGpuOffscreen.render(64, 16, density) { with(redBlueMeshPainter()) { draw(size) } }
+        val row = MeshGpuOffscreen.render(SignatureWidth, SignatureHeight, density) {
+            with(redBlueMeshPainter()) { draw(size) }
+        }
+        val millis = (System.nanoTime() - start) / 1_000_000
+        GpuSupport(
+            meshDefault = Color(middle.bitmap[32, 8]),
+            rowGap = MeshGradientLab.maxGapFromOkLab(row.bitmap.middleRow(), Color.Red, Color.Blue),
+            hardwareAccelerated = middle.hardwareAccelerated,
+            millis = millis
+        ).also {
+            middle.bitmap.recycle()
+            row.bitmap.recycle()
+        }
+    }.fold(
+        onSuccess = { it to null },
+        onFailure = { null to "GPU 오프스크린 측정 실패 — ${it::class.simpleName}: ${it.message}" }
+    )
+}
+
+/** 비트맵 경로(소프트웨어 캔버스)만 — 화면 경로는 measureGpu 를 백그라운드에서 따로 */
 private fun measureColorSupport(density: Density): ColorSupport {
     val mesh = redBlueMeshPainter()
     return ColorSupport(
         blackPaintVertices = platformVerticesMidpoint(android.graphics.Color.BLACK),
         whitePaintVertices = platformVerticesMidpoint(android.graphics.Color.WHITE),
         meshDefault = Color(mesh.renderToBitmap(64, 16, density, whiteVertexPaint = false).asAndroidBitmap()[32, 8]),
-        meshWhitePaint = Color(mesh.renderToBitmap(64, 16, density, whiteVertexPaint = true).asAndroidBitmap()[32, 8])
+        meshWhitePaint = Color(mesh.renderToBitmap(64, 16, density, whiteVertexPaint = true).asAndroidBitmap()[32, 8]),
+        softwareRowGap = MeshGradientLab.maxGapFromOkLab(
+            redBlueMeshPainter().renderToBitmap(SignatureWidth, SignatureHeight, density, whiteVertexPaint = true).middleRow(),
+            Color.Red,
+            Color.Blue
+        )
     )
 }
 
@@ -317,7 +420,8 @@ private fun OverviewCard(compat: Boolean, affected: Boolean) {
     SectionCard(
         title = "🌈 Mesh Gradient — 꼭짓점마다 색을 주는 2D 그라데이션",
         description = "선형·방사형 그라데이션은 한 축을 따라 색이 변하지만, 메시 그라데이션은 격자의 꼭짓점마다 색과 위치를 준다. " +
-            "Compose 1.12 의 ui 모듈에 MeshGradientPainter 가 추가됐고, 꼭짓점은 블록 안의 MeshGradientScope.setVertex 로 채운다.",
+            "Compose 1.12 의 ui 모듈에 MeshGradientPainter 가 추가됐고(1.13 부터 ui-graphics 모듈, 패키지는 그대로), " +
+            "꼭짓점은 블록 안의 MeshGradientScope.setVertex 로 채운다.",
         containerColor = Color(0xFFE8EAF6)
     ) {
         if (affected) {
@@ -381,34 +485,75 @@ private fun CompatibilityCard(
     val rawPainter = remember { heroMeshPainter() }
     val compatPainter = remember(rawPainter) { WhiteVertexPaintPainter(rawPainter) }
 
+    val sdk = Build.VERSION.SDK_INT
+    val gpu = support.gpu
+
     SectionCard(
         title = "🧪 이 기기에서 색이 제대로 나오는가",
-        // 2026-12-07 ui-graphics 1.13.1 소스 대조: Android 는 API 34+ 에서 Mesh API 셰이더 렌더러(MeshGradientRendererV34Impl),
-        // 그 아래에서 drawVertices 렌더러(MeshGradientRendererImpl — android.graphics.Paint() 기본색)를 쓴다. 1.12.1 은 API 와 무관하게
-        // drawVertices 였다. 아래 실측 줄은 기기에서 직접 그려 읽으므로 어느 쪽이든 그 기기의 결과를 보인다.
-        description = "API 33 이하에서 렌더러는 색을 지정하지 않은 기본 Paint(검정)로 android.graphics.Canvas.drawVertices 를 부른다" +
-            "(Compose 1.13 부터 API 34+ 는 Mesh 셰이더로 그려 이 문제와 무관하다). " +
-            "기기의 drawVertices 가 꼭짓점 색에 Paint 색을 곱하면(MODULATE) 메시 전체가 검게 나온다. " +
-            "아래 값은 이 화면이 뜰 때 소프트웨어 캔버스에 직접 그려 가운데 픽셀을 읽은 실측이다.",
+        // ui-graphics 1.13.1 소스: MeshGradientRenderer() 가 API 34+ 면 MeshGradientRendererV34Impl 을 고르고, 그 렌더러는
+        // drawFallbackIfNeeded 에서 nativeCanvas.isHardwareAccelerated 가 false 면 MeshGradientRendererImpl(drawVertices + 기본 Paint)로 그린다.
+        // 1.12.1 은 API · 캔버스와 무관하게 drawVertices 였다 → 그때는 비트맵에 그려 판정해도 화면과 같은 렌더러였다.
+        description = "Compose 1.13 렌더러는 캔버스에 따라 갈린다. 화면(하드웨어 가속 캔버스)은 API 34+ 에서 Mesh 셰이더 — " +
+            "BlendMode.DST 라 Paint 색을 쓰지 않는다 — 이고 API 33 이하는 drawVertices 다. 소프트웨어 캔버스(Canvas(bitmap))는 " +
+            "API 와 무관하게 drawVertices 이며, 렌더러는 색을 지정하지 않은 기본 Paint(검정)를 넘긴다. 기기의 drawVertices 가 " +
+            "꼭짓점 색에 Paint 색을 곱하면(MODULATE) 그 경로의 메시는 전부 검다. 아래는 화면이 뜰 때 두 경로를 각각 그려 읽은 실측이다 — " +
+            "화면 경로는 RenderNode 에 기록해 HardwareRenderer 로 GPU 렌더(창 없이), 비트맵 경로는 소프트웨어 캔버스.",
         containerColor = if (support.affected) Color(0xFFFFEBEE) else Color(0xFFE8F5E9)
     ) {
         Text(
-            text = "${Build.MANUFACTURER} ${Build.MODEL} · API ${Build.VERSION.SDK_INT}",
+            text = "${Build.MANUFACTURER} ${Build.MODEL} · API $sdk",
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF424242)
         )
+        Text(
+            text = "화면 렌더러: ${MeshGradientLab.screenRenderer(sdk)}\n비트맵 렌더러: ${MeshGradientLab.bitmapRenderer(sdk)}",
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace,
+            color = Color(0xFF37474F)
+        )
         Spacer(modifier = Modifier.height(6.dp))
-        SampleRow("drawVertices + 검정 Paint", support.blackPaintVertices)
-        SampleRow("drawVertices + 흰 Paint", support.whitePaintVertices)
-        SampleRow("MeshGradientPainter 기본 렌더", support.meshDefault)
-        SampleRow("MeshGradientPainter + 흰 Paint 캔버스", support.meshWhitePaint)
+        if (gpu != null) {
+            SampleRow("화면 경로(GPU 오프스크린) MeshGradientPainter", gpu.meshDefault)
+        }
+        SampleRow("비트맵 경로 MeshGradientPainter 기본 Paint", support.meshDefault)
+        SampleRow("비트맵 경로 + 흰 Paint 캔버스", support.meshWhitePaint)
+        SampleRow("플랫폼 drawVertices + 검정 Paint (비트맵)", support.blackPaintVertices)
+        SampleRow("플랫폼 drawVertices + 흰 Paint (비트맵)", support.whitePaintVertices)
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = if (support.affected) "판정: 영향 받음 — 기본 렌더가 검정" else "판정: 영향 없음 — Paint 색과 무관하게 꼭짓점 색이 나온다",
+            text = when {
+                gpu != null ->
+                    "렌더러 서명(24px 띠, 꼭짓점 4개) — OkLab 기대값과의 최대 차이 화면 ${gpu.rowGap} · 비트맵 ${support.softwareRowGap} (0~255)\n" +
+                        "기록 캔버스 isHardwareAccelerated = ${gpu.hardwareAccelerated} · GPU 측정 ${gpu.millis}ms(백그라운드)"
+                support.gpuPending -> "화면 경로 측정 중…(백그라운드) · 비트맵 서명(24px 띠) OkLab 차이 ${support.softwareRowGap}"
+                else -> "비트맵 서명(24px 띠) OkLab 차이 ${support.softwareRowGap} · ${support.gpuError}"
+            } + (support.constructMicros?.let {
+                "\nMeshGradientPainter 생성 평균 ${it}µs" +
+                    if (sdk >= MeshGradientLab.MESH_SHADER_API) "(생성자에서 MeshSpecification.make — AGSL 컴파일)" else ""
+            } ?: ""),
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace,
+            color = Color(0xFF37474F)
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = when {
+                support.affected -> "판정(화면): 영향 받음 — 화면 경로가 검정 → 호환 모드 자동 적용"
+                support.gpu == null && support.gpuPending -> "판정(화면): 측정 중"
+                support.gpu == null -> "판정(화면): 영향 없음(비트맵 값으로 대신 판정)"
+                else -> "판정(화면): 영향 없음 — 화면 경로는 꼭짓점 색이 나온다"
+            },
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             color = if (support.affected) Color(0xFFC62828) else Color(0xFF2E7D32)
+        )
+        Text(
+            text = if (support.bitmapAffected) "판정(비트맵): 영향 받음 — Canvas(bitmap) 에 그리면 검정(썸네일 · 공유 이미지 주의)"
+            else "판정(비트맵): 영향 없음",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (support.bitmapAffected) Color(0xFFC62828) else Color(0xFF2E7D32)
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -441,7 +586,8 @@ private fun CompatibilityCard(
         NoteBox(
             "호환 모드는 drawVertices 만 가로채 Paint 색을 흰색으로 바꾸는 소프트웨어 캔버스(android.graphics.Canvas 상속)에 그린 뒤 " +
                 "이미지로 옮긴다. 흰색(1.0)을 곱하므로 꼭짓점 색이 그대로 나오고, Paint 색을 무시하는 기기에서는 결과가 같다. " +
-                "대신 하드웨어가 아니라 CPU 로 래스터하므로 느리다 — 애니메이션 카드에서 켜고 끄며 비교할 수 있다."
+                "API 34+ 에서도 가로채기가 먹는 이유는 그 캔버스가 소프트웨어라 렌더러가 Mesh 대신 drawVertices 로 되돌아가기 때문이다 — " +
+                "즉 호환 모드를 켜면 화면의 렌더러 자체가 바뀐다. 대신 CPU 로 래스터하므로 느리다 — 애니메이션 카드에서 켜고 끄며 비교할 수 있다."
         )
     }
 }
@@ -451,12 +597,15 @@ private fun CompatibilityCard(
 private data class ColorSpaceSamples(
     val linearGradient: Color,
     val mesh: Color,
+    /** 화면 경로(GPU 오프스크린) 메시 — API 29 미만이거나 측정 실패면 null */
+    val gpuMesh: Color?,
     val okLabLerp: Color
 )
 
 /**
- * 빨강→파랑을 두 방식으로 ImageBitmap 에 그리고 가운데 픽셀을 읽는다.
+ * 빨강→파랑을 두 방식으로 그리고 가운데 픽셀을 읽는다.
  * Brush 는 플랫폼 LinearGradient(sRGB 보간), 메시는 렌더러가 색을 OkLab 으로 바꿔 보간한다.
+ * 메시는 비트맵(소프트웨어 → drawVertices)과 화면 경로(GPU → API 34+ 는 Mesh 셰이더) 두 번 잰다.
  */
 private fun sampleMidpoints(density: Density, compat: Boolean): ColorSpaceSamples {
     val width = 256
@@ -469,19 +618,29 @@ private fun sampleMidpoints(density: Density, compat: Boolean): ColorSpaceSample
     val mesh = redBlueMeshPainter().renderToBitmap(width, height, density, whiteVertexPaint = compat)
         .asAndroidBitmap()[width / 2, height / 2]
 
+    val gpuMesh = if (gpuOffscreenAvailable()) {
+        runCatching {
+            val render = MeshGpuOffscreen.render(width, height, density) { with(redBlueMeshPainter()) { draw(size) } }
+            Color(render.bitmap[width / 2, height / 2]).also { render.bitmap.recycle() }
+        }.getOrNull()
+    } else {
+        null
+    }
+
     // Compose 의 Color lerp 는 OkLab 에서 보간한다 — 메시가 OkLab 이라면 이 값과 같아야 한다
-    return ColorSpaceSamples(Color(linear), Color(mesh), lerp(Color.Red, Color.Blue, 0.5f))
+    return ColorSpaceSamples(Color(linear), Color(mesh), gpuMesh, lerp(Color.Red, Color.Blue, 0.5f))
 }
 
 @Composable
-private fun ColorSpaceCard(compat: Boolean) {
+private fun ColorSpaceCard(compat: Boolean, support: ColorSupport) {
     val density = LocalDensity.current
     val meshPainter = remember { redBlueMeshPainter() }
     val displayPainter = rememberDisplayPainter(meshPainter, compat)
     var samples by remember { mutableStateOf<ColorSpaceSamples?>(null) }
 
     LaunchedEffect(density, compat) {
-        samples = sampleMidpoints(density, compat)
+        // GPU 오프스크린 렌더가 섞여 있어 메인 스레드를 막지 않게 백그라운드에서
+        samples = withContext(Dispatchers.Default) { sampleMidpoints(density, compat) }
     }
 
     SectionCard(
@@ -516,24 +675,26 @@ private fun ColorSpaceCard(compat: Boolean) {
             Text(text = "측정 중…", fontSize = 12.sp, color = Color.Gray)
         } else {
             SampleRow("선형 그라데이션 가운데 픽셀", measured.linearGradient)
-            SampleRow("메시 가운데 픽셀${if (compat) " (호환 모드)" else ""}", measured.mesh)
+            measured.gpuMesh?.let { SampleRow("메시 가운데 픽셀 — 화면 경로(GPU)", it) }
+            SampleRow("메시 가운데 픽셀 — 비트맵 경로${if (compat) " (흰 Paint)" else ""}", measured.mesh)
             SampleRow("lerp(Red, Blue, 0.5f) — OkLab 기대값", measured.okLabLerp)
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            val meshGap = maxChannelGap(measured.mesh, measured.okLabLerp)
-            val linearGap = maxChannelGap(measured.linearGradient, measured.okLabLerp)
+            val meshGap = MeshGradientLab.channelGap(measured.mesh, measured.okLabLerp)
+            val gpuGap = measured.gpuMesh?.let { MeshGradientLab.channelGap(it, measured.okLabLerp) }
+            val linearGap = MeshGradientLab.channelGap(measured.linearGradient, measured.okLabLerp)
             NoteBox(
-                "OkLab 기대값과의 최대 채널 차이 — 메시 $meshGap / 선형 그라데이션 $linearGap (0~255). " +
-                    "메시 쪽이 거의 0 이면 렌더러가 OkLab 보간을 한다는 뜻이다. 메시가 #000000 이면 호환성 카드의 문제다."
+                "OkLab 기대값과의 최대 채널 차이 — 메시 ${gpuGap?.let { "화면 $it · " } ?: ""}비트맵 $meshGap / " +
+                    "선형 그라데이션 $linearGap (0~255). 메시 쪽이 거의 0 이면 렌더러가 OkLab 보간을 한다는 뜻이다. " +
+                    "메시가 #000000 이면 호환성 카드의 문제다. 두 렌더러는 섞는 자리가 다르다 — Mesh 셰이더는 픽셀마다 OkLab 으로 섞고, " +
+                    "drawVertices 는 꼭짓점(약 8px 간격)에서만 OkLab 값을 구하고 그 사이는 직선으로 잇는다. 256px 띠는 꼭짓점이 촘촘해 " +
+                    "가운데 값이 거의 같지만(차 0~1), 꼭짓점이 4개뿐인 24px 띠에서는 차이가 화면 ${support.gpu?.rowGap ?: "-"} · " +
+                    "비트맵 ${support.softwareRowGap} 로 벌어진다(호환성 카드의 렌더러 서명)."
             )
         }
     }
 }
-
-private fun maxChannelGap(a: Color, b: Color): Int = listOf(
-    abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue)
-).maxOf { (it * 255).roundToInt() }
 
 @Composable
 private fun SampleRow(label: String, color: Color) {
@@ -584,7 +745,8 @@ private fun gridColor(row: Int, column: Int): Color = MeshPalette[(row * 3 + col
 private fun GridInterpolationCard(compat: Boolean) {
     var rows by remember { mutableIntStateOf(2) }
     var columns by remember { mutableIntStateOf(2) }
-    var jitter by remember { mutableFloatStateOf(0.25f) }
+    // 흔들기는 생성자 인자가 아니므로 State 로 넘겨 Painter 블록(그리기 단계)에서 읽는다 — 슬라이더가 Painter 를 다시 만들지 않는다
+    val jitter = remember { mutableFloatStateOf(0.25f) }
     var showVertices by remember { mutableStateOf(true) }
 
     SectionCard(
@@ -644,10 +806,10 @@ private fun GridInterpolationCard(compat: Boolean) {
         )
         LabeledSlider(
             label = "흔들기",
-            valueText = "%.2f".format(Locale.US, jitter),
-            value = jitter,
+            valueText = "%.2f".format(Locale.US, jitter.floatValue),
+            value = jitter.floatValue,
             valueRange = 0f..0.45f,
-            onValueChange = { jitter = it }
+            onValueChange = { jitter.floatValue = it }
         )
         SwitchRow(label = "꼭짓점 표시", checked = showVertices, onCheckedChange = { showVertices = it })
 
@@ -655,7 +817,10 @@ private fun GridInterpolationCard(compat: Boolean) {
 
         NoteBox(
             "모양(꼭짓점 위치·곡면)은 두 모드가 똑같고 색 보간만 다르다 — 렌더러는 위치에 베지어(Bernstein) 기저를, " +
-                "색에는 bilinear 또는 Catmull-Rom 기저를 따로 쓴다. 기본값은 hasBicubicColor = false 다."
+                "색에는 bilinear 또는 Catmull-Rom 기저를 따로 쓴다. 기본값은 hasBicubicColor = false 다. " +
+                "rows · columns · hasBicubicColor 는 생성자 인자라 바뀌면 두 Painter 를 새로 만드는데, API 34+ 는 그때마다 " +
+                "생성자가 Mesh 셰이더 사양을 컴파일한다(호환성 카드의 'Painter 생성 평균' 줄). 흔들기처럼 자주 바뀌는 값은 State 로 넘겨 " +
+                "블록에서 읽으면 Painter 는 그대로 두고 그리기만 다시 한다 — 이 카드의 흔들기 슬라이더가 그렇게 돼 있다."
         )
     }
 }
@@ -665,21 +830,22 @@ private fun InterpolationPanel(
     label: String,
     rows: Int,
     columns: Int,
-    jitter: Float,
+    jitter: FloatState,
     bicubic: Boolean,
     showVertices: Boolean,
     compat: Boolean,
     modifier: Modifier = Modifier
 ) {
-    // rows·columns·hasBicubicColor 는 생성자 인자라 바뀌면 Painter 를 새로 만든다
-    val painter = remember(rows, columns, jitter, bicubic) {
+    // rows·columns·hasBicubicColor 는 생성자 인자라 바뀌면 Painter 를 새로 만든다. 흔들기는 블록에서 읽는다(그릴 때마다 실행)
+    val painter = remember(rows, columns, bicubic) {
         MeshGradientPainter(rows = rows, columns = columns, hasBicubicColor = bicubic) {
+            val currentJitter = jitter.floatValue
             for (row in 0..rows) {
                 for (column in 0..columns) {
                     setVertex(
                         row,
                         column,
-                        position = gridPosition(row, column, rows, columns, jitter),
+                        position = gridPosition(row, column, rows, columns, currentJitter),
                         color = gridColor(row, column)
                     )
                 }
@@ -698,7 +864,7 @@ private fun InterpolationPanel(
             with(displayPainter) { draw(size) }
             if (showVertices) {
                 val positions = (0..rows).flatMap { row ->
-                    (0..columns).map { column -> gridPosition(row, column, rows, columns, jitter) }
+                    (0..columns).map { column -> gridPosition(row, column, rows, columns, jitter.floatValue) }
                 }
                 drawVertexDots(positions, selected = -1)
             }
@@ -761,7 +927,8 @@ private fun Offset.normalizedOrZero(): Offset {
 }
 
 /**
- * 제어점을 생략했을 때 렌더러가 채우는 값을 같은 규칙으로 계산한다(1.12.1 바이트코드에서 옮긴 규칙).
+ * 제어점을 생략했을 때 렌더러가 채우는 값을 같은 규칙으로 계산한다(1.12.1 바이트코드에서 옮긴 규칙 — 1.13.1 소스
+ * MeshGradientConfig.inferBezierControlPointsIfRequired 와 같고, 이 단계는 두 렌더러가 공유한다).
  * 가로 방향 = normalize(오른쪽 이웃 − 왼쪽 이웃) × 0.33, left = −방향 × |왼쪽 이웃 − P|, right = 방향 × |오른쪽 이웃 − P|.
  * 세로도 같다. 테두리처럼 이웃이 없으면 자기 자신을 이웃으로 쓴다.
  * 렌더러가 채운 실제 배열은 internal 이라 읽을 수 없으므로, 아래 "추론 규칙 검증" 으로 픽셀 단위 일치를 확인한다.
@@ -815,30 +982,47 @@ private fun editorPainter(vertices: List<EditableVertex>, explicitInference: Boo
     }
 
 /**
- * 제어점을 생략한 Painter 와, 같은 자리에 inferredHandles 계산값을 직접 넣은 Painter 를 각각 그려 픽셀을 비교한다.
- * 기기와 무관하게 비교가 성립하도록 항상 흰 Paint 캔버스로 그리고, 그림이 비어 있으면(색이 거의 한 가지) 판정하지 않는다
+ * 두 그림(자동 vs 계산값 직접 지정)의 비교 문구. 그림이 비어 있으면(색이 거의 한 가지) 판정하지 않는다
  * — 두 그림이 모두 검정이면 차이 0 이 나오는 거짓 통과를 막기 위해서다.
+ */
+private fun pixelGapReport(label: String, autoPixels: IntArray, explicitPixels: IntArray): String {
+    val distinctColors = autoPixels.toSet().size
+    if (distinctColors < 16) return "$label — 판정 불가: 그림에 색이 ${distinctColors}가지뿐(빈 그림)"
+    val maxGap = MeshGradientLab.maxPixelGap(autoPixels, explicitPixels)
+    return "$label — 색 ${distinctColors}가지 · 최대 채널 차이 $maxGap" + if (maxGap == 0) " → 일치" else " → 불일치"
+}
+
+/**
+ * 제어점을 생략한 Painter 와, 같은 자리에 inferredHandles 계산값을 직접 넣은 Painter 를 각각 그려 픽셀을 비교한다.
+ * 화면 경로(GPU 오프스크린 — API 34+ 는 Mesh 셰이더)와 비트맵 경로(흰 Paint 소프트웨어 캔버스 — drawVertices) 를 따로 잰다.
+ * 비트맵 경로는 기기와 무관하게 비교가 성립하도록 흰 Paint 로 그린다.
  */
 private fun verifyInference(vertices: List<EditableVertex>, density: Density): String {
     val width = 240
     val height = 200
+    val sdk = Build.VERSION.SDK_INT
+    val gpuLine = if (gpuOffscreenAvailable()) {
+        runCatching {
+            val auto = MeshGpuOffscreen.render(width, height, density) { with(editorPainter(vertices)) { draw(size) } }
+            val explicit = MeshGpuOffscreen.render(width, height, density) {
+                with(editorPainter(vertices, explicitInference = true)) { draw(size) }
+            }
+            val autoPixels = IntArray(width * height).also { auto.bitmap.getPixels(it, 0, width, 0, 0, width, height) }
+            val explicitPixels = IntArray(width * height).also { explicit.bitmap.getPixels(it, 0, width, 0, 0, width, height) }
+            auto.bitmap.recycle()
+            explicit.bitmap.recycle()
+            pixelGapReport("화면 경로 · ${MeshGradientLab.screenRenderer(sdk)}", autoPixels, explicitPixels)
+        }.getOrElse { "화면 경로 — 측정 실패 ${it::class.simpleName}: ${it.message}" }
+    } else {
+        "화면 경로 — API 29 미만이라 GPU 오프스크린 측정 없음"
+    }
     val autoPixels = IntArray(width * height)
     val explicitPixels = IntArray(width * height)
     editorPainter(vertices).renderToBitmap(width, height, density, whiteVertexPaint = true).readPixels(autoPixels)
     editorPainter(vertices, explicitInference = true).renderToBitmap(width, height, density, whiteVertexPaint = true)
         .readPixels(explicitPixels)
-    val distinctColors = autoPixels.toSet().size
-    if (distinctColors < 16) return "판정 불가 — 그림에 색이 ${distinctColors}가지뿐(빈 그림)"
-    var maxGap = 0
-    for (i in autoPixels.indices) {
-        val a = autoPixels[i]
-        val b = explicitPixels[i]
-        for (shift in intArrayOf(0, 8, 16, 24)) {
-            maxGap = max(maxGap, abs(((a ushr shift) and 0xFF) - ((b ushr shift) and 0xFF)))
-        }
-    }
-    return "자동(생략) vs 계산값 직접 지정 — 240×200 픽셀(색 ${distinctColors}가지) 최대 채널 차이 $maxGap" +
-        if (maxGap == 0) " → 일치" else " → 불일치"
+    val bitmapLine = pixelGapReport("비트맵 경로 · ${MeshGradientLab.bitmapRenderer(sdk)}", autoPixels, explicitPixels)
+    return "자동(생략) vs 계산값 직접 지정 — 240×200 픽셀\n$gpuLine\n$bitmapLine"
 }
 
 private fun nearestVertex(vertices: List<EditableVertex>, touch: Offset, canvasSize: IntSize): Int? {
@@ -856,6 +1040,7 @@ private fun VertexEditorCard(compat: Boolean) {
     val vertices = remember { mutableStateListOf<EditableVertex>().apply { addAll(defaultEditableVertices()) } }
     var selected by remember { mutableIntStateOf(4) }
     var verification by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     val painter = remember { editorPainter(vertices) }
     val displayPainter = rememberDisplayPainter(painter, compat)
 
@@ -992,7 +1177,14 @@ private fun VertexEditorCard(compat: Boolean) {
             ) {
                 Text("초기화", fontSize = 12.sp)
             }
-            OutlinedButton(onClick = { verification = verifyInference(vertices.toList(), density) }) {
+            OutlinedButton(
+                onClick = {
+                    // 누른 순간의 꼭짓점을 복사해 두고, GPU · 소프트웨어 렌더 네 번은 백그라운드에서
+                    val snapshot = vertices.toList()
+                    verification = "측정 중…"
+                    scope.launch { verification = withContext(Dispatchers.Default) { verifyInference(snapshot, density) } }
+                }
+            ) {
                 Text("추론 규칙 검증", fontSize = 12.sp)
             }
         }
@@ -1045,15 +1237,26 @@ private class MeshDrawStats {
     var drawNanos = 0L
     var recompositions = 0
 
+    /** 렌더러와 같은 식(MeshGradientLab.subdivisions)으로 구한 분할 수가 직전 그리기와 달라진 횟수 */
+    var subdivisionChanges = 0
+    var lastSubdivisions: IntSize? = null
+
     fun record(nanos: Long) {
         draws++
         drawNanos += nanos
     }
 
-    fun drain(): Pair<Int, Long> {
-        val result = draws to drawNanos
+    fun recordSubdivisions(current: IntSize) {
+        if (lastSubdivisions != null && lastSubdivisions != current) subdivisionChanges++
+        lastSubdivisions = current
+    }
+
+    /** (그리기 횟수, 그리기 나노초 합, 분할 변경 횟수)를 돌려주고 0 으로 되돌린다 */
+    fun drain(): Triple<Int, Long, Int> {
+        val result = Triple(draws, drawNanos, subdivisionChanges)
         draws = 0
         drawNanos = 0L
+        subdivisionChanges = 0
         return result
     }
 }
@@ -1098,6 +1301,16 @@ private fun AnimatedMeshCard(compat: Boolean) {
 
         Spacer(modifier = Modifier.height(8.dp))
 
+        Text(
+            text = "지금 렌더러: " + if (compat) {
+                "drawVertices — 호환 모드의 소프트웨어 캔버스(CPU 래스터)"
+            } else {
+                MeshGradientLab.screenRenderer(Build.VERSION.SDK_INT)
+            },
+            fontSize = 11.sp,
+            fontFamily = FontFamily.Monospace,
+            color = Color(0xFF37474F)
+        )
         MeshStatsLine(stats = stats)
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -1126,9 +1339,12 @@ private fun AnimatedMeshCard(compat: Boolean) {
         Spacer(modifier = Modifier.height(8.dp))
 
         NoteBox(
-            "캔버스 리컴포지션 누적은 격자·보간·호환 모드를 바꿀 때만 오르고 재생 중에는 그대로여야 한다. 그리기 시간은 블록 실행·패치 분할·" +
-                "색 계산을 거쳐 drawVertices 가 기록될 때까지의 CPU 비용이다(기본 렌더는 GPU 래스터 시간 제외, 호환 모드는 CPU 래스터까지 포함). " +
-                "렌더러는 패치 하나를 화면에서 약 8px 간격으로 4~64등분하므로, 격자를 늘려도 삼각형 총량이 비례해 늘지는 않는다."
+            "캔버스 리컴포지션 누적은 격자·보간·호환 모드를 바꿀 때만 오르고 재생 중에는 그대로여야 한다. 그리기 시간은 메인 스레드에서 " +
+                "그리기가 기록될 때까지의 CPU 비용이고(GPU 래스터 제외, 호환 모드는 CPU 래스터까지 포함), 렌더러마다 그 안에 든 일이 다르다. " +
+                "drawVertices 는 블록 실행 · 패치 분할 · 정점마다 위치와 OkLab 색 계산까지 CPU 가 하고, Mesh 셰이더(API 34+ 화면)는 블록 실행 · " +
+                "꼭짓점 색 OkLab 변환 뒤 패치마다 uniform 을 넣고 drawMesh 를 기록할 뿐 위치와 색은 GPU 가 정점 · 픽셀마다 계산한다. " +
+                "분할 수(패치를 화면에서 약 8px 간격으로 4~64등분)는 두 렌더러가 같은 식이라 격자를 늘려도 정점 총량이 비례해 늘지 않고, " +
+                "꼭짓점이 움직여 이 값이 바뀌는 프레임마다 정점 · 색 버퍼를 — Mesh 렌더러는 패치마다 Mesh 객체까지 — 새로 만든다(1.13.1 소스)."
         )
     }
 }
@@ -1170,6 +1386,12 @@ private fun AnimatedMeshCanvas(
         val start = System.nanoTime()
         with(displayPainter) { draw(size) }
         stats.record(System.nanoTime() - start)
+        // 잰 구간 밖에서 렌더러와 같은 식으로 분할 수를 구한다 — 바뀐 프레임은 렌더러가 버퍼(Mesh 렌더러는 Mesh 객체까지)를 새로 만든다
+        val t = time.floatValue
+        val positions = (0..gridSize).flatMap { row ->
+            (0..gridSize).map { column -> auroraPosition(row, column, gridSize, t) }
+        }
+        stats.recordSubdivisions(MeshGradientLab.subdivisions(gridSize, gridSize, positions, size.width, size.height))
     }
 }
 
@@ -1180,9 +1402,11 @@ private fun MeshStatsLine(stats: MeshDrawStats) {
     LaunchedEffect(stats) {
         while (true) {
             delay(1_000)
-            val (draws, nanos) = stats.drain()
+            val (draws, nanos, subdivisionChanges) = stats.drain()
             val averageMicros = if (draws == 0) 0L else nanos / draws / 1_000
-            line = "지난 1초 그리기 ${draws}회 · 평균 ${averageMicros}µs/회 · 캔버스 리컴포지션 누적 ${stats.recompositions}회"
+            line = "지난 1초 그리기 ${draws}회 · 평균 ${averageMicros}µs/회 · 분할 바뀜 ${subdivisionChanges}회 · " +
+                "분할 ${stats.lastSubdivisions?.let { "${it.width}×${it.height}" } ?: "-"} · " +
+                "캔버스 리컴포지션 누적 ${stats.recompositions}회"
         }
     }
 
@@ -1199,7 +1423,7 @@ private fun MeshStatsLine(stats: MeshDrawStats) {
 // rows = 0 은 생성자 예외를 보여주려고 일부러 넣은 값이다(@IntRange(from = 1) 위반을 lint 가 오류로 잡는다)
 @SuppressLint("Range")
 @Composable
-private fun PitfallCard(compat: Boolean) {
+private fun PitfallCard(compat: Boolean, support: ColorSupport) {
     val density = LocalDensity.current
     val fullPainter = remember { heroMeshPainter() }
     val missingPainter = remember { heroMeshPainter(skipCenter = true) }
@@ -1292,9 +1516,26 @@ private fun PitfallCard(compat: Boolean) {
 
         PitfallTitle("4. API 29 미만 + 하드웨어 가속")
         PitfallBody(
-            "하드웨어 가속 지원표에서 drawVertices 는 API 29 부터다. 렌더러에 API 29 미만용 colors 버퍼 분기는 있지만, " +
-                "minSdk 24 앱이라면 API 24~28 기기에서 화면에 제대로 그려지는지 따로 확인해야 한다. " +
-                "이 기기: API ${Build.VERSION.SDK_INT} → ${if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) "지원 범위" else "확인 필요"}."
+            "API 33 이하 화면은 drawVertices 렌더러인데, 하드웨어 가속 지원표에서 drawVertices 는 API 29 부터다. 렌더러에 " +
+                "API 29 미만용 colors 버퍼 분기는 있지만, minSdk 24 앱이라면 API 24~28 기기에서 화면에 제대로 그려지는지 따로 확인해야 한다. " +
+                "이 기기: API ${Build.VERSION.SDK_INT} → ${
+                    when {
+                        Build.VERSION.SDK_INT >= MeshGradientLab.MESH_SHADER_API -> "화면은 Mesh 셰이더라 해당 없음"
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> "지원 범위"
+                        else -> "확인 필요"
+                    }
+                }."
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        PitfallTitle("5. API 34+ 에서도 비트맵에 그리면 다른 렌더러")
+        PitfallBody(
+            "Mesh 셰이더는 하드웨어 가속 캔버스에서만 쓴다. Canvas(bitmap) 으로 썸네일 · 공유 이미지를 만들거나 소프트웨어 레이어에 그리면 " +
+                "렌더러가 drawVertices + 기본 Paint 로 되돌아가, 화면에서는 멀쩡한 메시가 비트맵에서는 검게 나올 수 있다(Paint 색을 곱하는 기기). " +
+                "1.12.1 까지는 두 경로가 같은 렌더러라 비트맵 판정이 화면 판정을 대신할 수 있었지만, 1.13 의 API 34+ 에서는 따로 재야 한다. " +
+                "이 기기: 화면 경로 ${support.gpu?.meshDefault?.toHex() ?: "측정 없음"} · 비트맵 경로 ${support.meshDefault.toHex()} " +
+                "(가운데 픽셀) — 비트맵 쪽이 #000000 이면 이 함정에 걸린 기기다."
         )
     }
 }
