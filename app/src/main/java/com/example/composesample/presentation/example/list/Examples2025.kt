@@ -213,9 +213,9 @@ val examples2025 = listOf(
         exampleType = ConstValue.WithContextExample
     ),
     ExampleObject(
-        lastUpdate = "25. 12. 14",
-        title = "ButtonGroup (M3 Expressive)",
-        description = "Material 3 Expressive의 ButtonGroup: 애니메이션, 오버플로우, 토글 지원",
+        lastUpdate = "26. 12. 09",
+        title = "ButtonGroup (M3 Expressive · 1.5.0 실물)",
+        description = "실물 넘침 메뉴 · expandedRatio 실측 · 재생성 뒤 메뉴 + 시뮬레이션 6장",
         exampleType = ConstValue.ButtonGroupExample
     ),
     ExampleObject(
