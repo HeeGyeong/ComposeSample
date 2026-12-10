@@ -66,6 +66,48 @@ package com.example.composesample.presentation.example.component.architecture.de
  * - 기기 안 파서(CoroutineTraceLab.parseTraceFile)와 꺼낸 파일을 읽은 독립 파이썬 파서의 패킷·조각·연결 수가 같았다(패킷 38).
  *   카테고리를 모두 켜면 TraceContext.flush 가 메타 구간 'flush' 하나를 남긴다.
  *
+ * ## 리컴포지션 원인 트레이싱 — runtime-tracing 1.13 (#190, 2026-12-10)
+ * - Compose November '26 릴리스 블로그(2026-11-18, 리컴포지션 트레이싱 절): https://developer.android.com/blog/posts/jetpack-compose-november-2026-release
+ *   "For each read and write affecting composition, it records the state's string representation and stack trace …
+ *    make sure to disable it when investigating your app's performance."
+ * - 릴리스 노트: https://developer.android.com/jetpack/androidx/releases/compose-runtime
+ * - 근거 소스: runtime-tracing 1.13.1 (ComposeTracingInitializer · RecompositionTracingReceiver · ComposeTracer),
+ *   runtime 1.13.1 RecompositionTracer(@InternalComposeTracingApi — 앱은 직접 부르지 않는다), tracing-wire 2.0.5
+ *   (ConnectedProfilerTracingInitializer · ConnectedProfilerTracingReceiver · TraceDriver)
+ *
+ * 구성(RecompositionTraceLab.kt · RecompositionTracingViewModel.kt · RecompositionTracingCard.kt · RecompositionCauseWriters.kt ·
+ * RecompositionCostProbe.kt):
+ * - 의존성: androidx.compose.runtime:runtime-tracing(BOM)을 debugImplementation 으로만(2026-12-10 사용자 승인). 매니페스트의
+ *   RecompositionTracingReceiver 가 exported · 권한 없음이라 어느 앱이든 추적을 켤 수 있다. release 에는 클래스가 없어
+ *   앱 코드는 이름(문자열)으로만 다루고, 카드는 '이 빌드에 없음' 을 보인다. 해석 diff: debug 컴파일 · 런타임에 runtime-tracing,
+ *   debug 런타임의 wire-runtime 6.4.0 → 6.4.7(이 라이브러리의 CVE 제약) — release 는 그대로.
+ * - 두 스위치: ① 리컴포지션 추적(RecompositionTracingReceiver · START/STOP_RECOMPOSE_TRACING · 결과 1 성공/2 이미/3 실패)은
+ *   RecompositionTracer 를 Recomposer · 스냅숏 쓰기 관찰자에 건다. ② in-process 추적(ConnectedProfilerTracingReceiver ·
+ *   android.permission.DUMP — 셸만)은 전역 Tracer 의 범주를 켠다. 둘 다 리시버 컴포넌트 활성 여부로 저장된다.
+ *   기록은 ②가 켜져 있어야 남는다 — RecompositionTracer 의 리스너는 범주가 꺼져 있으면 바로 돌아간다.
+ * - 기록 내용: 'State read of {toString}' · 'State write of …'(추적 중인 스코프가 읽은 상태만) · 'Direct invalidation' 순간 이벤트에
+ *   콜스택(TrackEvent 55 → frames{function_name, source_file, line_number}), 'Recompose group' 구간의 flow id 가 그 그룹을 연
+ *   쓰기의 flow id 와 같다. 그룹 바로 안 구간 이름은 ComposeTracer 가 쓴 'fq 함수 이름 (파일:줄)'.
+ * - 시작 초기화: ComposeTracingInitializer 의 dependencies() 가 ConnectedProfilerTracingInitializer 를 Class.forName 으로 직접 넣어,
+ *   #124 에서 main 매니페스트로 뺀 초기화가 되살아난다(새로 설치 후 세 번 실행 → 0바이트 파일 3개). debug 매니페스트에서
+ *   ComposeTracingInitializer meta-data 를 tools:node="remove" 로 빼고(→ 0개), 카드의 '준비' 가 AppInitializer.initializeComponent 로
+ *   같은 초기화를 그때 돌린다. 켜 둔 상태(리시버 활성)면 카드를 열 때 자동으로. 대가: 카드를 열기 전 기록은 없다.
+ * - 클래스는 앱 클래스 로더(Application.classLoader.loadClass)로 찾는다 — debug 에서 Class.forName(이름)이 같은 이름을
+ *   한 줄에서는 찾고 다른 줄에서는 ClassNotFoundException 이었다(HotSwan 이 해석하는 ViewModel).
+ *
+ * 실측 (2026-12-10, Pixel 8 API 36 에뮬, debug):
+ * - 원인 잇기: A 를 쓰면 다시 그린 그룹 = CauseReaderA · CauseReaderAB, B 를 쓰면 CauseReaderB · CauseReaderAB — 읽지 않은 리더는 없다.
+ * - 쓴 줄: HotSwan 이 해석하는 함수의 쓰기는 스택 83프레임 중 인터프리터 17 · 앱 프레임 0. hotSwanCompiler.exclude 한
+ *   ExcludedCauseWriter 는 bump(RecompositionCauseWriters.kt:20). debug 에서 원인 줄을 보려면 그 파일을 제외해야 한다.
+ * - 읽기 비용(상태 51개 · 30프레임 중앙값, 조합마다 2~4번 번갈아): 둘 다 꺼짐 0.03~0.07ms · 리컴포지션 추적만 0.03~0.06ms ·
+ *   범주만 0.03~0.10ms · 둘 다 2.86~4.46ms(나머지 세 조합의 수십 배).
+ * - 파일: 범주만 켜면 읽기 · 쓰기 0, 함수 구간만(이벤트 평균 72바이트 · 비용 재기 한 번 +50KB). 둘 다 켜면 비용 재기 한 번에
+ *   읽기 약 2,100개 · +5.8MB(읽기 하나 약 2.7KB — 스택), 카드를 1분쯤 쓰면 19MB. 앱 안 파싱 19MB 255ms. 옛 파일은 adb START 가
+ *   지우기 전까지 남는다(열려 있는 파일은 남김).
+ * - 켜 둔 상태는 install -r 뒤에도 남고 앱을 지우면 사라진다. 켜 둔 채 다시 시작하면 시작 때 파일이 생기지 않고 카드를 열 때 새 파일.
+ * - 같은 파일(20.7MB)을 앱 안 파서와 독립 파이썬 파서(콜스택 · flow 디코드)로 읽어 이벤트 16,953 · 읽기 5,391 · 쓰기 80 ·
+ *   그룹 282 · 직접 무효화 208 · 함수 구간 5,355 · 읽기 스택 중앙값 19 가 같았다.
+ *
  * 결과를 실제로 보려면:
  * - Android Studio Profiler > System Trace 로 캡처하거나 `adb shell perfetto` 로 캡처한 뒤
  *   ui.perfetto.dev 에서 열면, beginSection/endSection 은 스레드 트랙 안의 중첩 슬라이스로,

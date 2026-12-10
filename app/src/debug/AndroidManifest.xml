@@ -1,11 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- debug 전용: HotSwan(핫 리로드)이 기동하면서 앱 클래스 바이트코드 기준선을 자바 힙에 채운다.
          예제가 늘어 debug 앱의 기동 직후 힙이 약 160MB(Galaxy A72 실측)가 되자, 힙 한도(heapgrowthlimit) 192MB 인
          기기·에뮬레이터(Pixel 7 Pro API 34 · Pixel Tablet API 35 AVD)에서 hotswan-baseline-fill 스레드가 OutOfMemoryError 로
          앱을 죽였다(DEBUG-HEAP-OOM-01). largeHeap 은 한도를 heapsize(512~576MB)로 올린다 — release 매니페스트에는 들어가지 않는다.
          debug 에서만 메모리 여유가 커지므로 메모리 관련 측정은 release 로 한다. -->
-    <application android:largeHeap="true" />
+    <application android:largeHeap="true">
+
+        <!-- runtime-tracing(#190, debugImplementation)의 App Startup 초기화 제거.
+             ComposeTracingInitializer 는 dependencies() 에서 ConnectedProfilerTracingInitializer 를 Class.forName 으로 직접 불러,
+             main 매니페스트에서 뺀(#124) 초기화가 되살아나 프로세스 시작마다 빈 트레이스 파일이 다시 쌓인다(에뮬 실측: 세 번 실행 → 0바이트 3개).
+             PerfettoTracing 예제의 리컴포지션 원인 카드가 같은 초기화를 쓸 때 한 번 돌린다(이미 켜 둔 상태면 카드를 열 때). -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.compose.runtime.tracing.ComposeTracingInitializer"
+                tools:node="remove" />
+        </provider>
+    </application>
 
 </manifest>

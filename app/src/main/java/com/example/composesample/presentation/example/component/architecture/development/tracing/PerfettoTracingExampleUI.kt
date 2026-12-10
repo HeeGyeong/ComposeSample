@@ -92,6 +92,7 @@ fun PerfettoTracingExampleUI(onBackEvent: () -> Unit) {
             item { SyncPitfallCard() }
             item { AsyncSafeCard() }
             item { CoroutineTracingCard() }
+            item { RecompositionTracingCard() }
             item { CounterTrackCard() }
             item { ComparisonCard() }
             item { LimitationCard() }

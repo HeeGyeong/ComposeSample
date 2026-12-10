@@ -99,6 +99,9 @@ android {
 // RuntimeColorFilterApi36 · ColorGradeMath · RuntimeColorFilterLabKt: AGSL 예제의 RuntimeColorFilter 카드(#180) — 셰이더와 같은 식을
 //   9만 6천 픽셀에 도는 CPU 거울 루프가 재작성 아래 12,666ms(제외 뒤 20.6ms), 파싱 비용 카드의 setFloatUniform 이 6.5~7.1µs(제외 뒤 1.1µs ·
 //   release 0.46~0.83µs)로 재는 값이 인터프리터 비용에 묻혔다. 처음 만든 필터의 생성 시간(@Volatile 필드)은 -1 로 남았다(Pixel 8 API 36 에뮬 debug).
+// RecompositionTraceLabKt · RecompositionTraceReader · RecompositionCostProbeKt · ExcludedCauseWriter: 리컴포지션 원인 카드(#190).
+//   ExcludedCauseWriter 는 일부러 뺀 쪽 — 해석되는 함수에서 쓰면 트레이스 스택에 앱 줄 대신 인터프리터 프레임만 남는다(MEASURE_EXCLUDED).
+//   파서는 수 MB 파일을, 비용 프로브는 읽기 시간을 재므로 인터프리터 비용이 섞이지 않게 뺀다.
 hotSwanCompiler {
     exclude("com.example.composesample.presentation.example.component.architecture.development.test.PowerAssertChecksKt")
     exclude("com.example.composesample.presentation.example.component.architecture.development.test.PowerAssertViewModel")
@@ -130,6 +133,10 @@ hotSwanCompiler {
     exclude("com.example.composesample.presentation.example.component.architecture.development.tracing.TypeCounter")
     exclude("com.example.composesample.presentation.example.component.architecture.development.tracing.ProfilingTriggerLabKt")
     exclude("com.example.composesample.presentation.example.component.architecture.development.tracing.TraceCursor")
+    exclude("com.example.composesample.presentation.example.component.architecture.development.tracing.RecompositionTraceLabKt")
+    exclude("com.example.composesample.presentation.example.component.architecture.development.tracing.RecompositionTraceReader")
+    exclude("com.example.composesample.presentation.example.component.architecture.development.tracing.RecompositionCostProbeKt")
+    exclude("com.example.composesample.presentation.example.component.architecture.development.tracing.ExcludedCauseWriter")
     exclude("com.example.composesample.presentation.example.component.ui.shapes.PolygonShapeLabKt")
     exclude("com.example.composesample.presentation.example.component.ui.shapes.CountingShape")
     exclude("com.example.composesample.presentation.example.component.ui.shapes.MorphLabState")
@@ -195,6 +202,9 @@ dependencies {
     implementation(libs.uiToolingPreview)
     implementation(libs.runtimeLiveData)
     implementation(libs.composeAnimation)
+    // 리컴포지션 원인 트레이싱(#190) — 상태 읽기 · 쓰기를 문자열 + 스택으로 Perfetto 트레이스에. 매니페스트의 RecompositionTracingReceiver 가
+    // exported(권한 없음)라 다른 앱도 추적을 켤 수 있어 debug 에만 넣는다
+    debugImplementation(libs.runtimeTracing)
 
     // ViewModel
     implementation(libs.bundles.lifecycle)

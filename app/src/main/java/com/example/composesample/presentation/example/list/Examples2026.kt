@@ -649,9 +649,9 @@ val examples2026 = listOf(
         exampleType = ConstValue.RecomposerRegistryExample
     ),
     ExampleObject(
-        lastUpdate = "26. 10. 30",
+        lastUpdate = "26. 12. 10",
         title = "Perfetto 코루틴/Flow 트레이싱",
-        description = "동기 구간의 스레드 함정을 실측하고 비동기 구간·traceCoroutine 으로 안전하게 트레이싱",
+        description = "동기 구간 스레드 함정 · traceCoroutine · 리컴포지션 원인 트레이싱(어느 쓰기가 어느 리더를 다시 그렸나) 실측",
         blogUrl = "",
         exampleType = ConstValue.PerfettoTracingExample
     ),

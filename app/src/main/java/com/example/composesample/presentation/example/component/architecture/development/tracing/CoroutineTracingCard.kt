@@ -79,7 +79,9 @@ internal fun CoroutineTracingCard() {
                 "전역 Tracer: " + (if (global.isStub) "스텁" else "설정됨") +
                     " · 라이브러리 기본 초기화가 남긴 파일 ${global.profilerTraceFiles}개 — tracing-wire 를 넣으면 App Startup 의 " +
                     "ConnectedProfilerTracingInitializer 가 프로세스 시작마다 no_backup/perfetto_traces 에 빈 파일을 하나씩 만든다" +
-                    "(실측: 세 번 실행 → 0바이트 3개). 이 앱은 매니페스트에서 그 초기화를 뺐다."
+                    "(실측: 세 번 실행 → 0바이트 3개). 이 앱은 매니페스트에서 그 초기화를 뺐다. " +
+                    "아래 리컴포지션 원인 카드(debug)를 준비하면(켜 둔 상태면 카드를 열 때) 같은 초기화가 그때 돌아 '설정됨' 으로 바뀌고 " +
+                    "파일이 하나 생긴다 — 이 줄은 위 실행 버튼을 누를 때 다시 읽는다."
             )
         }
     }
