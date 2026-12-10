@@ -31,7 +31,11 @@ package com.example.composesample.presentation.example.component.architecture.de
  * - only-syntax: 명시적 형태만 허용 (기존 코드 영향 없음, 점진적 마이그레이션에 적합)
  * - name-mismatch: 변수명과 프로퍼티명 불일치 시 경고 발생
  * - complete: 이름 기반이 기본, 위치 기반은 [] 구문으로 전환
- * - 현재 Experimental 상태. 향후 이름 기반이 기본 동작이 될 예정
+ * - 2.3.20 ~ 2.4.x 는 Experimental(플래그 필요). **Kotlin 2.5.0 에서 only-syntax 가 기본** — 단독 2.5.0 컴파일러 측정(2026-12-11):
+ *   플래그 없이 명시적 형태 `(val mail = email, …) = user` 와 `val [a, b] = user` 가 컴파일되고, only-syntax 를 주면
+ *   "the argument '-Xname-based-destructuring=only-syntax' is redundant for the current language version 2.5" 경고.
+ *   complete 는 여전히 플래그가 필요하고, 그때 `val (a, b) = pair` 는 "unresolved reference 'a' for name-based destructuring …
+ *   use the 'val [...] = ...' syntax" 오류
  *
  * ## Kotlin 2.4 Language Features (Collection Literals / Context Parameters)
  * - What's New 2.4: https://kotlinlang.org/docs/whatsnew24.html
@@ -68,6 +72,9 @@ package com.example.composesample.presentation.example.component.architecture.de
  *   다만 플래그 없는 소비자는 블록 멤버를 부르면 "the feature "companion blocks" is experimental" 오류(2.4.21 의 pre-release 오류 대신) —
  *   블록을 app 으로 옮기면 app 에도 `-Xcompanion-blocks` 가 필요하다(pre-release 표시는 없음). companion 확장은 결합 플래그라 모듈에 남는다.
  *   같은 이름 companion 확장 둘의 platform declaration clash 도 2.5.0 에서 그대로
+ * - 프로젝트를 Kotlin 2.5.0 으로 올림(2026-12-11, DEP-CURRENCY-42): 모듈 · 결합 플래그는 그대로(companion 확장은 여전히 결합 플래그뿐).
+ *   단독 2.5.0 으로 다시 확인 — 아래 제약(블록은 값 아님 · 블록 안 init · 한 클래스에 둘 다 · const 와 private var 의 static 모양)이 같은 문구 · 같은
+ *   모양이고, 결합 플래그 산출물을 플래그 없는 소비자가 부르면 pre-release 오류와 "companion blocks is experimental" 오류가 함께 난다
  * JVM 모양(단독 컴파일 javap · 기기 리플렉션 같음):
  * - 블록 `companion { const val MAX_COMPONENT; val ZERO; private var created; fun of() }` → Vector 의 `public static final int MAX_COMPONENT` ·
  *   `private static ZERO` + `public static getZERO()` · `private static created` · `public static of(int, int)`. **중첩 클래스 없음**(`Vector$Companion` 없음)
@@ -99,13 +106,14 @@ package com.example.composesample.presentation.example.component.architecture.de
  *   매퍼가 팩토리로 도메인 타입을 만든다(CLAUDE.md 데이터 클래스 규칙, Gson 누락 필드 예제)
  * - JSON 필드 순서는 ART(기기)와 JVM 이 다르다 — getDeclaredFields 순서는 명세가 정하지 않는다
  * - data class 의 private 생성자: copy() 는 2.4 까지 public(바이트코드 public final). 표시 없으면 선언 경고,
- *   @ExposedCopyVisibility 는 선언 경고만 없애고 바깥 copy() 호출 경고는 남는다 — 둘 다 "language version 2.5 부터 오류".
+ *   @ExposedCopyVisibility 는 선언 경고만 없애고 바깥 copy() 호출 경고는 남는다 — 2.4.21 은 둘 다 "language version 2.5 부터 오류"라고
+ *   예고했지만 2.5.0 은 여전히 경고 · copy 는 public 이고 문구만 "This will become an error in a future release" 로 바뀌었다(12-11 단독 2.5.0 측정).
  *   @ConsistentCopyVisibility 면 copy 도 private(리플렉션 invoke 는 IllegalAccessException)
  * - 타임아웃을 결과(TimedOut)로: 예외로 잡고 새 요청으로 재시도하면 매입사 승인 2건, 결과로 받아 같은 STAN 으로 조회하면 1건
  *
  * 본 예제의 단순화 포인트
  *  - 카드번호는 결제 테스트 번호(4111…)만 쓴다. 실제 시스템의 PCI 범위·암호화·키 관리는 다루지 않는다(원문도 "실제로는 훨씬 깊이 숨긴다").
- *  - copy() 우회는 소스 호출 대신 리플렉션으로 보인다 — 소스 호출은 2.4 에서 경고, 2.5 부터 오류라 빌드 경고 0 을 지키기 위해서다.
+ *  - copy() 우회는 소스 호출 대신 리플렉션으로 보인다 — 소스 호출은 경고(2.4.21 · 2.5.0 모두, 오류 전환은 2.5.0 이 "이후 릴리스"로 미룸)라 빌드 경고 0 을 지키기 위해서다.
  *    리플렉션 코드(CopyVisibilityProbe)는 HotSwan 인터프리터가 caller-sensitive 리플렉션을 못 해 debug 핫 리로드에서 뺐다.
  *  - 원문의 다른 패턴은 기존 예제로: ID value class → InlineValueClassExample · sealed 결과·else 삭제 → SealedDomainErrorExample ·
  *    coroutineScope/supervisorScope → StructuredConcurrencyGuardrailExample · 경계 requireNotNull → GsonMissingFieldExample

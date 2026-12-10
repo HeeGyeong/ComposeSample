@@ -213,7 +213,7 @@ private fun CopyVisibilityCard() {
 
     ExampleCard(title = "5. private 생성자 data class 의 copy()", accent = Color(0xFF6A1B9A)) {
         BodyText(
-            "생성자를 private 으로 막고 검증 팩토리(approve)만 열어 둬도, data class 가 만드는 copy() 는 Kotlin 2.4 까지 public 이다. " +
+            "생성자를 private 으로 막고 검증 팩토리(approve)만 열어 둬도, data class 가 만드는 copy() 는 Kotlin 2.5.0 에서도 public 이다. " +
                 "copy(amountMinor = -500) 한 줄이면 팩토리가 거부할 값을 가진 객체가 생긴다."
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -228,13 +228,14 @@ private fun CopyVisibilityCard() {
                 "// ⚠ 선언: non-public primary constructor is exposed via the generated 'copy()'\n" +
                 "auth.copy(amountMinor = -500)\n" +
                 "// ⚠ 호출: this 'copy()' exposes the non-public primary constructor ...\n" +
-                "//   둘 다 \"This will become an error in language version 2.5\"\n\n" +
+                "//   둘 다 \"This will become an error in a future release\"\n" +
+                "//   (2.4.21 은 \"in language version 2.5\" 라고 예고 — 2.5.0 은 오류로 바꾸지 않고 미뤘다)\n\n" +
                 "@ConsistentCopyVisibility                        // copy 도 private\n" +
                 "data class Auth private constructor(...)\n" +
                 "auth.copy(amountMinor = -500)                    // ❌ 컴파일 오류"
         )
         CaptionText(
-            "경고 문구는 Kotlin 2.4.21 단독 컴파일 실측. @ExposedCopyVisibility 는 선언 경고만 없애고 바깥 호출 경고는 남는다 — " +
+            "경고 문구는 Kotlin 2.5.0 단독 컴파일 실측(2.4.21 과 예고 문구만 다름). @ExposedCopyVisibility 는 선언 경고만 없애고 바깥 호출 경고는 남는다 — " +
                 "그래서 위 결과는 소스 호출 대신 리플렉션으로 같은 copy 를 불렀다(HotSwan 아래에서는 리플렉션이 실패해 이 부분만 핫 리로드 제외)."
         )
     }

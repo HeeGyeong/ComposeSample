@@ -41,7 +41,7 @@ internal suspend fun benchmarkRoundRobin(
     rounds: Int = BENCH_ROUNDS
 ): List<BenchStats> {
     // 1) 워밍업 — 측정하지 않는다
-    queries.forEach { it() }
+    queries.forEach { val _ = it() }
 
     val samples = List(queries.size) { mutableListOf<Double>() }
     repeat(rounds) { round ->
@@ -49,7 +49,7 @@ internal suspend fun benchmarkRoundRobin(
         for (offset in queries.indices) {
             val index = (round + offset) % queries.size
             val start = System.nanoTime()
-            queries[index]()
+            val _ = queries[index]()
             samples[index] += (System.nanoTime() - start) / 1_000_000.0
         }
     }

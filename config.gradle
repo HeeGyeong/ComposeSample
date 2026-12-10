@@ -48,8 +48,8 @@ kotlin {
         jvmTarget.set(jvmTarget.get().valueOf('JVM_17'))
     }
 
-    // Kotlin 2.3.20 Name-Based Destructuring (Experimental)
-    // 프로젝트 전역 적용은 기존 Pair/Triple 구조 분해와 충돌 → 예제에서 개념만 시연
+    // Kotlin 2.3.20 Name-Based Destructuring (2.3.20 실험 → 2.5.0 에서 only-syntax 가 기본: 명시적 형태 · val [a, b] 는 플래그 없이)
+    // complete 의 프로젝트 전역 적용은 기존 Pair/Triple 구조 분해와 충돌 → 예제에서 개념만 시연
     // 실제 적용 시: compilerOptions { freeCompilerArgs.add("-Xname-based-destructuring=complete") }
 }
 

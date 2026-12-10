@@ -77,7 +77,7 @@ open class ProcessDemoService : Service() {
             }
         }
         // 요청한 쪽 프로세스가 이미 사라졌으면 보낼 곳이 없다 — 이 프로세스까지 죽을 이유는 없으므로 무시한다
-        runCatching { msg.replyTo?.send(reply) }
+        val _ = runCatching { msg.replyTo?.send(reply) }
     }
 }
 

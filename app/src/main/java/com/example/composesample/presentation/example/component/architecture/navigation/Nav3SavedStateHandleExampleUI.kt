@@ -233,7 +233,7 @@ private fun CrashCard() {
                         savedState = backStack.map { encodeKey(it) }
                         // 2) 프로세스 재시작 후 역직렬화 시도 → 복합 객체에서 크래시
                         restoreError = try {
-                            savedState.map { decodeKey(it) }
+                            val _ = savedState.map { decodeKey(it) }
                             restored = true
                             null
                         } catch (e: Exception) {

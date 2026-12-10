@@ -131,7 +131,7 @@ private fun PowerSaveModeTab() {
         )
 
         onDispose {
-            runCatching { context.unregisterReceiver(receiver) }
+            val _ = runCatching { context.unregisterReceiver(receiver) }
         }
     }
 

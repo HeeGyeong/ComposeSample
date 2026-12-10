@@ -370,7 +370,7 @@ private fun enterPip(activity: Activity?, options: PipOptions, hint: Rect?): Str
 /** 화면을 떠날 때 자동 진입만 끈다(setAutoEnterEnabled 는 API 31 부터) */
 @RequiresApi(Build.VERSION_CODES.S)
 private fun disableAutoEnterPip(activity: Activity) {
-    runCatching {
+    val _ = runCatching {
         activity.setPictureInPictureParams(PictureInPictureParams.Builder().setAutoEnterEnabled(false).build())
     }
 }

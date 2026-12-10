@@ -65,7 +65,7 @@ class BackgroundRestrictionViewModel(application: Application) : AndroidViewMode
 
     fun stopWatching() {
         if (!watching) return
-        runCatching { getApplication<Application>().unregisterReceiver(receiver) }
+        val _ = runCatching { getApplication<Application>().unregisterReceiver(receiver) }
         watching = false
     }
 

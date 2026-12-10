@@ -158,7 +158,7 @@ fun failureRows(depth: Int = DEEP_DEPTH): List<FailureRow> = listOf(
 ).map { case ->
     // StackOverflowError 까지 결과로 보이려고 Throwable 을 잡는다 — 앱 코드에서는 Error 를 잡지 않는다
     val thrown: Throwable? = try {
-        case.block()
+        val _ = case.block()
         null
     } catch (t: Throwable) {
         t
@@ -196,7 +196,7 @@ fun depthLimit(json: Json = strictJson, upTo: Int = 1_000): DepthLimit {
     while (low < high) {
         val mid = (low + high + 1) / 2
         val thrown = try {
-            json.decodeFromString(JsonNode.serializer(), nestedNodeJson(mid))
+            val _ = json.decodeFromString(JsonNode.serializer(), nestedNodeJson(mid))
             null
         } catch (t: Throwable) {
             t
@@ -313,7 +313,7 @@ data class LeakRow(val code: String, val text: String) {
 @OptIn(ExperimentalSerializationApi::class)
 fun leakRows(): List<LeakRow> {
     fun fail(json: Json): SerializationException = try {
-        json.decodeFromString(CheckedPanCard.serializer(), LEAK_INPUT)
+        val _ = json.decodeFromString(CheckedPanCard.serializer(), LEAK_INPUT)
         error("실패해야 하는 입력이 통과했다")
     } catch (e: SerializationException) {
         e

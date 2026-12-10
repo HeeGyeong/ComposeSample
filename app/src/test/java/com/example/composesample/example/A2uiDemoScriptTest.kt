@@ -117,7 +117,7 @@ class A2uiDemoScriptTest {
     fun `틀린 메시지는 하나씩 규칙을 어긴다 — 깨진 JSON · v0_8 · id 없음 · 카탈로그 밖 타입`() {
         val (broken, version, noId, unknown) = A2uiDemoScript.badCases
         try {
-            Json.parseToJsonElement(broken.json)
+            val _ = Json.parseToJsonElement(broken.json)
             fail("깨진 JSON 이 풀리면 안 된다")
         } catch (_: Exception) {
             // 기대한 실패

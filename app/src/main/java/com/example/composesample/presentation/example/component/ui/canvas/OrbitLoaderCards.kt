@@ -1,8 +1,5 @@
 package com.example.composesample.presentation.example.component.ui.canvas
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import android.os.Build
 import android.util.Log
 import androidx.compose.animation.core.LinearEasing
@@ -51,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.composesample.BuildConfig
 import com.example.composesample.util.component.ValueSlider
+import com.example.composesample.util.findActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -302,7 +300,7 @@ private fun OrbitMapReadout(spec: OrbitSpec, inspect: Float, bob: Boolean, sort:
 @Composable
 internal fun OrbitBenchCard() {
     val view = LocalView.current
-    val window = remember(view) { view.context.findOrbitActivity()?.window }
+    val window = remember(view) { view.context.findActivity()?.window }
     val meter = remember(window) { window?.let { OrbitBenchMeter(it) } }
     DisposableEffect(meter) {
         onDispose { meter?.close() }
@@ -564,9 +562,3 @@ private fun OrbitSlider(label: String, value: Float, range: ClosedFloatingPointR
 }
 
 private fun f3(value: Float): String = "%.3f".format(Locale.ROOT, value)
-
-private tailrec fun Context.findOrbitActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findOrbitActivity()
-    else -> null
-}

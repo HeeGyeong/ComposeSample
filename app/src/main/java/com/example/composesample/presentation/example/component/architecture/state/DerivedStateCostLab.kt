@@ -284,8 +284,8 @@ class PaywallPartState(
             val annualSelected = { selected.value == PaywallPackages.Annual }
             if (config.eagerReads) {
                 // 킬 스위치: 옛 코드처럼 해석 전에 입력을 모두 읽는다 → 조건 없는 칸도 선택이 의존성에 들어간다
-                isSelected()
-                annualSelected()
+                val _ = isSelected()
+                val _ = annualSelected()
             }
             resolveLook(part, font, isSelected, annualSelected)
         }

@@ -59,7 +59,7 @@
 > **2.1.0 → 2.4.1 (2026-12-10, DEP-CURRENCY-49, approved by the user).** The Android-relevant notes since 2.1.0: 2.2.0 stops
 > putting HotSwan into release builds and profileable builds (this project only ever applied it to debug, so the release
 > classpath was already clean); 2.3.0 is Apache 2.0 with the licence check and all server contact removed; 2.4.0 adds Kotlin
-> 2.5.0 support (the HotSwan half of DEP-CURRENCY-42 — Koin's compiler plugin is still the blocker) and fixes, among others,
+> 2.5.0 support (the HotSwan half of DEP-CURRENCY-42; the Koin half went with its compiler plugin 1.3.0-Beta1 on 2026-12-11) and fixes, among others,
 > "functions returning a value class with a private constructor"; 2.4.1 fixes crashes (a `@JvmStatic` function on an object,
 > an anonymous object stored in an interface-typed field, crossinline suspend across modules). Checks run before committing
 > (Kotlin 2.4.21, Pixel 8 API 36 emulator):
@@ -85,6 +85,14 @@
 >
 > No HotSwan IDE plugin is installed in Android Studio on this machine (2024.2, 2025.2.3, 2025.3.4). Install the 2.4.1 IDE
 > plugin before using hot reload — the IDE and Gradle plugin versions must match.
+>
+> **Kotlin 2.4.21 → 2.5.0 (2026-12-11, DEP-CURRENCY-42), HotSwan unchanged at 2.4.1.** On 2.5.0 with unchanged sources the summary
+> line was identical (7993/15332, 1108/1851 siblings). After the cleanup it reads `7992/15331 methods rewritten on 1445 user
+> classes (7339 skipped); 1108/1851 _INTERP siblings emitted (754 skipped, 329 dropped-empty)` — one method fewer because
+> `OrbitLoaderCards` dropped its private copy of `findActivity`. Kotlin 2.5.0 warns when a `tailrec` function has no tail
+> calls, and only the debug compile — the one HotSwan rewrites — printed it, for `findActivity` and that copy (release still
+> compiled both to loops); `findActivity` is now a plain loop. Full render audit before/after on the Pixel 8 API 36 emulator:
+> 229/229 screens, identical sizes, no crash. `testDebugUnitTest` still passes 533/533 with the exclusions below.
 >
 > **2.0.2 → 2.1.0 (2026-10-01).** The 2.1.0 release notes (2026-09-28) are mostly IDE and iOS work; the Android-relevant
 > fixes are saves that silently vanished, screens showing "applied" over stale content and state leaking into neighbouring
@@ -795,7 +803,7 @@ Two consequences worth knowing:
 
 ## Version Requirements
 
-- **HotSwan 2.4.x (current: 2.4.1):** adds Kotlin 2.5.0 (2.3.21+ keep working, per the 2.3.0 notes), AGP 9.x, device API 28+ — runs here on Kotlin 2.4.21 / AGP 9.5.3 / Gradle 9.9.3 (see "Current Status")
+- **HotSwan 2.4.x (current: 2.4.1):** adds Kotlin 2.5.0 (2.3.21+ keep working, per the 2.3.0 notes), AGP 9.x, device API 28+ — runs here on Kotlin 2.5.0 (2.4.21 until 2026-12-11) / AGP 9.5.3 / Gradle 9.9.3 (see "Current Status")
 - **HotSwan 2.0.x–2.1.x:** Kotlin 2.3.x–2.4.x, AGP 9.x (official), IntelliJ IDEA / Android Studio 2025.1+, device API 28+ — fails on Kotlin 2.5.0 (`NoSuchMethodError` on `IrPluginContext.getMessageCollector()`)
 - **HotSwan 1.3.5–1.3.7:** Kotlin 2.4.0 or later (projects on Kotlin 2.2.x–2.3.x should stay on 1.3.4)
 - **HotSwan 1.2.1:** Kotlin 2.3.x — fails at compiler-extension registration on Kotlin 2.4.0

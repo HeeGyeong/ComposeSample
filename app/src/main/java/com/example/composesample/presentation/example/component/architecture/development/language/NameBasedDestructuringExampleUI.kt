@@ -77,7 +77,7 @@ private fun ConceptCard() {
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Kotlin 2.3.20의 실험적 기능으로, 구조 분해 선언 시 위치(componentN) 대신 " +
+                text = "Kotlin 2.3.20에 실험 기능으로 들어와 2.5.0 에서 명시적 형태가 기본이 된 기능으로, 구조 분해 선언 시 위치(componentN) 대신 " +
                         "프로퍼티 이름으로 변수를 매칭합니다. 프로퍼티 순서가 변경되어도 올바른 값이 할당됩니다.",
                 fontSize = 13.sp,
                 color = Color(0xFF424242),
@@ -177,7 +177,7 @@ private fun NameBasedSolutionCard() {
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = "= 뒤에 프로퍼티 이름을 명시하면 순서와 무관하게 올바른 값이 매칭됩니다. " +
-                        "(Experimental — 컴파일러 플래그 필요)",
+                        "(2.3.20 ~ 2.4.x 는 컴파일러 플래그 필요 · 2.5.0 부터는 플래그 없이)",
                 fontSize = 12.sp,
                 color = Color(0xFF757575),
                 lineHeight = 16.sp
@@ -186,8 +186,8 @@ private fun NameBasedSolutionCard() {
 
             CodeBlock(
                 code = "// Kotlin 2.3.20 Name-Based Destructuring\n" +
-                        "// 컴파일러 플래그: -Xname-based-destructuring\n\n" +
-                        "// explicit form (only-syntax / name-mismatch)\n" +
+                        "// 2.5.0 부터 only-syntax 가 기본 — 이 형태는 플래그 없이 컴파일된다\n\n" +
+                        "// explicit form (only-syntax / name-mismatch / complete)\n" +
                         "(val mail = email, val name = username) = user\n" +
                         "// mail → user.email = \"alice@example.com\" ✅\n" +
                         "// name → user.username = \"alice\"          ✅\n\n" +
@@ -306,7 +306,7 @@ private fun CompilerModesCard() {
             Spacer(modifier = Modifier.height(12.dp))
 
             val modes = listOf(
-                Triple("only-syntax", "명시적 형태만 허용", "기존 코드 영향 없음. 점진적 마이그레이션에 안전"),
+                Triple("only-syntax", "명시적 형태만 허용 — 2.5.0 부터 기본값", "기존 코드 영향 없음. 점진적 마이그레이션에 안전"),
                 Triple("name-mismatch", "이름 불일치 시 경고", "기존 위치 기반도 동작하지만 불일치를 감지"),
                 Triple("complete", "val (a, b)가 이름 기반으로 재정의", "Pair/Triple 등 이름 불일치 시 컴파일 오류. 위치 기반은 val [a, b]로 전환")
             )
@@ -361,7 +361,7 @@ private fun SummaryCard() {
                 "위치 기반 구조 분해는 프로퍼티 순서에 의존 → 리팩토링 시 조용한 버그 유발 가능",
                 "이름 기반 구조 분해는 val (local = property) 형태로 프로퍼티를 명시적으로 매칭",
                 "complete 모드에서 기존 위치 기반은 val [a, b] = obj 구문으로 유지",
-                "현재 Experimental 상태 — Kotlin 팀은 향후 이름 기반을 기본으로 전환할 예정",
+                "Kotlin 2.5.0 에서 only-syntax 가 기본이 됐다 — 명시적 형태 · val [a, b] 는 플래그 없이, complete 는 여전히 플래그 필요",
                 "프로젝트 적용 시 기존 Pair/Triple/when 구조 분해와의 충돌 여부를 사전 확인할 것"
             )
             bullets.forEach { bullet ->

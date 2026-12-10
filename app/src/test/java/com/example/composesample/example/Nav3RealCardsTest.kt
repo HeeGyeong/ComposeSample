@@ -118,7 +118,7 @@ class Nav3RealCardsTest {
     fun `람다를 가진 키도 컴파일은 되지만 저장(직렬화)에서 SerializationException`() {
         val key = LambdaKey("Alice") {}
         try {
-            json.encodeToString(LambdaKey.serializer(), key)
+            val _ = json.encodeToString(LambdaKey.serializer(), key)
             fail("람다 필드가 직렬화되면 안 된다")
         } catch (e: SerializationException) {
             assertTrue(e.message.orEmpty(), e.message.orEmpty().contains("Function0"))

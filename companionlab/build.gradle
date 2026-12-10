@@ -9,7 +9,7 @@
 // app 은 Java 진입점(CompanionLab — JDK 타입만 주고받음)만 부른다. 그러면 app 의 컴파일 옵션 · 클래스 산출물은 그대로다
 // (모듈을 붙이기 전후 app 클래스 · KSP 산출물 해시 비교 — language/exampleGuide.kt 의 #126 절).
 //
-// Kotlin 2.5.0(단독 컴파일러로 2026-12-03 확인 — 프로젝트는 플러그인 호환 문제로 2.4.21 유지): 블록만 켜는 -Xcompanion-blocks 산출물은 pre-release 가
+// Kotlin 2.5.0(단독 컴파일러로 2026-12-03 확인, 프로젝트는 2026-12-11 에 2.5.0 으로 올림 — 이 모듈 · 결합 플래그는 그대로): 블록만 켜는 -Xcompanion-blocks 산출물은 pre-release 가
 // 아니고(xi 48) 결합 플래그는 여전히 xi 50. 플래그 없는 소비자는 블록 멤버를 부르지 못해("companion blocks" is experimental) 블록을 app 으로 옮기면
 // app 에도 -Xcompanion-blocks 가 필요하다(pre-release 표시는 없음). companion 확장은 결합 플래그라 이 모듈에 남는다.
 plugins {

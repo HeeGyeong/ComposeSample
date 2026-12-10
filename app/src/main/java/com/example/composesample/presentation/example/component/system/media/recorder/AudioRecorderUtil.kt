@@ -42,7 +42,7 @@ fun finishMediaRecorder(
     val stopped = runCatching { recorder.stop() }
         .onFailure { Log.e("AudioRecorder", "녹음 종료 실패: ${it.message}", it) }
         .isSuccess
-    runCatching { recorder.reset() }
+    val _ = runCatching { recorder.reset() }
     recorder.release()
     mediaRecorder.value = null
     return stopped

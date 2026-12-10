@@ -75,12 +75,12 @@ fun AudioRecorderExampleUI(
     DisposableEffect(Unit) {
         onDispose {
             mediaRecorder.value?.apply {
-                runCatching { stop() }
+                val _ = runCatching { stop() }
                 release()
             }
             mediaRecorder.value = null
             mediaPlayer.value?.apply {
-                runCatching { if (this.isPlaying) stop() }
+                val _ = runCatching { if (this.isPlaying) stop() }
                 release()
             }
             mediaPlayer.value = null

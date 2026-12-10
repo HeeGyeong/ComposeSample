@@ -11,12 +11,19 @@ A human-readable collection of **intentional deferrals, version constraints, and
 - Koin 4.2.2 also lifts the `androidx.lifecycle` stack to 2.10.0, which the catalog now declares (appcompat 1.7.1, which it also requires, was already declared after Coil 3.5.0).
 - Later raised by DEP-CURRENCY-02, so the versions above are history: appcompat 1.8.0 (`6f476c2e`, 2026-09-22), the lifecycle stack 2.11.0 (`d1404947`) and navigation-compose 2.10.2 (`52aa2b32`, both 2026-09-29).
 
-### Kotlin 2.5.0 — deferred (checked 2026-12-03, DEP-CURRENCY-42)
-- Kotlin 2.5.0 (released 2026-12-02) breaks two compiler plugins of this build, both already on their newest release:
-  - The HotSwan compiler plugin 2.1.0 (and 2.3.0, tried locally without committing) calls `IrPluginContext.getMessageCollector()`, which 2.5.0 removed. `:coordinator:compileDebugKotlin` fails with `NoSuchMethodError`, so there is no debug build. **Resolved on 2026-12-10**: HotSwan is now 2.4.1 (DEP-CURRENCY-49), which supports Kotlin 2.5.0 — a temporary 2.5.0 + 2.4.1 trial on 2026-12-08 compiled every module's debug and release.
-  - The Koin Compiler Plugin 1.2.3 (and 1.2.4 of 2026-12-07, whose verified list still ends at 2.4.20) warns that 2.5.0 is newer than its newest verified version (2.4.20), falls back to the 2.4.20 adapter, and then reports `KOIN-D002 Missing definition: com.example.core.navigation.Navigation` three times in `ViewModelModule.kt` for a definition that another module provides, so `:app:compileReleaseKotlin` fails too.
-- Upgrading needs both plugins to support Kotlin 2.5; since HotSwan 2.4.1 only the Koin Compiler Plugin is left. The alternative, turning HotSwan off and dropping the compile-time DI check, is a different decision from a version bump, so Kotlin stays on 2.4.21.
-- Checked meanwhile with the standalone 2.5.0 compiler for the companion blocks example (#126): `-Xcompanion-blocks` (blocks only) does not mark the output as pre-release (metadata `xi` 48) while the combined flag still does (`xi` 50), and a consumer compiled without the flag cannot call a block member ("the feature 'companion blocks' is experimental", instead of 2.4.21's pre-release error). Moving the block code into app would therefore need `-Xcompanion-blocks` on app as well, which does not mark app's classes as pre-release.
+### Kotlin 2.5.0 — done (deferred 2026-12-03, upgraded 2026-12-11, DEP-CURRENCY-42)
+- Kotlin 2.5.0 (released 2026-12-02) first broke two compiler plugins of this build:
+  - The HotSwan compiler plugin 2.1.0 (and 2.3.0, tried locally without committing) calls `IrPluginContext.getMessageCollector()`, which 2.5.0 removed, so `:coordinator:compileDebugKotlin` failed with `NoSuchMethodError`. Resolved by HotSwan 2.4.1 (2026-12-10, DEP-CURRENCY-49).
+  - The Koin Compiler Plugin 1.2.3 and 1.2.4, whose verified Kotlin list ended at 2.4.20, fell back to the 2.4.20 adapter and reported `KOIN-D002 Missing definition: com.example.core.navigation.Navigation` three times in `ViewModelModule.kt` for a definition that another module provides, so `:app:compileReleaseKotlin` failed too. Resolved by 1.3.0-Beta1 (next item).
+- Upgraded on 2026-12-11 (approved by the user) together with the Koin Compiler Plugin 1.3.0-Beta1. Checked before committing: resolution changes only Kotlin's own coordinates (stdlib, compiler and build tools, the compose / serialization / parcelize / power-assert plugins and runtimes, kotlin-test) and the Koin plugin coordinate; KSP output byte-identical; the same 4,123 app release classes (one synthetic lambda class renamed, from the now lazily initialised `ComposableSingletons`) with identical total `Composer` call counts; the HotSwan summary line unchanged (7,993 / 15,332 methods); the same Koin diagnostics as 1.2.4 for six mutations.
+- New warnings on 2.5.0, cleaned up in the same commit: the unused-return-value checker, now on by default, flagged 31 intentional discards (26 in app, 2 unit tests, 3 instrumented tests — `runCatching { … }` around cleanup calls, calls made only to see whether they throw), now written `val _ = …` (bytecode unchanged); and only the debug compile (the one HotSwan instruments) warned that `tailrec` found no tail calls in `findActivity` and its copy in `OrbitLoaderCards` — `findActivity` is now a loop and `OrbitLoaderCards` uses it.
+- The companion blocks example (#126) keeps its own module (ARCH-06): 2.5.0 accepts the blocks-only `-Xcompanion-blocks`, whose output is not pre-release (metadata `xi` 48), but companion **extensions** still need the combined flag, which still marks every class pre-release (`xi` 50). A consumer compiled without a flag now gets both the pre-release error and "the feature 'companion blocks' is experimental", so even block-only code would need `-Xcompanion-blocks` on app.
+
+### Koin Compiler Plugin 1.3.0-Beta1 — a pre-release on purpose (2026-12-11, DEP-CURRENCY-42)
+- **Current**: `io.insert-koin.compiler.plugin` 1.3.0-Beta1 (released 2026-12-08), the first release whose verified Kotlin list includes 2.5.0 (2.3.20 · 2.4.0 · 2.4.10 · 2.4.20 · 2.4.21 · 2.5.0, with a new `Kotlin250Adapter`). The Koin runtime stays on 4.2.2.
+- **Why a Beta**: no stable release supports Kotlin 2.5 yet, and the user chose it over keeping Kotlin on 2.4.21. The plugin only runs at compile time.
+- **Unchanged caveat**: a module list chosen at runtime still turns off D001 / D002 for the whole compilation unit without a word in a default build (`KOIN-W003` only with `userLogs = true`), as on 1.2.4 — see `DIRules.md`. The new `KOIN-S002` (`create()` without a function reference) does not apply: this app does not call `create()`.
+- **Next**: move to 1.3.0 once it is released; the currency scan should report the stable release.
 
 ### androidx.web 1.0.0-alpha01 — kept below alpha02 on purpose (2026-12-10, #170)
 - **Current**: `androidx.web:web:1.0.0-alpha01` for the WebContent example (dependency approved by the user on 2026-12-10). `app/lint.xml` ignores `GradleDependency` for `androidx.web` only.
@@ -97,13 +104,13 @@ HotSwan's "SKIPPED" notices for app stood at 115 after the 2026-12-07 audit work
 > The two "Open 🟢" rows were cleared the next day by RES-UNUSED-01 (`365002dc`, 17 unused resources) and LINT-COSMETIC-01
 > (`89f30399`, 80 cosmetic issues), and LINT-AUTOBOXING-01 (`a990a367`) followed on 2026-09-18.
 
-**Current baseline (2026-12-10, after DEP-CURRENCY-49 · 50): 0 errors / 21 warnings + 1 hint (release: 9 warnings + 1 hint).** Version notices come from lint's network lookups, so
+**Current baseline (2026-12-11, after DEP-CURRENCY-42 — unchanged since DEP-CURRENCY-49 · 50): 0 errors / 21 warnings + 1 hint (release: 9 warnings + 1 hint).** Version notices come from lint's network lookups, so
 they appear and disappear without code changes; compare the issue list, not only the count.
 
 | Issue | Count | Verdict |
 |-------|-------|---------|
 | `ObsoleteSdkInt` | 20 | **Do not "fix"** — same reason as above (debug minSdk 26 from HotSwan, release minSdk 24); release reports 8 |
-| `NewerVersionAvailable` | 0 | The HotSwan compiler notice (2.2.0 → 2.3.0 → 2.4.1) went away with DEP-CURRENCY-49 on 2026-12-10, and the three Coil 3.7.0 notices with DEP-CURRENCY-50 the same day. kotlinx-serialization 1.13.0 (2 notices, DEP-CURRENCY-27) and `AndroidGradlePluginVersion` for Gradle 9.9.1 (1 notice, DEP-CURRENCY-28) went away on 2026-11-18. The four Kotlin 2.5.0 plugin notices (2026-12-03) are ignored in `app/lint.xml` because the upgrade is deferred (DEP-CURRENCY-42); molecule 2.3.0 went away with DEP-CURRENCY-44 |
+| `NewerVersionAvailable` | 0 | The HotSwan compiler notice (2.2.0 → 2.3.0 → 2.4.1) went away with DEP-CURRENCY-49 on 2026-12-10, and the three Coil 3.7.0 notices with DEP-CURRENCY-50 the same day. kotlinx-serialization 1.13.0 (2 notices, DEP-CURRENCY-27) and `AndroidGradlePluginVersion` for Gradle 9.9.1 (1 notice, DEP-CURRENCY-28) went away on 2026-11-18. The four Kotlin 2.5.0 plugin notices (2026-12-03) went away with the upgrade on 2026-12-11 (DEP-CURRENCY-42 — the `app/lint.xml` ignore was removed); molecule 2.3.0 went away with DEP-CURRENCY-44 |
 | `GradleDependency` | 0 | biometric / biometric-compose 1.4.0-rc01 (2 notices) went away with DEP-CURRENCY-31 on 2026-11-23, and `AndroidGradlePluginVersion` for AGP 9.5.2 (2 notices, seen in the 2026-11-23 gate) with DEP-CURRENCY-36. The A2UI (4) and Embedded Photo Picker (3) notices of 2026-12-03 went away the same day with DEP-CURRENCY-45 · 46. The compose-bom / material / material3 notices (4) went away with DEP-CURRENCY-35 (BOM 2026.11.01, compileSdk 37.1); lifecycle 2.11.1 (4) and navigation3 1.2.2 (2) appeared on 2026-11-20 and went away the same day (DEP-CURRENCY-32 · 33) |
 | `OldTargetApi` | 1 | targetSdk 35 is the value `CLAUDE.md` fixes for this project |
 | `ReportShortcutUsage` (hint) | 1 | The shortcut example adds dynamic shortcuts but does not report their use; ranking hints are not part of that example |
@@ -121,12 +128,10 @@ in release builds"), which made `assembleRelease` fail with three errors in
 the check is suppressed on that one composable with a comment stating why. Found by the 2026-09-16 pre-work run —
 `assembleDebug` never surfaced it because lint-vital only runs on release.
 
-### LINT-KOTLIN25-NOTICE-01 — `NewerVersionAvailable` for Kotlin 2.5.0 only (2026-12-03)
+### LINT-KOTLIN25-NOTICE-01 — `NewerVersionAvailable` for Kotlin 2.5.0 only (2026-12-03, removed 2026-12-11)
 
-`app/lint.xml` ignores the four "newer version … than 2.4.21 is available: 2.5.0" notices for the Kotlin Gradle plugins
-(`kotlin.jvm`, `plugin.compose`, `plugin.power-assert`, `plugin.serialization`). The upgrade is deferred because two compiler
-plugins break on 2.5.0 (see "Kotlin 2.5.0 — deferred"). The pattern matches 2.5.0 alone, so a 2.5.x patch or 2.6 shows up
-again in lint; remove the entry when both plugins support Kotlin 2.5.
+`app/lint.xml` ignored the four "newer version … than 2.4.21 is available: 2.5.0" notices for the Kotlin Gradle plugins
+while the upgrade was deferred. The entry was removed with the upgrade to Kotlin 2.5.0 (DEP-CURRENCY-42).
 
 ## Open bugs
 

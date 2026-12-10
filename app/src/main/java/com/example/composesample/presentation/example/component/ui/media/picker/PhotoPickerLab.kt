@@ -390,7 +390,7 @@ class PhotoPickerLab(private val context: Context) {
         val saved = loadSaved()?.uris?.toSet().orEmpty()
         var released = 0
         context.contentResolver.persistedUriPermissions.filter { it.uri in saved }.forEach {
-            runCatching {
+            val _ = runCatching {
                 context.contentResolver.releasePersistableUriPermission(it.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 released++
             }

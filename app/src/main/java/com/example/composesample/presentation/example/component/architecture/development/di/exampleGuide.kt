@@ -4,18 +4,19 @@ package com.example.composesample.presentation.example.component.architecture.de
  * Koin Compiler Plugin 예제 참고 자료 (KoinCompilerPluginExampleUI · KoinCompilerPluginLab.kt)
  *
  * ## 개요
- * Koin Compiler Plugin(`io.insert-koin.compiler.plugin` 1.2.4)은 KSP 가 아니라 **Kotlin 컴파일러 플러그인**이다.
+ * Koin Compiler Plugin(`io.insert-koin.compiler.plugin` 1.3.0-Beta1)은 KSP 가 아니라 **Kotlin 컴파일러 플러그인**이다.
  * startKoin · koinApplication 진입점마다 DI 그래프를 맞춰 보고, 빠진 정의를 빌드 오류로 낸다. 2026-11-05(#106) 이 앱에 실제로 적용했다 —
  * 그전의 이 예제는 KSP 판(koin-annotations + koin-ksp-compiler) 애노테이션을 의존성 없이 글로만 설명하는 화면이었다.
  *
  * - 저장소 · README: https://github.com/InsertKoinIO/koin-compiler-plugin
+ * - 1.3.0-Beta1 릴리스(2026-12-08 — Kotlin 2.3.20 ~ 2.5.0 · 2.5.0 전용 어댑터 · 2.5.0 에서 singleOf · factoryOf 에 잘못 나던 D001 · D002 수정 · create() 를 함수 참조 없이 부르면 KOIN-S002): https://github.com/InsertKoinIO/koin-compiler-plugin/releases/tag/1.3.0-Beta1
  * - 1.2.4 릴리스(2026-12-07 — 컴파일 안전성 메모(W003 · W006 · W009~W015)는 userLogs 일 때만 · 다른 모듈 최상위 함수 등록 · W016 · W017 · M002): https://github.com/InsertKoinIO/koin-compiler-plugin/releases/tag/1.2.4
  * - 1.2.3 릴리스(2026-11-05 — 진단마다 file:line:column · 다른 Gradle 모듈 정의의 D001 위치 · W012~W015): https://github.com/InsertKoinIO/koin-compiler-plugin/releases/tag/1.2.3
  * - 1.2.2 릴리스(2026-11-04): https://github.com/InsertKoinIO/koin-compiler-plugin/releases/tag/1.2.2
  * - 1.2.1 릴리스(Kotlin 2.4.20 지원 · 버전 검사 엄격화): https://github.com/InsertKoinIO/koin-compiler-plugin/releases/tag/1.2.1
- * - 컴파일 안전성 규칙: https://github.com/InsertKoinIO/koin-compiler-plugin/blob/1.2.4/docs/COMPILE_TIME_SAFETY.md
- * - 지원 Kotlin 목록: https://github.com/InsertKoinIO/koin-compiler-plugin/blob/1.2.4/supported-kotlin-versions.txt
- * - KSP 판에서 옮기기: https://github.com/InsertKoinIO/koin-compiler-plugin/blob/1.2.4/docs/MIGRATION_FROM_KSP.md
+ * - 컴파일 안전성 규칙: https://github.com/InsertKoinIO/koin-compiler-plugin/blob/1.3.0-Beta1/docs/COMPILE_TIME_SAFETY.md
+ * - 지원 Kotlin 목록: https://github.com/InsertKoinIO/koin-compiler-plugin/blob/1.3.0-Beta1/supported-kotlin-versions.txt
+ * - KSP 판에서 옮기기: https://github.com/InsertKoinIO/koin-compiler-plugin/blob/1.3.0-Beta1/docs/MIGRATION_FROM_KSP.md
  *
  * ## 적용 (gradle/libs.versions.toml · build.gradle · app/build.gradle)
  * - `koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koinCompilerPlugin" }` → app 에만 적용.
@@ -116,4 +117,16 @@ package com.example.composesample.presentation.example.component.architecture.de
  *   삭제는 둘 다 빌드 통과인데, 1.2.3 이 찍던 'w: KoinCompilerPluginLab.kt:46:60 [KOIN-W003] Graph not verifiable at compile time' 이
  *   1.2.4 기본 빌드에서는 사라졌다 — 임시로 userLogs = true 를 켜자 같은 줄이 다시 나왔다. 즉 검사가 꺼지는데 기본 빌드는 아무 말도 없다
  *   (다른 진입점까지 꺼지는 것은 문서에 없는 동작 그대로). Kotlin 2.4.21 버전 경고 한 줄은 1.2.4 에서도 컴파일마다 그대로
+ *
+ * ## 1.2.4 → 1.3.0-Beta1 상향 + Kotlin 2.4.21 → 2.5.0 (2026-12-11, DEP-CURRENCY-42 — 사용자 승인, Beta 채택)
+ * - 왜 Beta: 1.2.4 + Kotlin 2.5.0 은 검증 목록(2.4.20 까지) 밖이라 2.4.20 어댑터로 진행하다, 다른 모듈(core)이 주는 Navigation 정의를
+ *   ViewModelModule.kt 에서 KOIN-D002 로 3번 잘못 잡아 :app:compileReleaseKotlin 이 실패했다(2026-12-03). 2.5.0 을 받는 판은 아직
+ *   1.3.0-Beta1 뿐이다. 플러그인은 컴파일 때만 돈다 — 런타임 koin 4.2.2 는 그대로
+ * - jar 안 kotlin-version-adapters.properties: 2.3.20 · 2.4.0 · 2.4.10 · 2.4.20 · 2.4.21 · 2.5.0 — 2.5.0 은 새 Kotlin250Adapter. 버전 경고 줄은 사라졌다
+ * - 해석 변화: app 의 kotlinCompilerPluginClasspath* 4곳의 플러그인 좌표뿐(나머지는 Kotlin 자체 좌표 2.4.21 → 2.5.0)
+ * - 같은 변이를 1.3.0-Beta1 · Kotlin 2.5.0 에서(줄을 비워 번호 유지): 변이 없음 통과 · CartClock 삭제(D001 21:1 + D002 55:73) · Gson 삭제
+ *   (D002 ApiModule.kt:24:34) · SSEViewModel 삭제(D002 SSEExampleUI 50:38 · ReverseLazyColumnExampleUI 53:38 · 180:38) · A ↔ B 순환(D004
+ *   같은 문구) — 1.2.4 기록과 위치 · 문구가 같다. 실행 중 모듈 목록 + CartClock 삭제는 여전히 기본 빌드 통과 · 출력 없음, userLogs = true 를
+ *   임시로 켜면 W003 이 그 if 식 자리를 가리킨다(1.2.4 와 같은 동작). 이 앱은 create() 를 쓰지 않아 새 KOIN-S002 는 닿지 않는다
+ * - 화면(Pixel 8 API 36 에뮬 debug, 상향 전후 APK): 1 · 3번 카드의 실행 결과가 글자까지 같다 — 바뀐 줄은 이 상향에서 고친 문구뿐
  */

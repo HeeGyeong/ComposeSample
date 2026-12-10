@@ -67,7 +67,7 @@ fun KoinCompilerPluginExampleUI(onBackEvent: () -> Unit) {
 private fun OverviewCard() {
     SectionCard(title = "빌드가 DI 그래프를 검사한다") {
         BodyText(
-            "Koin Compiler Plugin 1.2.4 는 KSP 가 아니라 **Kotlin 컴파일러 플러그인**이다. app/build.gradle 에 플러그인 한 줄을 " +
+            "Koin Compiler Plugin 1.3.0-Beta1 은 KSP 가 아니라 **Kotlin 컴파일러 플러그인**이다. app/build.gradle 에 플러그인 한 줄을 " +
                 "걸면 compileDebugKotlin · compileReleaseKotlin 이 startKoin · koinApplication 진입점마다 그래프를 맞춰 보고, " +
                 "빠진 정의를 **빌드 오류**로 낸다. 이 화면의 그래프는 모두 이 앱에서 실제로 컴파일 · 실행된 것이다."
         )
@@ -222,9 +222,9 @@ private fun RuntimeGapCard() {
         Spacer(modifier = Modifier.height(4.dp))
         BodyText(
             "modules(if (flag) a else b) 는 빌드를 통과한다. 그런데 컴파일 단위에 이런 진입점이 **하나라도** 있으면 " +
-                "다른 진입점의 검사까지 꺼졌다 — checkoutModule 에서 single<CartClock>() 을 지워도(D001) 빌드가 통과했다(1.2.2 · 1.2.3 · " +
-                "1.2.4 같음, 1.2.2 에서는 Gson 정의 삭제(D002)도 통과). 이를 알리는 KOIN-W003 경고는 1.2.3 까지 기본으로 찍혔지만 " +
-                "1.2.4 부터는 koinCompiler { userLogs = true } 일 때만 보인다 — 기본 빌드는 아무 말 없이 검사를 건너뛴다. " +
+                "다른 진입점의 검사까지 꺼졌다 — checkoutModule 에서 single<CartClock>() 을 지워도(D001) 빌드가 통과했다(1.2.2 ~ 1.2.4 · " +
+                "1.3.0-Beta1 같음, 1.2.2 에서는 Gson 정의 삭제(D002)도 통과). 이를 알리는 KOIN-W003 경고는 1.2.3 까지 기본으로 찍혔지만 " +
+                "1.2.4 부터(1.3.0-Beta1 도) koinCompiler { userLogs = true } 일 때만 보인다 — 기본 빌드는 아무 말 없이 검사를 건너뛴다. " +
                 "목록은 listOf · + 로 고정해 둔다."
         )
     }
@@ -239,7 +239,7 @@ private fun AppWideCard() {
         TableRow("추가 클래스", "org.koin.plugin.hints 힌트 — 모듈마다 1개, 앱 8 + 이 예제 3 = 11개(release 는 minify 를 끄고 있어 dex 에 그대로 들어간다)")
         TableRow("진입점", "startKoin { loadKoinModules(…) } → modules(KoinModules + CleanArchitectureAddModules)")
         TableRow("HotSwan", "SKIPPED 84 → 85 — 늘어난 1개는 예외 사슬이 release 와 달라 일부러 제외한 이 Lab 파일")
-        TableRow("빌드 로그", "컴파일마다 'Kotlin 2.4.21 is newer than the newest verified version' 경고 한 줄")
+        TableRow("빌드 로그", "1.2.4 · Kotlin 2.4.21 은 컴파일마다 'Kotlin 2.4.21 is newer than the newest verified version' 경고 한 줄 → 1.3.0-Beta1 · 2.5.0 에서 0")
         Spacer(modifier = Modifier.height(6.dp))
         CaptionText(
             "진입점을 바꾼 이유: loadKoinModules 형태도 동작은 같다(둘 다 koin.loadModules(allowOverride = true) 뒤 eager 생성 — " +
@@ -257,17 +257,16 @@ private fun AppWideCard() {
 
 @Composable
 private fun KotlinCompatCard() {
-    SectionCard(title = "5. Kotlin 2.4.21 — 검증 목록 밖이지만 바뀐 곳이 없다") {
-        TableRow("확인", "결과", isHeader = true)
-        TableRow("검증 목록", "2.3.20 · 2.4.0 · 2.4.10 · 2.4.20 — 목록 밖 버전은 경고 후 가장 가까운 어댑터(2.4.20)로 진행")
-        TableRow("컴파일러 jar 비교", "2.4.20 → 2.4.21: 클래스 26,016개 중 8개만 다름(모두 JS · Wasm 백엔드), 추가 · 삭제 0")
-        TableRow("ABI 검사", "플러그인의 Kotlin 멤버 참조 476개 — 2.4.21 누락 0. 대조로 1.2.0 ↔ 2.4.20 은 노트대로 4건 누락")
-        TableRow("실제 실행 jar", "kotlin-compiler-embeddable 은 두 버전 모두 getPsi 1건만 다름 — 플러그인이 LinkageError 를 잡아 넘기는 의도된 경로")
-        TableRow("실행", "단독 프로젝트 2.4.20 · 2.4.21 에서 같은 D001 · 같은 실행 결과")
+    SectionCard(title = "5. Kotlin 버전 — 플러그인의 검증 목록이 Kotlin 을 묶는다") {
+        TableRow("조합", "결과", isHeader = true)
+        TableRow("1.2.4 검증 목록", "2.3.20 · 2.4.0 · 2.4.10 · 2.4.20 — 목록 밖 버전은 경고 후 가장 가까운 어댑터(2.4.20)로 진행")
+        TableRow("1.2.4 + 2.4.21", "컴파일러 jar 2.4.20 → 2.4.21 은 클래스 26,016개 중 8개(JS · Wasm)만 다름, 플러그인의 멤버 참조 476개 누락 0 — 경고 한 줄 말고 같은 진단 · 같은 실행 결과")
+        TableRow("1.2.4 + 2.5.0", "2.4.20 어댑터로 진행하다 다른 모듈이 주는 Navigation 정의를 KOIN-D002 로 3번 잘못 잡아 release 컴파일 실패 — 그래서 Kotlin 을 2.4.21 에 묶어 뒀다")
+        TableRow("1.3.0-Beta1 + 2.5.0", "검증 목록 2.3.20 ~ 2.5.0(2.4.21 포함), 2.5.0 전용 어댑터 — 경고 0, 같은 변이 6가지(정의 삭제 3 · 순환 · 실행 중 모듈 목록 · 변이 없음)의 진단이 1.2.4 기록과 위치 · 문구까지 같다")
         Spacer(modifier = Modifier.height(6.dp))
         CaptionText(
-            "Kotlin 은 .20 패치 자리에 기능 릴리스를 낸다 — 2.4.20 이 플러그인 1.2.0 이 쓰던 컴파일러 API 4개를 깨뜨렸다. " +
-                "Kotlin 을 올릴 때는 이 플러그인의 검증 목록부터 확인한다."
+            "Kotlin 은 .20 패치 자리에 기능 릴리스를 낸다 — 2.4.20 이 플러그인 1.2.0 이 쓰던 컴파일러 API 4개를 깨뜨렸고, 2.5.0 은 1.2.4 의 " +
+                "그래프 검사를 틀리게 만들었다. Kotlin 을 올릴 때는 이 플러그인의 검증 목록부터 확인한다. 1.3.0 은 아직 Beta 라 정식이 나오면 올린다."
         )
     }
 }

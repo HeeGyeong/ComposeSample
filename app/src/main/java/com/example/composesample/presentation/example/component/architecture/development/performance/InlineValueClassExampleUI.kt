@@ -535,10 +535,10 @@ private fun PerformanceBenchmarkCard() {
                         try {
                             val times = withContext(Dispatchers.Default) {
                                 val (_, inline1) = measureInline("test") {
-                                    repeat(iterations) { it * 2 }
+                                    repeat(iterations) { val _ = it * 2 }
                                 }
                                 val (_, nonInline1) = measureNonInline("test") {
-                                    repeat(iterations) { it * 2 }
+                                    repeat(iterations) { val _ = it * 2 }
                                 }
                                 val testList = (1..1000).toList()
                                 val (_, inline2) = measureInline("filter") {

@@ -15,11 +15,14 @@ javaVersion = "21"
 # Kotlin & KSP
 # kotlin-compose 플러그인(Kotlin 2.x) 사용으로 kotlinCompilerExtension 선언 불필요.
 # 2.4.21(2026-10-08, 2.4.20 에서 패치 상향 — DEP-CURRENCY-07): JVM 리플렉션·JS·Wasm·Native·스크립트 버그 수정뿐. compose·power-assert·serialization 플러그인과 kotlin-test-junit 이 이 값을 따른다.
-# 2.5.0(2026-12-02)은 보류(DEP-CURRENCY-42, 2026-12-03 실측) — HotSwan 컴파일러 2.1.0(최신 2.3.0 도)이 2.5.0 에서 없어진
-# IrPluginContext.getMessageCollector() 를 불러 debug 컴파일이 NoSuchMethodError 로 실패하고, Koin Compiler Plugin 1.2.3(최신)은 검증 목록 밖이라
-# 2.4.20 어댑터로 내려가 다른 모듈의 정의(Navigation)를 못 찾아 KOIN-D002 오류 3건 — 두 플러그인이 2.5 를 지원하면 다시(KnownLimitations).
-# HotSwan 쪽은 2026-12-10 2.4.1 상향(DEP-CURRENCY-49)으로 풀렸다 — 남은 것은 Koin Compiler Plugin(1.2.4 도 KOIN-D002).
-kotlinVersion = "2.4.21"
+# 2.5.0(2026-12-02) — 2026-12-11 상향(DEP-CURRENCY-42, 사용자 승인 — Koin Beta 채택 포함). 12-03 에는 HotSwan 2.1.0 이
+# 없어진 IrPluginContext.getMessageCollector() 를 불러 debug 가 NoSuchMethodError, Koin Compiler Plugin 1.2.3 · 1.2.4 는 2.4.20 어댑터로 내려가
+# KOIN-D002 3건이라 보류했다 — HotSwan 2.4.1(DEP-CURRENCY-49) · Koin Compiler Plugin 1.3.0-Beta1(2.5.0 지원)로 풀렸다.
+# 2.5.0 에서 달라진 것(이 앱 기준 실측): 반환값 무시 검사가 기본 켜짐(check 모드 경고) · tailrec 최적화 실패 경고 · 이름 기반 구조 분해 기본
+# only-syntax · Compose 컴파일러의 ComposableSingletons 지연 초기화. release 클래스 4,123개의 Composer changed · changedInstance ·
+# 그룹 · 스킵 호출 수는 클래스별로 같다(이름만 바뀐 합성 람다 클래스 1개, 코드 차이는 when 낮추기 · 필드 순서 같은 일반 코드 생성).
+# 새 경고 33곳은 같은 커밋에서 정리: 일부러 버리는 반환값 31곳 → `val _ = …`(바이트코드 같음), debug(HotSwan)에서만 나던 tailrec 2곳 → findActivity 반복문.
+kotlinVersion = "2.5.0"
 # KSP 2.3.13(2026-11-02, 2.3.12 에서 패치 상향) — Room 생성 코드 40개 파일과 다시 컴파일한 클래스 7,089개(app debug/release/unitTest · data)가
 # 상향 전과 바이트 동일, 다섯 모듈의 앱 컴파일·런타임·테스트·Room 프로세서 클래스패스 변화 0. 바뀌는 것은 KSP 도구 구성
 # (kotlinCompilerPluginClasspath*·kspPluginClasspath* 의 symbol-processing-api, 그것이 끄는 kotlin-stdlib 2.3.20 → 2.4.0)뿐이고
@@ -127,7 +130,10 @@ koinAndroidxCompose = "4.2.2"
 # 2026-12-08 1.2.4(패치 — DEP-CURRENCY-48, 12/07 발행): 컴파일 안전성 메모(W003 등)는 userLogs = true 일 때만 출력 · 최상위 함수 등록 ·
 # W016 · W017 · M002. 검증 목록 그대로(2.4.20 까지). 다시 컴파일한 클래스 9,487개(힌트 22개 포함) · dex 31개 바이트 동일, 변이 5가지 진단 동일 —
 # 실행 중 모듈 목록의 W003 만 기본 빌드에서 사라짐(예제 3번 카드 문구).
-koinCompilerPlugin = "1.2.4"
+# 2026-12-11 1.3.0-Beta1(프리릴리스, 12/08 발행 — DEP-CURRENCY-42 와 함께, 사용자 승인): Kotlin 2.5.0 지원 · 2.4.21 검증 목록 편입(#152 · #148).
+# 1.2.x 는 2.5.0 에서 @Module 클래스 NoSuchMethodError · singleOf(::T) 등을 못 봐 거짓 D001/D002 — 이 앱의 Navigation D002 3건이 그것.
+# create() 에 함수 참조가 아니면 KOIN-S002 로 빌드 실패(이 앱은 create 미사용). 1.3.0 정식이 나오면 올린다(KnownLimitations).
+koinCompilerPlugin = "1.3.0-Beta1"
 # navigation-compose — Koin 3.2.2 의 전이로 들어오던 2.4.2 를 명시 선언해 두었다가 2.9.8 로 상향(DEP-NAV-01).
 # 2.10.2(2026-09-29 상향, minCompileSdk 37 · minAGP 9.1.0 — DEP-CURRENCY-02 A). savedstate 를 1.4.0 → 1.5.0 으로
 # 함께 끌어올린다(navigation-common 요구, 1.5.0 은 기능 추가만). handleDeepLink 가 엄격해졌지만 딥링크 미사용.

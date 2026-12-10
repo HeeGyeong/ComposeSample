@@ -163,7 +163,7 @@ class SSEViewModel() : ViewModel() {
                 // 참조만 덮어써, 이전 소스(스레드 · 재시도 루프)가 프로세스가 끝날 때까지 남았다
                 eventSourceHolder?.let { previous ->
                     eventSourceHolder = null
-                    runCatching { previous.close() }
+                    val _ = runCatching { previous.close() }
                 }
                 eventSourceHolder = BackgroundEventSource.Builder(
                     createEventHandler(),

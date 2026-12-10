@@ -34,7 +34,7 @@ import com.example.composesample.util.boldMarkup
  * Kotlin companion 블록 · companion 확장(실험, #126)
  * - `companion { }` 블록은 JVM 에서 클래스 자체의 static 멤버가 되고(`$Companion` 클래스 · 인스턴스 없음),
  *   `companion fun Type.f()` 확장은 소유하지 않은 타입(자바 클래스 포함)에 `Type.f()` 형태의 멤버를 붙인다.
- * - 실제 코드는 `:companionlab` 모듈에만 있다 — Kotlin 2.4.21 의 결합 플래그 `-Xcompanion-blocks-and-extensions` 가
+ * - 실제 코드는 `:companionlab` 모듈에만 있다 — 결합 플래그 `-Xcompanion-blocks-and-extensions`(2.4.21 · 2.5.0 모두)가
  *   컴파일 결과 전체를 pre-release 로 표시하므로 app 에 켜지 않고, 이 화면은 그 모듈의 자바 진입점 [CompanionLab] 만 부른다.
  * - 화면의 결과는 전부 그 모듈 코드를 이 기기에서 실행 · 리플렉션한 값이다.
  * - 참고 자료(URL/핵심 개념)는 같은 폴더 exampleGuide.kt 의 "Kotlin companion 블록 · 확장" 절.
@@ -88,7 +88,7 @@ private fun ConceptCard() {
         Spacer(modifier = Modifier.height(8.dp))
         Caption(
             "출처: Kotlin 블로그 \"The Companions to Come\"(2026-09-30) · Kotlin 2.5.0-Beta2 what's new. " +
-                "이 앱은 Kotlin 2.4.21 — 2.4.20 부터 들어 있는 결합 플래그로 실제로 컴파일해 돌린다."
+                "이 앱은 Kotlin 2.5.0 — 2.4.20 부터 들어 있는 결합 플래그로 실제로 컴파일해 돌린다(#126 은 2.4.21 에서 만들었다)."
         )
     }
 }
@@ -196,7 +196,7 @@ private fun ObjectStillNeededCard() {
         )
         Results(values)
         Spacer(modifier = Modifier.height(8.dp))
-        TableRow("확인한 것(2.4.21)", "결과", header = true)
+        TableRow("확인한 것(2.4.21 · 2.5.0 같음)", "결과", header = true)
         TableRow("블록을 값으로", "classifier 'class Vector : Any' does not have a companion object, so it cannot be used as an expression")
         TableRow("블록 안 init { }", "illegal initializer inside companion block — 초기화는 프로퍼티 초기식으로만")
         TableRow("한 클래스에 둘 다", "된다 — companion object 는 `\$Companion` 클래스로, 블록 멤버는 바깥 클래스 static 으로")
@@ -213,7 +213,7 @@ private fun FlagModuleCard() {
 
     CompanionCard("6. 왜 모듈을 따로 뒀나 — pre-release 표시") {
         Body(
-            "Kotlin 2.4.21 에는 결합 플래그 `${CompanionLab.FLAG}` 하나뿐이다. 이 플래그로 컴파일한 결과는 블록을 안 쓴 클래스까지 " +
+            "companion 확장을 켜는 플래그는 2.5.0 에도 결합 플래그 `${CompanionLab.FLAG}` 하나뿐이다. 이 플래그로 컴파일한 결과는 블록을 안 쓴 클래스까지 " +
                 "**전부 pre-release 로 표시**되고, 플래그 없는 컴파일러는 그 클래스를 직접 참조하면 읽지 못한다."
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -224,7 +224,9 @@ private fun FlagModuleCard() {
         Code(
             "// 플래그 없는 app 에서 Vector 를 직접 부르면\n" +
                 "error: class '…Vector' was compiled by a pre-release version of Kotlin\n" +
-                "       and cannot be loaded by this version of the compiler."
+                "       and cannot be loaded by this version of the compiler.\n" +
+                "// 2.5.0 은 여기에 하나를 더 붙인다\n" +
+                "error: the feature \"companion blocks\" is experimental and should be enabled explicitly."
         )
         Body(
             "그래서 플래그는 `:companionlab` 모듈에만 켜고, app 은 그 모듈의 **자바 클래스 CompanionLab**(Kotlin 메타데이터가 없음)만 " +
@@ -233,8 +235,9 @@ private fun FlagModuleCard() {
         )
         Spacer(modifier = Modifier.height(6.dp))
         Caption(
-            "2.4.21 은 블록만 켜는 `-Xcompanion-blocks` 를 \"flag is not supported by this version of the compiler\" 로 받지 않는다. " +
-                "블로그는 2.5.0 부터 그 플래그가 있고 pre-release 는 결합 플래그만 만든다고 적었다 — 2.5.0 정식으로 올릴 때 다시 확인한다(12-02 현재 RC2)."
+            "2.4.21 은 블록만 켜는 `-Xcompanion-blocks` 를 \"flag is not supported by this version of the compiler\" 로 받지 않았다. " +
+                "2.5.0 은 받고 그 결과는 pre-release 가 아니다(xi 48) — 그래도 플래그 없는 쪽은 블록 멤버를 부르지 못해(experimental 오류) " +
+                "블록을 app 으로 옮기려면 app 에도 그 플래그가 필요하다. companion 확장은 결합 플래그뿐이라 모듈을 그대로 둔다."
         )
     }
 }

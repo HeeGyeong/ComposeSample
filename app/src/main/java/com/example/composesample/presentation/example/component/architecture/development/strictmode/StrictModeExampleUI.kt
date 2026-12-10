@@ -287,7 +287,7 @@ private suspend fun detectThreadViolations(context: Context, onViolation: (Strin
         // 메인 스레드에서 동기 디스크 쓰기/읽기 → ThreadPolicy 위반
         val file = File(context.cacheDir, "strictmode_thread_demo.txt")
         file.writeText("StrictMode demo")
-        file.readText()
+        val _ = file.readText()
     } finally {
         StrictMode.setThreadPolicy(original)
     }

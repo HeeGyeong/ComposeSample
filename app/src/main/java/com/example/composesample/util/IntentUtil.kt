@@ -19,9 +19,15 @@ fun Context.startActivitySafely(intent: Intent): Boolean = try {
     false
 }
 
-/** Compose 의 Context 체인을 거슬러 호스트 Activity 를 찾는다(예제 8곳에 같은 본문으로 흩어져 있던 것을 모았다) */
-tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
+/**
+ * Compose 의 Context 체인을 거슬러 호스트 Activity 를 찾는다(예제 8곳에 같은 본문으로 흩어져 있던 것을 모았다).
+ * tailrec 재귀 대신 반복문 — Kotlin 2.5.0 이 HotSwan 이 붙는 debug 컴파일에서만 "꼬리 호출이 없다" 경고를 냈다(release 는 tailrec 도 반복문이었다).
+ */
+fun Context.findActivity(): Activity? {
+    var current: Context? = this
+    while (current != null) {
+        if (current is Activity) return current
+        current = (current as? ContextWrapper)?.baseContext
+    }
+    return null
 }

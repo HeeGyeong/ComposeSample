@@ -216,7 +216,7 @@ class DataStoreRemoteService : Service() {
                 Bundle().apply { putString(BoundaryProtocol.KEY_ERROR, describeFailure(e)) }
             }
             // 기본 프로세스가 이미 사라졌으면 보낼 곳이 없다
-            runCatching { replyTo.send(reply) }
+            val _ = runCatching { replyTo.send(reply) }
         }
     }
 }

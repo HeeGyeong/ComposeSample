@@ -177,7 +177,7 @@ private fun registerModernCallback(
 
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 private fun unregisterModernCallback(activity: Activity, callback: Any) {
-    runCatching { activity.unregisterScreenCaptureCallback(callback as Activity.ScreenCaptureCallback) }
+    val _ = runCatching { activity.unregisterScreenCaptureCallback(callback as Activity.ScreenCaptureCallback) }
 }
 
 // ============================================================
@@ -210,7 +210,7 @@ private fun LegacyMediaStoreSection() {
 
     DisposableEffect(Unit) {
         onDispose {
-            observer?.let { runCatching { context.contentResolver.unregisterContentObserver(it) } }
+            observer?.let { val _ = runCatching { context.contentResolver.unregisterContentObserver(it) } }
             observerThread.quitSafely()
         }
     }

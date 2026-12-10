@@ -385,7 +385,7 @@ class MultiProcessViewModel(private val application: Application) : ViewModel() 
             setStatus(target, LinkStatus.CONNECTED)
             if (target == Target.REMOTE) {
                 // 바인더 수준의 사망 통지. 콜백은 바인더 스레드에서 오므로 메인으로 넘긴다
-                runCatching { service.linkToDeath({ mainHandler.post { logTimeline("binderDied (linkToDeath)") } }, 0) }
+                val _ = runCatching { service.linkToDeath({ mainHandler.post { logTimeline("binderDied (linkToDeath)") } }, 0) }
                 logTimeline("onServiceConnected")
             }
             viewModelScope.launch {

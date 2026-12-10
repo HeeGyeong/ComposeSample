@@ -4,7 +4,7 @@ package com.example.composesample.companionlab
  * companion **블록** — 블록 안 멤버는 Vector 클래스 자체의 static 멤버로 컴파일된다.
  * `Vector$Companion` 클래스도, `Companion` 인스턴스 필드도 없다(JvmShape 로 런타임에 확인).
  *
- * Kotlin 2.4.21 + `-Xcompanion-blocks-and-extensions`(이 모듈에만 켬 — build.gradle 참고).
+ * Kotlin 2.5.0(만들 때는 2.4.21) + `-Xcompanion-blocks-and-extensions`(이 모듈에만 켬 — build.gradle 참고).
  */
 class Vector(val x: Int, val y: Int) {
 

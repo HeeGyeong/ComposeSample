@@ -459,7 +459,7 @@ private fun AttachRulesCard(viewModel: WebContentViewModel) {
 
 /** 금지된 attach 를 불러 결과를 한 줄로 — 성공하면 만들어진 뷰는 쓰지 않는다. */
 private fun tryAttach(label: String, block: () -> WebContentView): String = try {
-    block()
+    val _ = block()
     "$label → 예외 없이 성공"
 } catch (e: IllegalStateException) {
     "$label → IllegalStateException: ${e.message}"

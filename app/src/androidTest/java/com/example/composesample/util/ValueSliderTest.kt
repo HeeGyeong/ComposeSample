@@ -95,7 +95,7 @@ class ValueSliderTest {
 
         // 4) 사용자 입력 — 새 슬라이더를 움직이면 바깥 값이 바뀌고 옛 슬라이더도 따라온다
         steps = 0
-        rule.onNodeWithTag(NEW).performSemanticsAction(SemanticsActions.SetProgress) { it(5f) }
+        rule.onNodeWithTag(NEW).performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(5f) }
         assertSame(5f, 0f..10f)
         rule.onNodeWithTag(NEW).performTouchInput { swipeRight() }
         rule.waitForIdle()
@@ -104,8 +104,8 @@ class ValueSliderTest {
 
         // 5) 호출자가 입력을 무시하면 값은 바깥 값으로 남는다(제어형)
         accept = false
-        rule.onNodeWithTag(NEW).performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
-        rule.onNodeWithTag(OLD).performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
+        rule.onNodeWithTag(NEW).performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(1f) }
+        rule.onNodeWithTag(OLD).performSemanticsAction(SemanticsActions.SetProgress) { val _ = it(1f) }
         assertSame(10f, 0f..10f)
     }
 
