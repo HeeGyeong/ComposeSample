@@ -29,9 +29,12 @@ package com.example.composesample.presentation.example.component.ui.shapes
  * - transform 은 제자리 변경이고 마지막 블록 하나만 남는다. 상태 쓰기가 아니라서 클릭에서 부르면 아무것도 다시 그리지 않고
  *   (Background 는 크기 · shape 가 같으면 지난 외곽선을 쓴다), 크기가 바뀌거나 다시 붙을 때 그 인스턴스를 쓰는 곳이 전부 바뀐다. copy() 는 따로.
  * - toPolygonShape(): RoundedCornerShape · CutCornerShape(+ Absolute) → PolygonShape. 3차 곡선 근사라 픽셀까지 같지 않다(KDoc).
- * - 크기 0: PolygonShape 계열은 폭이나 높이가 0 이면 graphics-shapes 의 RoundedPolygon 검사에서 IllegalArgumentException
- *   ("Can't get the direction of a 0-length vector" · "Polygons must have at least 3 vertices" · "Star radii must both be greater than 0" ·
- *   "Pill shapes must have positive width and height"). RoundedCornerShape 는 괜찮다. 1.14.0-alpha01 노트에도 수정 없음.
+ * - 크기 0: PolygonShape 의 일부는 폭이나 높이가 0 이면 graphics-shapes 의 RoundedPolygon 검사에서 IllegalArgumentException.
+ *   graphics-shapes 1.1.0(Coil 3.7.0 → CMP foundation 1.13.0 이 끌어옴, 2026-12-10~): CutCornerShape 변환 "Polygons must have at least 3 vertices" ·
+ *   star "Star radii must both be greater than 0" · pill "Pill shapes must have positive width and height" 만 남았다.
+ *   1.0.1(foundation 1.13 의 요구 버전)은 regularPolygon · circle · rectangle · RoundedCornerShape 변환도 "Can't get the direction of a
+ *   0-length vector" 로 던졌다 — 1.1.0 릴리스 노트 "Make RoundedPolygon creation more robust"(Ib862c). RoundedCornerShape 는 둘 다 괜찮다.
+ *   https://developer.android.com/jetpack/androidx/releases/graphics
  * - Modifier.border 새 구현(ComposeFoundationFlags.isNewBorderImplementationEnabled, 기본 true — Modifier.border 를 부를 때 읽는다):
  *   일반 외곽선은 단색 · 그라데이션이면 ImageBitmap, RuntimeShader 같은 ShaderBrush 면 GraphicsLayer 에 그린다. 옛 구현은 일반 외곽선을
  *   소프트웨어 비트맵에만 그려 RuntimeShader 에서 던진다. 1.14.0-alpha01 은 API 28+ 의 일반 도형을 모두 GraphicsLayer 로.
@@ -42,8 +45,10 @@ package com.example.composesample.presentation.example.component.ui.shapes
  *   공유 인스턴스를 클릭처럼 transform → 다시 만든 외곽선 0 · 픽셀 그대로(색을 바꿔 다시 그려도 그대로), 다시 붙이면 공유 A · B 만 회전, copy C 그대로.
  * - 캐시(1,000 프레임 데운 뒤 1,000 프레임, 96px · 320px 칸): release 한 인스턴스 59µs/프레임 vs 크기마다 copy() 0.09µs,
  *   매 프레임 회전이면 89.5µs vs 35.2µs.
- * - 크기 0: 0×0 · 240×0 에서 toPolygonShape · star · regularPolygon · circle · pill · rectangle · MorphPolygonShape 모두 던짐,
- *   PolygonShape { } 는 0×0 만(세 꼭짓점이 겹칠 때), 240×1 은 모두 그림. 계측 테스트: 높이 0 칸의 background 가 던짐, clip 은 배치에서.
+ * - 크기 0(graphics-shapes 1.1.0, Pixel 8 API 36 에뮬 debug · 2026-12-10): 0×0 · 240×0 에서 CutCornerShape 변환 · star · pill ·
+ *   MorphPolygonShape(별, 원) 만 던짐, RoundedCornerShape 변환 · regularPolygon · circle · rectangle · PolygonShape { } 는 그림, 240×1 은 모두 그림.
+ *   (1.0.1 때: 0×0 · 240×0 에서 두 변환 · star · regularPolygon · circle · pill · rectangle · Morph 모두 던짐, PolygonShape { } 는 0×0 만.)
+ *   계측 테스트: 높이 0 칸의 star background 가 던짐, clip 은 배치에서.
  *   ZeroSafeShape(크기 0 이면 Outline.Rectangle) 로 감싸면 0 에서 자라는 칸도 그린다.
  * - toPolygonShape 픽셀 차(240px, 소프트웨어 캔버스): RoundedCornerShape 8.dp 113px · 24.dp 346px · 50% 930px · 섞음 261px · Cut 16.dp 278px
  *   (최대 채널 차 12~104). 하드웨어 캡처(계측 프로브) 24.dp 288px · 최대 60.

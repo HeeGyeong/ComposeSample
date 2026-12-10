@@ -211,7 +211,11 @@ espressoIntents = "3.7.0"
 # Image Loader
 # coil 3.6.3(2026-09-29 상향, minCompileSdk 37): coil-compose-core 가 org.jetbrains.compose.foundation 1.12.0 을 요구해
 # Compose BOM 1.12 상향 뒤에 올렸다. JetBrains CMP 아티팩트의 -android 변형이 새로 해석되지만 클래스 0개인 빈 aar(androidx 로 위임).
-coil3 = "3.6.3"
+# 3.7.0(2026-12-10 상향, DEP-CURRENCY-50 사용자 승인): minSdk 24 · minCompileSdk 37.1(둘 다 충족) · CMP foundation 1.13.0.
+#   Kotlin 2.5.0 으로 빌드돼 kotlin-stdlib 2.5.0 을 요구 — 컴파일러는 2.4.21 그대로(DEP-CURRENCY-42 보류)인 채 앱의 stdlib 만 2.5.0 으로 오른다.
+#   CMP foundation-android 1.13.0 이 androidx.graphics:graphics-shapes 1.1.0 을 끌어온다(androidx foundation 1.13.1 은 1.0.1) — PolygonShape
+#   예제(#148)의 크기 0 결과가 바뀐다(regularPolygon · circle · rectangle · RoundedCornerShape 변환이 0 에서 그림, ui/shapes/exampleGuide.kt).
+coil3 = "3.7.0"
 
 # Media
 lottieCompose = "6.7.1"

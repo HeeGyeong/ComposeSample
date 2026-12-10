@@ -154,19 +154,27 @@ class PolygonShapeLabTest {
     }
 
     /**
-     * 감시 테스트 — Compose 1.13.0 의 PolygonShape 계열은 크기 0 에서 IllegalArgumentException 을 던진다.
-     * 예외는 Path 를 만들기 전(graphics-shapes 의 RoundedPolygon 검사)에서 나므로 JVM 에서도 재현된다.
+     * 감시 테스트 — graphics-shapes 1.1.0 에서 크기 0 에 IllegalArgumentException 을 던지는 것은 star · pill · CutCornerShape 변환과
+     * 그것을 끝으로 둔 MorphPolygonShape 뿐이다(1.0.1 은 regularPolygon · circle · rectangle · RoundedCornerShape 변환 · 꼭짓점 직접도 던졌다).
+     * 예외는 Path 를 만들기 전(graphics-shapes 의 RoundedPolygon 검사)에서 나므로 JVM 에서도 재현된다. 검사를 통과한 도형은 JVM 에서
+     * Path 를 만들다 android.jar 스텁에서 멈출 수 있어(기기에서는 그림) IllegalArgumentException 이 아니라는 것만 본다.
      * 라이브러리를 올려 이 테스트가 깨지면 4번 카드 · exampleGuide · 정리 문구를 고친다.
      */
     @Test
-    fun PolygonShape_계열만_0x0_에서_던진다() {
+    fun 크기_0_에서_던지는_것은_star_pill_CutCorner_변환과_그_Morph_뿐이다() {
+        val throwing = setOf(ZeroCase.CutToPolygon, ZeroCase.Star, ZeroCase.Pill, ZeroCase.Morph)
         for (case in ZeroCase.entries) {
             val cell = probeZero(case, Size(0f, 0f), density)
-            if (case.polygon) {
-                assertFalse("${case.label} 이 0×0 에서 그렸다 — 라이브러리가 고쳐졌는지 확인", cell.ok)
-                assertTrue("${case.label}: ${cell.error}", cell.error is IllegalArgumentException)
-            } else {
-                assertTrue("${case.label}: ${cell.error}", cell.ok)
+            when {
+                case in throwing -> assertTrue(
+                    "${case.label} 이 0×0 에서 IllegalArgumentException 을 던지지 않았다 — 라이브러리가 고쳐졌는지 확인: ${cell.error}",
+                    cell.error is IllegalArgumentException
+                )
+                case.polygon -> assertFalse(
+                    "${case.label} 이 0×0 에서 graphics-shapes 검사에 걸렸다 — 1.0.1 로 내려갔는지 확인: ${cell.error}",
+                    cell.error is IllegalArgumentException
+                )
+                else -> assertTrue("${case.label}: ${cell.error}", cell.ok)
             }
         }
     }

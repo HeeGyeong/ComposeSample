@@ -457,7 +457,8 @@ class CacheBenchState {
 
 /**
  * 폭이나 높이가 0 이면 빈 사각형 외곽선을 돌려주고, 아니면 감싼 도형에 맡긴다.
- * PolygonShape 계열은 크기 0 에서 IllegalArgumentException 을 던진다(4번 카드 실측).
+ * PolygonShape 의 star · pill · CutCornerShape 변환은 크기 0 에서 IllegalArgumentException 을 던진다(4번 카드 실측, graphics-shapes 1.1.0 —
+ * 1.0.1 은 regularPolygon · circle · rectangle 까지 던졌다). 어느 도형이 던지는지 버전마다 달라 0 이 될 수 있는 칸은 전부 감싼다.
  */
 class ZeroSafeShape(val delegate: Shape) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =

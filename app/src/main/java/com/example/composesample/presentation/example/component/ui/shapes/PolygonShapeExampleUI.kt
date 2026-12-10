@@ -595,9 +595,9 @@ private fun ZeroSizeCard(lab: ZeroLabState) {
     val density = LocalDensity.current
     var shown by remember { mutableStateOf(true) }
     LabCard(
-        title = "4. 크기 0 에서 던진다 — PolygonShape 만",
+        title = "4. 크기 0 에서 던진다 — 일부 PolygonShape",
         color = Mismatch,
-        description = "RoundedCornerShape 는 크기 0 에서도 외곽선을 돌려주지만 PolygonShape 계열은 IllegalArgumentException 을 던진다. 그리는 중이면 앱이 죽는다."
+        description = "RoundedCornerShape 는 크기 0 에서도 외곽선을 돌려주지만 PolygonShape 의 star · pill · CutCornerShape 변환(과 그것을 끝으로 둔 MorphPolygonShape)은 IllegalArgumentException 을 던진다. 그리는 중이면 앱이 죽는다."
     ) {
         Button(onClick = { lab.run(density) }) { Text("▶ 크기별로 외곽선 만들어 보기", fontSize = 12.sp) }
         if (lab.cells.isNotEmpty()) {
@@ -648,7 +648,10 @@ private fun ZeroSizeCard(lab: ZeroLabState) {
         )
         FactRow(
             "버전",
-            "Compose 1.13.0 기준 실측. 1.14.0-alpha01 릴리스 노트에도 이 수정은 없다. 1px 만 있어도 그린다."
+            "graphics-shapes 1.1.0(Coil 3.7.0 이 끌어온 버전) 기준 실측. foundation 1.13 이 요구하는 1.0.1 에서는 regularPolygon · circle · " +
+                "rectangle · RoundedCornerShape 변환도 0×0 · 240×0 에서 \"Can't get the direction of a 0-length vector\" 로 던졌고 꼭짓점 직접도 0×0 에서 " +
+                "던졌다(1.1.0 의 RoundedPolygon 생성 보강으로 사라짐). 어느 도형이 던지는지 graphics-shapes 버전마다 다르니 0 이 될 수 있는 칸은 전부 감싼다. " +
+                "1px 만 있어도 그린다."
         )
         CodeBlock(
             "class ZeroSafeShape(val delegate: Shape) : Shape {\n" +
@@ -805,7 +808,7 @@ private fun SummaryCard() {
             "진행률은 람다로 — 외곽선을 만들 때 읽혀 리컴포지션 없이 그리기만 다시 한다. remember 없이 만들면 lint Error",
             "커지면서 모핑하면 크기는 scale 로 — 레이아웃 크기가 바뀌면 매 프레임 Morph 를 다시 만든다",
             "transform 은 제자리 변경이고 상태 쓰기가 아니다 — 클릭에서 부르면 화면이 안 바뀌다가 나중에 나눠 쓴 곳이 전부 바뀐다. 고칠 것은 copy() 에",
-            "PolygonShape 는 크기 0 에서 IllegalArgumentException — 0 이 될 수 있는 칸은 ZeroSafeShape 로 감싼다",
+            "PolygonShape 일부(star · pill · CutCornerShape 변환)는 크기 0 에서 IllegalArgumentException — 던지는 도형이 graphics-shapes 버전마다 달라 0 이 될 수 있는 칸은 ZeroSafeShape 로 감싼다",
             "toPolygonShape() 는 가장자리 픽셀이 조금 다르다. 다각형 + RuntimeShader 테두리는 1.13 새 border 구현에서만 된다"
         ).forEach { line ->
             Row(modifier = Modifier.padding(vertical = 2.dp)) {
