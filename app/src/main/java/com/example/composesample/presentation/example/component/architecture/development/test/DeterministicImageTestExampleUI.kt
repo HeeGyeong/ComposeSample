@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -211,8 +212,8 @@ private fun NonDeterminismDemoCard() {
 
         DeterministicNoticeBox(
             text = "왼쪽은 회차마다 출처(NETWORK/MEMORY_CACHE)와 소요 시간이 바뀌고 오프라인이면 Error 로 떨어진다. " +
-                "오른쪽은 네트워크를 아예 타지 않아 언제 눌러도 같은 픽셀이다. " +
-                "다만 상태 라벨은 Success 가 아니라 Loading 으로 남는데, 그 이유는 아래 3번 카드에서 다룬다."
+                "오른쪽은 네트워크를 아예 타지 않아 언제 눌러도 같은 픽셀이고, 출처는 매번 MEMORY 로 찍힌다(이유는 아래 3번 카드). " +
+                "다시 로드는 AsyncImage 를 key(회차) 로 새로 만들어 실행한다 — 새 ImageRequest 만 넘기면 같은 요청으로 보고 다시 실행하지 않는다."
         )
     }
 }
@@ -228,7 +229,8 @@ private fun DeterministicDemoImage(
 ) {
     val context = LocalPlatformContext.current
 
-    // remember(reloadKey) 라서 버튼을 누를 때만 새 요청이 만들어진다 — 리컴포지션만으로는 재로드되지 않는다
+    // 새 ImageRequest 인스턴스만으로는 다시 로드되지 않는다 — AsyncImage 는 data · 캐시 키 · 크기만 비교해
+    // (AsyncImageModelEqualityDelegate.Default) 같은 URL 이면 같은 요청으로 본다. 그래서 아래 AsyncImage 를 key(reloadKey) 로 새로 만든다.
     val request = remember(reloadKey) {
         ImageRequest.Builder(context)
             .data(DETERMINISTIC_DEMO_URL)
@@ -245,36 +247,38 @@ private fun DeterministicDemoImage(
             .border(1.dp, Color(0xFFBDBDBD), RoundedCornerShape(8.dp)),
         contentAlignment = Alignment.Center
     ) {
-        AsyncImage(
-            model = request,
-            contentDescription = "결정론 비교용 데모 이미지",
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-            onState = { state ->
-                val elapsed = startMark.elapsedNow().inWholeMilliseconds
-                when (state) {
-                    // 팩토리로 만든 프리뷰 핸들러는 painter 를 Loading 에 실어 돌려준다 — 픽셀은 이미 고정된 상태
-                    is AsyncImagePainter.State.Loading -> onOutcome(
-                        ImageLoadOutcome(reloadKey + 1, "Loading", "-", elapsed)
-                    )
-
-                    is AsyncImagePainter.State.Success -> onOutcome(
-                        ImageLoadOutcome(
-                            reloadKey + 1,
-                            "Success",
-                            state.result.dataSource.name,
-                            elapsed
+        key(reloadKey) {
+            AsyncImage(
+                model = request,
+                contentDescription = "결정론 비교용 데모 이미지",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                onState = { state ->
+                    val elapsed = startMark.elapsedNow().inWholeMilliseconds
+                    when (state) {
+                        // coil 3.1.0 의 팩토리 프리뷰 핸들러는 painter 를 Loading 에 실어 돌려줬다(지금은 Success — 3번 카드)
+                        is AsyncImagePainter.State.Loading -> onOutcome(
+                            ImageLoadOutcome(reloadKey + 1, "Loading", "-", elapsed)
                         )
-                    )
 
-                    is AsyncImagePainter.State.Error -> onOutcome(
-                        ImageLoadOutcome(reloadKey + 1, "Error", "실패", elapsed)
-                    )
+                        is AsyncImagePainter.State.Success -> onOutcome(
+                            ImageLoadOutcome(
+                                reloadKey + 1,
+                                "Success",
+                                state.result.dataSource.name,
+                                elapsed
+                            )
+                        )
 
-                    AsyncImagePainter.State.Empty -> Unit
+                        is AsyncImagePainter.State.Error -> onOutcome(
+                            ImageLoadOutcome(reloadKey + 1, "Error", "실패", elapsed)
+                        )
+
+                        AsyncImagePainter.State.Empty -> Unit
+                    }
                 }
-            }
-        )
+            )
+        }
     }
 }
 
@@ -336,9 +340,10 @@ private fun PreviewHandlerMechanismCard() {
                 "실제 ImageLoader.execute() 를 그대로 수행한다 — 결정론이 생기지 않는다. 두 CompositionLocal 을 함께 제공해야 한다."
         )
         DeterministicBullet(
-            "팩토리 AsyncImagePreviewHandler { image } 가 만드는 상태는 State.Success 가 아니라 " +
-                "painter 를 실은 State.Loading 이다. 픽셀은 고정되지만 onState 로 Success 를 기다리는 " +
-                "대기 로직은 그대로 두면 끝나지 않는다(2번 카드의 상태 라벨이 그 증거)."
+            "팩토리 AsyncImagePreviewHandler { image } 가 만드는 상태는 버전에 따라 다르다. coil 3.1.0 에서는 " +
+                "painter 를 실은 State.Loading 이라 onState 로 Success 를 기다리는 대기 로직이 끝나지 않았다(이 예제 작성 당시 실기기 확인). " +
+                "3.6.3 · 3.7.0 은 null 이 아닌 Image 를 돌려주는 팩토리가 State.Success 를 만들고(SuccessResult 의 dataSource 기본값 MEMORY), " +
+                "Loading 을 만들던 nullable 판은 DeprecationLevel.ERROR 다 — 2번 카드 오른쪽 열의 'Success · MEMORY' 가 그 결과다."
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -391,7 +396,7 @@ private fun CoilTestEngineCard() {
         Spacer(modifier = Modifier.height(12.dp))
 
         DeterministicCodeBlock(
-            code = "// testImplementation(\"io.coil-kt.coil3:coil-test:3.5.0\")\n\n" +
+            code = "// testImplementation(\"io.coil-kt.coil3:coil-test:3.7.0\")\n\n" +
                 "val engine = FakeImageLoaderEngine.Builder()\n" +
                 "    .intercept(\"https://example.com/a.jpg\", ColorImage(GREEN))\n" +
                 "    .default(ColorImage(BLUE))\n" +

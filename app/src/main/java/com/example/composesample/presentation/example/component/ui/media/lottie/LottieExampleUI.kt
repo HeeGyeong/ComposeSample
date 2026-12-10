@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,9 +55,11 @@ fun LottieExampleUI(
         restartOnPlay = true
     )
 
-    // Gif Value -> 내부 함수만으로는 클릭 시 재생이 안된다.
-    var replayKey by remember { mutableStateOf(false) }
-    val imageRequest = remember(replayKey) {
+    // Gif Value -> 같은 painter 로는 클릭해도 다시 재생되지 않는다.
+    // 새 ImageRequest 인스턴스를 넘겨도 painter 는 data · 캐시 키 · 크기만 비교해(AsyncImageModelEqualityDelegate.Default)
+    // 같은 요청으로 보고 다시 실행하지 않는다 — 그래서 아래에서 key(replayCount) 로 painter 자체를 새로 만든다.
+    var replayCount by remember { mutableIntStateOf(0) }
+    val imageRequest = remember {
         ImageRequest.Builder(context)
             .data(R.drawable.gif_lottie_sample)
             .repeatCount(0) // GIF를 한 번만 재생하도록 설정
@@ -75,26 +79,6 @@ fun LottieExampleUI(
             }
             .build()
     }
-
-    val painter = rememberAsyncImagePainter(
-        model = imageRequest,
-        transform = { data ->
-            if (data is State.Success) {
-                Log.d("CoilTransform", "result : ${data.result.request}")
-            }
-            data
-        }
-    )
-
-    val painter2 = rememberAsyncImagePainter(
-        model = imageRequest,
-        transform = { data ->
-            if (data is State.Success) {
-                Log.d("CoilTransform", "result : ${data.result.request}")
-            }
-            data
-        }
-    )
 
     LazyColumn(modifier = Modifier.padding(horizontal = 20.dp)) {
         stickyHeader {
@@ -140,24 +124,24 @@ fun LottieExampleUI(
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                if (replayKey) {
+                // 누를 때마다 painter 를 새로 만들어 요청을 다시 실행 → 디코딩된 GIF 가 처음부터 한 번 재생된다
+                key(replayCount) {
+                    val painter = rememberAsyncImagePainter(
+                        model = imageRequest,
+                        transform = { data ->
+                            if (data is State.Success) {
+                                Log.d("CoilTransform", "result : ${data.result.request}")
+                            }
+                            data
+                        }
+                    )
                     Image(
                         painter = painter,
                         contentDescription = null,
                         modifier = Modifier
                             .size(100.dp)
                             .noRippleClickable {
-                                replayKey = !replayKey
-                            },
-                    )
-                } else {
-                    Image(
-                        painter = painter2,
-                        contentDescription = null,
-                        modifier = Modifier
-                            .size(100.dp)
-                            .noRippleClickable {
-                                replayKey = !replayKey
+                                replayCount++
                             },
                     )
                 }
