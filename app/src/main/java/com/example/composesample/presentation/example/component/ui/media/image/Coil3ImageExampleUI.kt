@@ -22,6 +22,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -143,8 +144,9 @@ private fun AsyncImageStateCard(imageLoader: ImageLoader) {
 
     val url = if (useBrokenUrl) BROKEN_IMAGE_URL else VALID_IMAGE_URL
     val context = LocalPlatformContext.current
-    // reloadKey 가 바뀌면 새 ImageRequest 인스턴스를 만들어 재로딩을 트리거한다.
-    val request = remember(url, reloadKey) {
+    // 새 ImageRequest 인스턴스만으로는 다시 로드되지 않는다 — AsyncImage 는 data · 캐시 키 · 크기만 비교해
+    // (AsyncImageModelEqualityDelegate.Default) 같은 URL 이면 같은 요청으로 본다. 아래에서 key(reloadKey) 로 AsyncImage 를 새로 만든다.
+    val request = remember(url) {
         ImageRequest.Builder(context)
             .data(url)
             .crossfade(true)
@@ -168,34 +170,36 @@ private fun AsyncImageStateCard(imageLoader: ImageLoader) {
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        DemoImage(
-            request = request,
-            imageLoader = imageLoader,
-            height = 180.dp,
-            onState = { state ->
-                when (state) {
-                    is AsyncImagePainter.State.Loading -> {
-                        stateLabel = "Loading…"
-                        stateColor = Color(0xFFF9A825)
-                    }
+        key(reloadKey) {
+            DemoImage(
+                request = request,
+                imageLoader = imageLoader,
+                height = 180.dp,
+                onState = { state ->
+                    when (state) {
+                        is AsyncImagePainter.State.Loading -> {
+                            stateLabel = "Loading…"
+                            stateColor = Color(0xFFF9A825)
+                        }
 
-                    is AsyncImagePainter.State.Success -> {
-                        stateLabel = "Success (${describeSource(state.result.dataSource.name)})"
-                        stateColor = Color(0xFF2E7D32)
-                    }
+                        is AsyncImagePainter.State.Success -> {
+                            stateLabel = "Success (${describeSource(state.result.dataSource.name)})"
+                            stateColor = Color(0xFF2E7D32)
+                        }
 
-                    is AsyncImagePainter.State.Error -> {
-                        stateLabel = "Error — error 배경 표시"
-                        stateColor = Color(0xFFC62828)
-                    }
+                        is AsyncImagePainter.State.Error -> {
+                            stateLabel = "Error — error 배경 표시"
+                            stateColor = Color(0xFFC62828)
+                        }
 
-                    AsyncImagePainter.State.Empty -> {
-                        stateLabel = "Empty"
-                        stateColor = Color(0xFF757575)
+                        AsyncImagePainter.State.Empty -> {
+                            stateLabel = "Empty"
+                            stateColor = Color(0xFF757575)
+                        }
                     }
                 }
-            }
-        )
+            )
+        }
         Spacer(modifier = Modifier.height(8.dp))
         StatusBadge(label = "상태: $stateLabel", color = stateColor)
         Spacer(modifier = Modifier.height(10.dp))
@@ -230,7 +234,9 @@ private fun CachePolicyCard(imageLoader: ImageLoader) {
     var sourceColor by remember { mutableStateOf(Color(0xFF757575)) }
 
     val context = LocalPlatformContext.current
-    val request = remember(memoryEnabled, reloadKey) {
+    // memoryCachePolicy 만 바꾼 요청도 AsyncImage 에는 같은 요청이다(정책은 비교 대상이 아님) — 스위치 · 다시 로드 모두
+    // key(memoryEnabled, reloadKey) 로 AsyncImage 를 새로 만들어야 요청이 실제로 다시 실행된다.
+    val request = remember(memoryEnabled) {
         ImageRequest.Builder(context)
             .data(CACHE_IMAGE_URL)
             .memoryCachePolicy(if (memoryEnabled) CachePolicy.ENABLED else CachePolicy.DISABLED)
@@ -248,33 +254,41 @@ private fun CachePolicyCard(imageLoader: ImageLoader) {
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = "처음 로드는 NETWORK 에서, 같은 URL 을 다시 로드하면 메모리 캐시가 켜진 경우 MEMORY_CACHE 에서 즉시 제공됩니다. " +
-                    "memoryCachePolicy 를 DISABLED 로 두면 캐시를 건너뛰고 항상 NETWORK 로 요청합니다. " +
-                    "SuccessResult.dataSource 로 어디서 왔는지 확인합니다.",
+                    "메모리 캐시를 비우거나 memoryCachePolicy 를 DISABLED 로 두면 메모리만 건너뛰고 디스크 캐시(DISK)에서 옵니다 — " +
+                    "DISABLED 요청은 메모리를 지우지 않아 다시 ENABLED 로 두면 MEMORY_CACHE 입니다(실측). " +
+                    "SuccessResult.dataSource 로 어디서 왔는지 확인합니다. 함정: AsyncImage 는 요청의 data · 캐시 키 · 크기만 비교하므로 " +
+                    "새 ImageRequest 를 만들거나 정책만 바꿔도 다시 실행하지 않습니다 — 이 카드는 key() 로 AsyncImage 를 새로 만듭니다.",
             fontSize = 12.sp,
             color = Color(0xFF757575),
             lineHeight = 16.sp
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        DemoImage(
-            request = request,
-            imageLoader = imageLoader,
-            height = 150.dp,
-            onState = { state ->
-                if (state is AsyncImagePainter.State.Success) {
-                    val source = state.result.dataSource.name
-                    sourceLabel = "출처: ${describeSource(source)} ($source)"
-                    sourceColor = if (source.contains("CACHE") || source == "MEMORY") {
-                        Color(0xFF2E7D32)
-                    } else {
-                        Color(0xFF1565C0)
+        key(memoryEnabled, reloadKey) {
+            DemoImage(
+                request = request,
+                imageLoader = imageLoader,
+                height = 150.dp,
+                onState = { state ->
+                    if (state is AsyncImagePainter.State.Loading) {
+                        // 로딩 중에 이전 출처가 남아 있으면 지금 결과로 읽힌다
+                        sourceLabel = "불러오는 중…"
+                        sourceColor = Color(0xFF757575)
+                    } else if (state is AsyncImagePainter.State.Success) {
+                        val source = state.result.dataSource.name
+                        sourceLabel = "출처: ${describeSource(source)} ($source)"
+                        sourceColor = if (source.contains("CACHE") || source == "MEMORY") {
+                            Color(0xFF2E7D32)
+                        } else {
+                            Color(0xFF1565C0)
+                        }
+                    } else if (state is AsyncImagePainter.State.Error) {
+                        sourceLabel = "에러 — 네트워크 미연결 시 캐시 시연 불가(개념은 위 설명 참고)"
+                        sourceColor = Color(0xFFC62828)
                     }
-                } else if (state is AsyncImagePainter.State.Error) {
-                    sourceLabel = "에러 — 네트워크 미연결 시 캐시 시연 불가(개념은 위 설명 참고)"
-                    sourceColor = Color(0xFFC62828)
                 }
-            }
-        )
+            )
+        }
         Spacer(modifier = Modifier.height(8.dp))
         StatusBadge(label = sourceLabel, color = sourceColor)
         Spacer(modifier = Modifier.height(8.dp))

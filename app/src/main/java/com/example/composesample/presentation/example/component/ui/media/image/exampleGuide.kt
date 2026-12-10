@@ -21,6 +21,12 @@ package com.example.composesample.presentation.example.component.ui.media.image
  * - Coil 3 의 AsyncImage 는 placeholder/error Painter 인자를 제거 — Box 배경 또는 SubcomposeAsyncImage content 로 직접 구성
  * - onState 콜백으로 Loading/Success/Error 추적, SuccessResult.dataSource 로 출처(NETWORK/MEMORY_CACHE/DISK) 확인
  * - ImageRequest.memoryCachePolicy/diskCachePolicy 로 요청 단위 캐시 제어
+ * - 함정: AsyncImage 는 모델을 AsyncImageModelEqualityDelegate.Default 로 비교한다 — ImageRequest 의 context · data · 메모리/디스크
+ *   캐시 키 · 크기 · scale · precision 만 본다(coil-compose-core 3.7.0 소스 LocalAsyncImageModelEqualityDelegate.kt). 그래서 새 인스턴스를
+ *   만들거나 memoryCachePolicy 만 바꿔도 같은 요청이라 다시 실행하지 않는다 → key(…) 로 AsyncImage 를 새로 만든다
+ * - 실측(Pixel 8 API 36 에뮬 · debug, 2026-12-10, key() 적용 뒤): 처음 NETWORK → 다시 로드 MEMORY_CACHE → 메모리 캐시 비우기 DISK →
+ *   다시 로드 MEMORY_CACHE → memoryCachePolicy DISABLED 는 DISK(메모리만 건너뛰고 디스크 캐시는 그대로) → 다시 ENABLED 면 MEMORY_CACHE
+ *   (DISABLED 요청은 메모리를 지우지 않는다). key() 없이는 세 버튼 모두 처음 결과(NETWORK)가 그대로 남았다
  * - ImageLoader.Builder 의 memoryCache(MemoryCache.maxSizePercent) / diskCache(DiskCache.directory(okioPath)) 로 캐시 정책 구성
  *
  * ## 대용량 이미지 타일 딥줌 (TiledImageDeepZoomExample)
