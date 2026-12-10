@@ -98,8 +98,9 @@ fun AdaptivePaneScaffoldExampleUI(onBackEvent: () -> Unit) {
 private fun windowSummary(info: WindowAdaptiveInfo, fromWindow: PaneScaffoldDirective, used: PaneScaffoldDirective): String =
     "창 폭 ${widthClassName(info.windowSizeClass.minWidthDp)} → 창이 정한 분할 ${fromWindow.maxHorizontalPartitions} · 지금 쓰는 분할 ${used.maxHorizontalPartitions}"
 
-// BackNavigationBehavior 는 생성자가 private 인 value class 다. 이 값을 '반환하는 함수'를 두면 debug(HotSwan) 컴파일이
-// "has no primary constructor — cannot build dispatch return bridge" 로 실패한다(실측) → 함수 대신 표에서 꺼낸다
+// BackNavigationBehavior 는 생성자가 private 인 value class 다. 이 값을 '반환하는 함수'를 두면 HotSwan 2.1.0 의 debug 컴파일이
+// "has no primary constructor — cannot build dispatch return bridge" 로 실패했다(실측) → 함수 대신 표에서 꺼낸다.
+// 2.4.1 에서는 같은 반환 함수가 컴파일된다(2026-12-10 프로브) — 표는 그대로 둔다
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 private val backBehaviors: Map<BackMode, BackNavigationBehavior> = mapOf(
     BackMode.SCAFFOLD_VALUE to BackNavigationBehavior.PopUntilScaffoldValueChange,

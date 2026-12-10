@@ -13,9 +13,9 @@ A human-readable collection of **intentional deferrals, version constraints, and
 
 ### Kotlin 2.5.0 — deferred (checked 2026-12-03, DEP-CURRENCY-42)
 - Kotlin 2.5.0 (released 2026-12-02) breaks two compiler plugins of this build, both already on their newest release:
-  - The HotSwan compiler plugin 2.1.0 (and 2.3.0, tried locally without committing) calls `IrPluginContext.getMessageCollector()`, which 2.5.0 removed. `:coordinator:compileDebugKotlin` fails with `NoSuchMethodError`, so there is no debug build.
+  - The HotSwan compiler plugin 2.1.0 (and 2.3.0, tried locally without committing) calls `IrPluginContext.getMessageCollector()`, which 2.5.0 removed. `:coordinator:compileDebugKotlin` fails with `NoSuchMethodError`, so there is no debug build. **Resolved on 2026-12-10**: HotSwan is now 2.4.1 (DEP-CURRENCY-49), which supports Kotlin 2.5.0 — a temporary 2.5.0 + 2.4.1 trial on 2026-12-08 compiled every module's debug and release.
   - The Koin Compiler Plugin 1.2.3 (and 1.2.4 of 2026-12-07, whose verified list still ends at 2.4.20) warns that 2.5.0 is newer than its newest verified version (2.4.20), falls back to the 2.4.20 adapter, and then reports `KOIN-D002 Missing definition: com.example.core.navigation.Navigation` three times in `ViewModelModule.kt` for a definition that another module provides, so `:app:compileReleaseKotlin` fails too.
-- Upgrading needs both plugins to support Kotlin 2.5. The alternative, turning HotSwan off and dropping the compile-time DI check, is a different decision from a version bump, so Kotlin stays on 2.4.21.
+- Upgrading needs both plugins to support Kotlin 2.5; since HotSwan 2.4.1 only the Koin Compiler Plugin is left. The alternative, turning HotSwan off and dropping the compile-time DI check, is a different decision from a version bump, so Kotlin stays on 2.4.21.
 - Checked meanwhile with the standalone 2.5.0 compiler for the companion blocks example (#126): `-Xcompanion-blocks` (blocks only) does not mark the output as pre-release (metadata `xi` 48) while the combined flag still does (`xi` 50), and a consumer compiled without the flag cannot call a block member ("the feature 'companion blocks' is experimental", instead of 2.4.21's pre-release error). Moving the block code into app would therefore need `-Xcompanion-blocks` on app as well, which does not mark app's classes as pre-release.
 
 ### androidx.web 1.0.0-alpha01 — kept below alpha02 on purpose (2026-12-10, #170)
@@ -60,7 +60,7 @@ RuntimeColorFilter cards that called the API 26 `WindowCapture` object without t
 both are fixed and the release report is now 0 errors. Its warnings are a subset of the debug list (13 `ObsoleteSdkInt`
 instead of 23, since release really is minSdk 24). On 2026-12-07 both counts dropped by 5 (debug 18, release 8) when the
 five `SDK_INT >= N` blocks around the removed Quick Settings refresh buttons went away (AUDIT-08).
-HotSwan's "SKIPPED" notices for app stand at 115 after the 2026-12-07 audit work (113 + `readResultOrNull` + `PassingIntentDataActivity.onCreate`).
+HotSwan's "SKIPPED" notices for app stood at 115 after the 2026-12-07 audit work (113 + `readResultOrNull` + `PassingIntentDataActivity.onCreate`) and 119 on 2026-12-10; HotSwan 2.4.1 no longer prints them (its summary line is the baseline now — ComposeHotReloadGuide).
 
 **Fixed (behaviour or correctness):**
 
@@ -97,13 +97,13 @@ HotSwan's "SKIPPED" notices for app stand at 115 after the 2026-12-07 audit work
 > The two "Open 🟢" rows were cleared the next day by RES-UNUSED-01 (`365002dc`, 17 unused resources) and LINT-COSMETIC-01
 > (`89f30399`, 80 cosmetic issues), and LINT-AUTOBOXING-01 (`a990a367`) followed on 2026-09-18.
 
-**Current baseline (2026-11-23, after DEP-CURRENCY-36 · 31): 0 errors / 25 warnings + 1 hint.** Version notices come from lint's network lookups, so
+**Current baseline (2026-12-10, after DEP-CURRENCY-49 · 50): 0 errors / 21 warnings + 1 hint (release: 9 warnings + 1 hint).** Version notices come from lint's network lookups, so
 they appear and disappear without code changes; compare the issue list, not only the count.
 
 | Issue | Count | Verdict |
 |-------|-------|---------|
-| `ObsoleteSdkInt` | 23 | **Do not "fix"** — same reason as above (debug minSdk 26 from HotSwan, release minSdk 24) |
-| `NewerVersionAvailable` | 1 | HotSwan compiler 2.3.0 (2.2.0 until 2026-11-25; won't-do: the Gradle plugin must match the IDE plugin, see ComposeHotReloadGuide). kotlinx-serialization 1.13.0 (2 notices, DEP-CURRENCY-27) and `AndroidGradlePluginVersion` for Gradle 9.9.1 (1 notice, DEP-CURRENCY-28) went away on 2026-11-18. The four Kotlin 2.5.0 plugin notices (2026-12-03) are ignored in `app/lint.xml` because the upgrade is deferred (DEP-CURRENCY-42); molecule 2.3.0 went away with DEP-CURRENCY-44 |
+| `ObsoleteSdkInt` | 20 | **Do not "fix"** — same reason as above (debug minSdk 26 from HotSwan, release minSdk 24); release reports 8 |
+| `NewerVersionAvailable` | 0 | The HotSwan compiler notice (2.2.0 → 2.3.0 → 2.4.1) went away with DEP-CURRENCY-49 on 2026-12-10, and the three Coil 3.7.0 notices with DEP-CURRENCY-50 the same day. kotlinx-serialization 1.13.0 (2 notices, DEP-CURRENCY-27) and `AndroidGradlePluginVersion` for Gradle 9.9.1 (1 notice, DEP-CURRENCY-28) went away on 2026-11-18. The four Kotlin 2.5.0 plugin notices (2026-12-03) are ignored in `app/lint.xml` because the upgrade is deferred (DEP-CURRENCY-42); molecule 2.3.0 went away with DEP-CURRENCY-44 |
 | `GradleDependency` | 0 | biometric / biometric-compose 1.4.0-rc01 (2 notices) went away with DEP-CURRENCY-31 on 2026-11-23, and `AndroidGradlePluginVersion` for AGP 9.5.2 (2 notices, seen in the 2026-11-23 gate) with DEP-CURRENCY-36. The A2UI (4) and Embedded Photo Picker (3) notices of 2026-12-03 went away the same day with DEP-CURRENCY-45 · 46. The compose-bom / material / material3 notices (4) went away with DEP-CURRENCY-35 (BOM 2026.11.01, compileSdk 37.1); lifecycle 2.11.1 (4) and navigation3 1.2.2 (2) appeared on 2026-11-20 and went away the same day (DEP-CURRENCY-32 · 33) |
 | `OldTargetApi` | 1 | targetSdk 35 is the value `CLAUDE.md` fixes for this project |
 | `ReportShortcutUsage` (hint) | 1 | The shortcut example adds dynamic shortcuts but does not report their use; ranking hints are not part of that example |

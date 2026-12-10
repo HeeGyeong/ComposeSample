@@ -1,6 +1,6 @@
 # Compose Hot Reload (HotSwan) Guide
 
-> ## Current Status — Enabled on `main` with HotSwan 2.1.0 (re-enabled 2026-09-15 on 2.0.0, patched 2026-09-22, 2.1.0 on 2026-10-01)
+> ## Current Status — Enabled on `main` with HotSwan 2.4.1 (re-enabled 2026-09-15 on 2.0.0, patched 2026-09-22, 2.1.0 on 2026-10-01, 2.4.1 on 2026-12-10)
 >
 > **History.** From 2026-06-16 to 2026-09-15 the plugin line in `app/build.gradle` was commented out, because
 > hotswan-compiler 1.2.1 broke the Kotlin 2.4.0 compiler:
@@ -55,6 +55,36 @@
 > - Full render audit: all 187 registry screens render with a non-zero root size
 > The debug APK now also carries D8 API stubs for framework classes newer than minSdk (`SYNTHETIC`, `<clinit>` throws
 > `NoClassDefFoundError`); they are unrelated to HotSwan and the release APK is unchanged.
+>
+> **2.1.0 → 2.4.1 (2026-12-10, DEP-CURRENCY-49, approved by the user).** The Android-relevant notes since 2.1.0: 2.2.0 stops
+> putting HotSwan into release builds and profileable builds (this project only ever applied it to debug, so the release
+> classpath was already clean); 2.3.0 is Apache 2.0 with the licence check and all server contact removed; 2.4.0 adds Kotlin
+> 2.5.0 support (the HotSwan half of DEP-CURRENCY-42 — Koin's compiler plugin is still the blocker) and fixes, among others,
+> "functions returning a value class with a private constructor"; 2.4.1 fixes crashes (a `@JvmStatic` function on an object,
+> an anonymous object stored in an interface-typed field, crossinline suspend across modules). Checks run before committing
+> (Kotlin 2.4.21, Pixel 8 API 36 emulator):
+> - Resolution changes only the five HotSwan coordinates in the debug configurations (runtime, runtime-core, protocol, and the
+>   two compiler plugins); release compile/runtime are unchanged and still have no HotSwan reference
+> - **2.4.1 no longer prints the per-declaration `w: [HotSwan v2] SKIPPED …` lines** (2.1.0 printed 119 for `:app` on the same
+>   sources) and writes no report file. Its summary line is the new baseline and matches 2.1.0 except for three fewer
+>   interpreter siblings: `7993/15332 methods rewritten on 1445 user classes (7339 skipped); 1108/1851 _INTERP siblings emitted
+>   (754 skipped, 329 dropped-empty)` (2.1.0: 1111/1851)
+> - The app starts with `HotSwanV2: v2 server listening on 127.0.0.1:8601` and registers 3,104 interpreter baseline classes
+>   (2.1.0: 3,723); Dalvik heap right after start 240 MB (2.1.0: 248 MB); the debug variant's merged minSdk is still 26 and
+>   `largeHeap` is still set
+> - Full render audit on both versions: all 229 registry screens render with a non-zero size and no crash; the sizes are
+>   identical except FlexBox (random widths and async images, different on every run)
+> - The #190 recomposition-cause card reads the same: a write from an interpreted function has no app frame (17 interpreter
+>   frames in an 83-frame stack), the excluded writer shows `bump(RecompositionCauseWriters.kt:20)`
+> - **The exclusions are still needed.** With every `exclude(...)` commented out, `testDebugUnitTest` fails 9 of 533 tests,
+>   the same kinds as on 2.1.0: caller-sensitive reflection (`IllegalAccessException`, 5), checked exceptions wrapped in
+>   `UndeclaredThrowableException` (Koin 2, Ktor origin failover 1) and the Power-Assert intrinsic (1). The exclusions whose
+>   evidence is on-device timing or behaviour were not re-measured; the release notes mention none of them
+> - The value-class bridge failure below is fixed: a throwaway `internal fun …(): BackNavigationBehavior` now compiles in
+>   `:app:compileDebugKotlin`. The example keeps its lookup table
+>
+> No HotSwan IDE plugin is installed in Android Studio on this machine (2024.2, 2025.2.3, 2025.3.4). Install the 2.4.1 IDE
+> plugin before using hot reload — the IDE and Gradle plugin versions must match.
 >
 > **2.0.2 → 2.1.0 (2026-10-01).** The 2.1.0 release notes (2026-09-28) are mostly IDE and iOS work; the Android-relevant
 > fixes are saves that silently vanished, screens showing "applied" over stale content and state leaking into neighbouring
@@ -136,13 +166,14 @@ diagnostics, **not compiler warnings on the source** (the project's warning scan
 | `GENERIC_DECLARATION` | 8 | method | functions declaring type parameters, e.g. `onEachBatch<T>`, `measureInline<T>` |
 | `HELPER_SUPER_CTOR_NEW_ARG` | 1 | whole class | `RubberBandOverscrollEffect` (the custom overscroll example). A field initialiser that constructs an object — here an `Animatable` plus an anonymous `Modifier.Node()` — lands in the same static `hotswanInit` helper as the super-constructor delegation, which the JVM verifier rejects (`Expected value generated with NEW`). Any class whose constructor builds objects into its fields can land here. |
 
-**Current count (HotSwan 2.1.0, `:app` build on 2026-11-19): 92 lines.** The same four reasons have grown with
+**Count on 2.1.0 (`:app` build on 2026-11-19): 92 lines (119 by 2026-12-10).** Since 2.4.1 these lines are no longer printed —
+see "2.1.0 → 2.4.1" in Current Status for the summary line that replaced them. On 2.1.0 the same four reasons had grown with
 the examples — `VIEW_RECEIVER_SUBTYPE` 29, `FRAMEWORK_ENTRY_SUBCLASS` 17, `GENERIC_DECLARATION` 14,
 `HELPER_SUPER_CTOR_NEW_ARG` 4 — and two reasons are new: `EXCLUDED_BY_CONFIG` 17 and `EXCLUDED_FILE_FACADE` 11. Those 28
 lines are not limitations but the classes this project removes from the rewrite on purpose with `exclude(...)` in
 `app/build.gradle` (each one explained in the sections below); an excluded file facade prints one line, an excluded class
-one line. The count is a baseline, not a target: a new example may add lines, and the pre-work scan compares the `app`
-lines before and after each change.
+one line. The count was a baseline, not a target: a new example could add lines, and the pre-work scan compared the `app`
+lines before and after each change (on 2.4.1 it compares the summary line instead).
 
 ### What the interpreter cannot execute — JDK 21 `typeSwitch` (fixed by pinning jvmTarget to 17)
 
@@ -714,6 +745,10 @@ fails `:app:compileDebugKotlin` with the same message, while `:app:compileReleas
 it from our own function avoids the bridge: the example keeps a `Map<BackMode, BackNavigationBehavior>` and calls
 `getValue(mode)` where it needs one, and its composables take the app's own enum instead of the library value class.
 
+**Fixed in 2.4.x.** The 2.4.0 notes list "functions returning a value class with a private constructor (KeyboardType,
+ImeAction)" among the fixed build failures; on 2.4.1 the same throwaway probe compiles in `:app:compileDebugKotlin`
+(2026-12-10). The example keeps its lookup table — it works on either version.
+
 ### Stack traces from a debug build show no app frames — read crashes and ANRs from release
 
 Found while writing the process exit post-mortem example (#159). The same deliberate failures — a crash thrown from a
@@ -760,10 +795,11 @@ Two consequences worth knowing:
 
 ## Version Requirements
 
-- **HotSwan 2.0.x–2.1.x (current: 2.1.0):** Kotlin 2.3.x–2.4.x, AGP 9.x (official), IntelliJ IDEA / Android Studio 2025.1+, device API 28+ — runs here on Kotlin 2.4.21 / AGP 9.5.3 / Gradle 9.9.3 (see "Current Status")
+- **HotSwan 2.4.x (current: 2.4.1):** adds Kotlin 2.5.0 (2.3.21+ keep working, per the 2.3.0 notes), AGP 9.x, device API 28+ — runs here on Kotlin 2.4.21 / AGP 9.5.3 / Gradle 9.9.3 (see "Current Status")
+- **HotSwan 2.0.x–2.1.x:** Kotlin 2.3.x–2.4.x, AGP 9.x (official), IntelliJ IDEA / Android Studio 2025.1+, device API 28+ — fails on Kotlin 2.5.0 (`NoSuchMethodError` on `IrPluginContext.getMessageCollector()`)
 - **HotSwan 1.3.5–1.3.7:** Kotlin 2.4.0 or later (projects on Kotlin 2.2.x–2.3.x should stay on 1.3.4)
 - **HotSwan 1.2.1:** Kotlin 2.3.x — fails at compiler-extension registration on Kotlin 2.4.0
-- The Gradle plugin adds its runtime dependency and the required compiler flags itself — no extra dependency is needed. The only configuration block in this project is the `hotSwanCompiler { exclude(...) }` list for the Power-Assert example (see above)
+- The Gradle plugin adds its runtime dependency and the required compiler flags itself — no extra dependency is needed. The only configuration block in this project is the `hotSwanCompiler { exclude(...) }` list (Power-Assert and the other cases above; still needed on 2.4.1)
 
 ## Installation (Gradle setup already applied to the project)
 
@@ -775,7 +811,7 @@ Two consequences worth knowing:
 **libs.versions.toml:**
 ```toml
 [plugins]
-hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version = "2.0.2" }
+hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version = "2.4.1" }
 ```
 
 **root build.gradle:**
@@ -795,7 +831,7 @@ alias(libs.plugins.hotswan.compiler)
 
 ## Notes
 
-- **The IDE and Gradle plugin versions must match** (current Gradle plugin: 2.1.0)
+- **The IDE and Gradle plugin versions must match** (current Gradle plugin: 2.4.1)
 - When you update the IDE plugin, also change the version in `libs.versions.toml`
 - Structural changes (class hierarchy changes, adding interfaces, etc.) may require an app restart
 - Hot Reload is a development convenience tool and does not affect the final build — its tasks are absent from the release task graph

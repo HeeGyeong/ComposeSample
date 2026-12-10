@@ -81,6 +81,7 @@ package com.example.composesample.presentation.example.component.ui.layout.adapt
  * - BackNavigationBehavior: PopUntilScaffoldValueChange(기본, 보이는 구성이 바뀔 때까지) · PopUntilCurrentDestinationChange · PopUntilContentChange · PopLatest
  *   → 두 페인이 모두 보이는 창에서는 기본 동작으로 돌아갈 곳이 없어 canNavigateBack=false, 시스템 뒤로가기가 화면을 닫는다
  * - AnimatedPane 으로 페인 전환을 애니메이션, scaffoldValue[role] 이 Expanded/Hidden(/Levitated)
- * - 대부분 @ExperimentalMaterial3AdaptiveApi. BackNavigationBehavior(생성자 private value class)를 반환하는 함수는 debug(HotSwan) 컴파일을 깨므로 표로 꺼낸다
+ * - 대부분 @ExperimentalMaterial3AdaptiveApi. BackNavigationBehavior(생성자 private value class)를 반환하는 함수는 HotSwan 2.1.0 의 debug 컴파일을 깨서 표로 꺼냈다
+ *   (2.4.0 노트의 수정 — 2.4.1 에서 같은 반환 함수 프로브가 debug 컴파일 통과, 2026-12-10. 표는 그대로 둔다)
  * - 같은 폴더 AdaptiveLayoutExampleUI 는 WindowSizeClass 로 손수 나누는 방식(대조군)
  */
