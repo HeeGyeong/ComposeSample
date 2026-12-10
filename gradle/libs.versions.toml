@@ -289,6 +289,12 @@ inputMotionPrediction = "1.0.1"
 # 해석 diff(app 5구성): tracing-wire(+android)·wire-runtime 6.4.0(+jvm) 신규, startup-runtime 은 컴파일 경로만 1.1.1 → 1.2.0(런타임은 원래 1.2.0).
 # 이 라이브러리 매니페스트의 App Startup ConnectedProfilerTracingInitializer 는 시작마다 빈 트레이스 파일을 쌓아 AndroidManifest 에서 뺐다.
 tracing = "2.0.5"
+# wire-runtime(tracing-wire 의 전이) 6.4.0 → 6.4.7 을 제약으로 맞춤(DEP-CURRENCY-52, 2026-12-10 패치). #190 runtime-tracing(debug)이
+# 'b/566416374 - upgrading to address CVE' 제약으로 debug 만 6.4.7 로 올려 release 와 갈렸다. 6.4.5 가 Java/Kotlin 런타임 읽기 쪽
+# 길이 · 고정폭 값 한도 검사(GHSA-9rm7-3qhh-h2mc), 나머지(6.4.4 Swift · 6.4.6 Gradle 플러그인 · 6.4.7 스키마 파서)는 런타임 밖.
+# jar 비교: 클래스 125 그대로, 바뀐 것은 ProtoReader · ByteArrayProtoReader32 와 어댑터 9(javap -c 같음) · BuildConfig 버전 — 쓰기(ProtoWriter) 동일.
+# module 요구(okio 3.17.0 · stdlib 2.0.21)도 6.4.0 과 같다.
+wireRuntime = "6.4.7"
 
 # Security State(#115, 2026-10-26 신규 — 사용자 승인) — 기기 SPL·커널·Mainline 모듈 버전을 로컬로 읽고,
 # OSV 취약점 보고서(JSON)와 대조해 게시된 SPL·패치된 CVE 를 계산한다. aar-metadata minCompileSdk=36 / minAGP=8.9.1(현재 37 / 9.5.1).
@@ -508,6 +514,8 @@ biometricCompose = { module = "androidx.biometric:biometric-compose", version.re
 tracing = { module = "androidx.tracing:tracing", version.ref = "tracing" }
 # tracing-wire(#124) — 앱이 직접 Perfetto 트레이스 파일을 쓰는 TraceDriver·TraceSink. tracing 과 같은 atomic group 이라 같은 version.ref.
 tracingWire = { module = "androidx.tracing:tracing-wire", version.ref = "tracing" }
+# tracing-wire 가 끌어오는 wire-runtime 의 하한(DEP-CURRENCY-52) — 직접 의존이 아니라 app 의 constraints 로만 쓴다
+wireRuntime = { module = "com.squareup.wire:wire-runtime", version.ref = "wireRuntime" }
 
 # Input — 터치 다음 위치 예측(#171 ②)
 inputMotionPrediction = { module = "androidx.input:input-motionprediction", version.ref = "inputMotionPrediction" }

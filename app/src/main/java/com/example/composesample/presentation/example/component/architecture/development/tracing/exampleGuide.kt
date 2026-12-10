@@ -80,7 +80,7 @@ package com.example.composesample.presentation.example.component.architecture.de
  * - 의존성: androidx.compose.runtime:runtime-tracing(BOM)을 debugImplementation 으로만(2026-12-10 사용자 승인). 매니페스트의
  *   RecompositionTracingReceiver 가 exported · 권한 없음이라 어느 앱이든 추적을 켤 수 있다. release 에는 클래스가 없어
  *   앱 코드는 이름(문자열)으로만 다루고, 카드는 '이 빌드에 없음' 을 보인다. 해석 diff: debug 컴파일 · 런타임에 runtime-tracing,
- *   debug 런타임의 wire-runtime 6.4.0 → 6.4.7(이 라이브러리의 CVE 제약) — release 는 그대로.
+ *   debug 런타임의 wire-runtime 6.4.0 → 6.4.7(이 라이브러리의 CVE 제약). release 도 DEP-CURRENCY-52 의 app constraints 로 6.4.7 에 맞췄다.
  * - 두 스위치: ① 리컴포지션 추적(RecompositionTracingReceiver · START/STOP_RECOMPOSE_TRACING · 결과 1 성공/2 이미/3 실패)은
  *   RecompositionTracer 를 Recomposer · 스냅숏 쓰기 관찰자에 건다. ② in-process 추적(ConnectedProfilerTracingReceiver ·
  *   android.permission.DUMP — 셸만)은 전역 Tracer 의 범주를 켠다. 둘 다 리시버 컴포넌트 활성 여부로 저장된다.

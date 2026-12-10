@@ -33,4 +33,12 @@
     <issue id="NewerVersionAvailable">
         <ignore regexp="org\.jetbrains\.kotlin\.[a-z.\-]+ than 2\.4\.21 is available: 2\.5\.0$" />
     </issue>
+    <!--
+        NewerVersionAvailable(wire-runtime 7 이상 알림만): wire-runtime 은 직접 의존이 아니라 tracing-wire 2.0.5 가 끌어오는 6.x 를
+        app 의 constraints 로 6.4.7 에 맞춘 것이다(DEP-CURRENCY-52 — runtime-tracing(#190, debug)의 CVE 제약과 같은 값). 7 은 tracing-wire 가
+        고른 6 줄을 넘는 메이저라 따라가지 않는다. 6.4.x 패치 알림은 그대로 보인다. tracing-wire 가 7 로 오르면 이 줄을 지운다.
+    -->
+    <issue id="NewerVersionAvailable">
+        <ignore regexp="com\.squareup\.wire:wire-runtime than 6\.4\.\d+ is available: [7-9]\." />
+    </issue>
 </lint>
