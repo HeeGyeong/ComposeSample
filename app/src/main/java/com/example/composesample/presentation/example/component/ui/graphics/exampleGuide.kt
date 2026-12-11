@@ -357,6 +357,7 @@ package com.example.composesample.presentation.example.component.ui.graphics
  *   ④ 빨강→초록 그라데이션 가운데(창): DEFAULT P3(0.500, 0.500, 0.149) = sRGB 에서 섞음, WIDE P3(0.687, 0.593, 0.219) = P3 에서 섞음
  *      (예상 0.502/0.502/0.149 · 0.688/0.593/0.219 — WideGamutLab.naiveMixIn). 4번 카드의 '섞는 공간은 그리는 곳' 이 창에서도 같다.
  *   원문 조건(window.isWideColorGamut)은 이 모드에서도 DEFAULT 창에서 false → 켜지지 않음, 고친 조건(Configuration)은 켠다.
- * - '선명한 화면' 으로 되돌린 뒤 같은 덤프: WIDE 요청에도 창 버퍼 V0_SRGB · 디스플레이 NATIVE(#181 과 같음), 그라데이션 가운데 두 모드 P3(0.500, 0.500, 0.149).
+ * - '선명한 화면'(모드를 바꾸기 전, 같은 날 같은 화면): 그라데이션 가운데 두 모드 P3(0.500, 0.500, 0.149), screencap 은 sRGB 청크.
+ *   되돌린 뒤 다시 잰 것은 SurfaceFlinger 덤프까지(이후 기기 연결이 끊김): WIDE 요청에도 창 버퍼 V0_SRGB · 디스플레이 NATIVE(#181 과 같음).
  * - release 는 이번에 재지 않았다(창 합성 경로라 #181 처럼 같을 것으로 보지만 미확인).
  */
