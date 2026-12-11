@@ -321,7 +321,7 @@ package com.example.composesample.presentation.example.component.ui.graphics
  *   빨강→초록 가운데가 sRGB 비트맵에서 끝 색이 sRGB 든 선형 sRGB 든 (0.498, 0.498, 0)(휘도 0.20), 선형 F16 비트맵이면 (0.737, 0.737, 0)(0.47).
  *   Brush 로 바꾸려면 정지점을 Compose lerp(Oklab)로 미리 계산 — 9개면 (0.816, 0.659, 0)(0.41).
  * - '기본 모드 창은 sRGB 로 자른다' → 이 기기에서는 두 모드 모두 잘렸다(P3 빨강 칸 = sRGB 빨강 칸 = P3(0.917, 0.200, 0.137), 왼쪽 sRGB 대조군 같음).
- *   원인은 아래 화면 모드. 색 관리 기기에서 WIDE 칸이 살아나는지는 기기 설정을 바꿔야 해 재지 않았다.
+ *   원인은 아래 화면 모드. 같은 기기를 '자연스러운 화면' 으로 바꾸면 WIDE 칸이 살아난다(아래 #198 절).
  * - '원문 코드로 켠다' → 켜지지 않는다. `Window.isWideColorGamut()` = `getColorMode() == WIDE && isScreenWideColorGamut()`(android-35 Window.java)라
  *   기본 모드 창에서 조건이 항상 false(실측: 조건 false → DEFAULT 그대로). onDispose 의 DEFAULT 는 들어올 때 값을 지운다 → 들어올 때 값으로 되돌림
  *   (나간 뒤 dumpsys window 의 창 속성에 colorMode 표시 없음 = DEFAULT 확인).
@@ -340,4 +340,23 @@ package com.example.composesample.presentation.example.component.ui.graphics
  * - Compose Color.convert(Srgb) 는 0..1 로 자르고 8비트로 맞춘다(Color 생성자), ExtendedSrgb 로 옮기면 범위 밖 값이 남는다 — 'sRGB 밖' 판정에 쓴다.
  * - 측정 방법: 오프스크린은 `Bitmap.createBitmap(…, ColorSpace)` + Compose `Canvas(imageBitmap)` · `CanvasDrawScope` 로 그려 `getColor`(API 29),
  *   창은 PixelCopy 로 Display P3 비트맵에 읽기. 에뮬레이터는 광색역 화면이 아니고(12-01 Pixel_8_API_36 'supports wide color: 0'), 이번엔 Mac 스왑이 차서 띄우지 않았다.
+ *
+ * ### 색 관리 모드에서 다시 잼 (#198, 2026-12-11 — SM-A725F Android 14, debug, 사용자가 화면 모드를 바꿨다 되돌림)
+ * - 삼성 화면 모드 값: '선명한 화면' = screen_mode_setting 4 · screen_mode_automatic_setting 1 → persist.sys.sf.native_mode 1 · SurfaceFlinger NATIVE ·
+ *   구성 nowidecg. '자연스러운 화면' = 3 · 0 → native_mode 0 · SurfaceFlinger SRGB · 구성 widecg. 설정 앱(ScreenModePreferenceController.setScreenMode)이
+ *   설정값을 쓰고 SemMdnieManager.setScreenMode · setDisplayColor 를 직접 부른다 — services.jar 쪽 옵저버(SemMdnieManagerService.setting_is_changed)는
+ *   읽기 모드 · 화이트 밸런스만 다뤄, adb 로 설정값만 써서는 모드가 바뀌지 않을 것으로 보고 사용자에게 설정 앱에서 바꿔 달라고 했다(직접 시험하지 않음).
+ * - '자연스러운 화면' 결과(2번 카드 · SurfaceFlinger 덤프 · screencap):
+ *   ① Configuration true · Display true. WIDE 창 PixelCopy: P3 빨강 (1.000, 0.000, 0.000) · P3 초록 (0.000, 1.000, 0.000) · 원문 VividP3Red
+ *      (1.000, 0.051, 0.051) — 살아남. sRGB 대조군은 두 모드 같음, DEFAULT 창은 '선명한 화면' 과 같은 값으로 잘림.
+ *   ② WIDE 창 버퍼 = RGBA_8888_UBWC · dataspace DISPLAY_P3(0x088a0000), DEFAULT = RGBA_8888_UBWC · V0_SRGB. 합성은 둘 다 HWC(Device).
+ *      창이 WIDE 인 동안 디스플레이 색 모드 SRGB → DISPLAY_P3. 8비트 P3 라 F16 버퍼는 쓰지 않았다 — 원문의 '대역폭 · 전력' 중 대역폭은 이 기기에서
+ *      버퍼 크기 차이로 나타나지 않았고 전력은 재지 않았다.
+ *   ③ screencap PNG: DEFAULT 는 sRGB 청크 + sRGB 값, WIDE 는 iCCP 'Display P3 Gamut with sRGB Transfer'(원색 rXYZ 0.5151, 0.2412) + P3 값
+ *      (P3 빨강 칸 (1, 0, 0), sRGB 빨강 칸 (0.918, 0.200, 0.137)). ICC 를 보지 않는 비교 도구에는 같은 sRGB 칸이 두 캡처에서 다르게 읽힌다.
+ *   ④ 빨강→초록 그라데이션 가운데(창): DEFAULT P3(0.500, 0.500, 0.149) = sRGB 에서 섞음, WIDE P3(0.687, 0.593, 0.219) = P3 에서 섞음
+ *      (예상 0.502/0.502/0.149 · 0.688/0.593/0.219 — WideGamutLab.naiveMixIn). 4번 카드의 '섞는 공간은 그리는 곳' 이 창에서도 같다.
+ *   원문 조건(window.isWideColorGamut)은 이 모드에서도 DEFAULT 창에서 false → 켜지지 않음, 고친 조건(Configuration)은 켠다.
+ * - '선명한 화면' 으로 되돌린 뒤 같은 덤프: WIDE 요청에도 창 버퍼 V0_SRGB · 디스플레이 NATIVE(#181 과 같음), 그라데이션 가운데 두 모드 P3(0.500, 0.500, 0.149).
+ * - release 는 이번에 재지 않았다(창 합성 경로라 #181 처럼 같을 것으로 보지만 미확인).
  */

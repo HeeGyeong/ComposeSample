@@ -181,7 +181,9 @@ private fun WindowCard(window: Window?, holder: GamutHolder) {
             "조건은 Configuration.isScreenWideColorGamut 으로 본다. 이 값은 Display.isWideColorGamut 에 더해 시스템이 색 관리를 하는지까지 " +
             "본다 — persist.sys.sf.native_mode 가 1(패널 원래 색역으로 내보내는 모드)이면 false 이고(AOSP 14 WindowManagerService), " +
             "그때는 colorMode 를 바꿔도 ViewRootImpl 이 DEFAULT 로 렌더한다. SM-A725F 기본 화면 모드('선명한 화면')가 이 경우다: " +
-            "Display true · Configuration false · 창을 WIDE 로 바꿔도 창 버퍼는 V0_SRGB 그대로(SurfaceFlinger 덤프).",
+            "Display true · Configuration false · 창을 WIDE 로 바꿔도 창 버퍼는 V0_SRGB 그대로(SurfaceFlinger 덤프). 같은 기기를 " +
+            "'자연스러운 화면'(색 관리 — native_mode 0, 디스플레이 SRGB)으로 바꾸면 Configuration true 이고, WIDE 로 바꾼 창 버퍼가 " +
+            "DISPLAY_P3(8비트 RGBA_8888 그대로)가 되며 그 창이 앞에 있는 동안 디스플레이 색 모드도 DISPLAY_P3 로 바뀐다.",
         containerColor = Color(0xFFE3F2FD)
     ) {
         if (window == null) {
@@ -250,7 +252,11 @@ private fun WindowCard(window: Window?, holder: GamutHolder) {
 private fun SwatchCard(window: Window?, holder: GamutHolder) {
     val scope = rememberCoroutineScope()
     val swatches = remember { SwatchPairs.flatMap { listOf(it.first, it.second) } }
-    val bounds = remember { swatches.map { MeasuredBounds() } }
+    // 칸 여섯 개 + 마지막은 그라데이션 줄(가운데 = 진행 0.5)
+    val bounds = remember { List(swatches.size + 1) { MeasuredBounds() } }
+    val gradientIndex = swatches.size
+    val srgbMix = remember { WideGamutLab.p3Components(WideGamutLab.naiveMixIn(SrgbRed, SrgbGreen, 0.5f, ColorSpaces.Srgb)) }
+    val p3Mix = remember { WideGamutLab.p3Components(WideGamutLab.naiveMixIn(SrgbRed, SrgbGreen, 0.5f, ColorSpaces.DisplayP3)) }
     var readings by remember { mutableStateOf<Map<Int, List<FloatArray?>>>(emptyMap()) }
     var message by remember { mutableStateOf("") }
 
@@ -258,43 +264,22 @@ private fun SwatchCard(window: Window?, holder: GamutHolder) {
         title = "🎨 같은 '가장 진한 빨강' 두 개 — 창에 남은 값",
         description = "왼쪽은 sRGB 끝 색, 오른쪽은 Display P3 끝 색. P3 빨강을 sRGB 로 옮기면 (1.09, −0.23, −0.15) 처럼 0..1 밖이라 " +
             "sRGB 창에서는 그릴 수 없다. 버튼은 창을 DEFAULT · WIDE_COLOR_GAMUT 으로 차례로 바꿔 각 칸 가운데를 PixelCopy 로 " +
-            "Display P3 비트맵에 읽고 원래 모드로 돌린다. 기본 모드에서 P3 칸이 sRGB 칸과 같은 값으로 읽히면 '잘렸다', 광색역 모드에서 " +
+            "Display P3 비트맵에 읽고(그라데이션 줄은 가운데) 원래 모드로 돌린다. 기본 모드에서 P3 칸이 sRGB 칸과 같은 값으로 읽히면 '잘렸다', 광색역 모드에서 " +
             "(1, 0, 0) 가까이 읽히면 '살았다'. 왼쪽(sRGB) 칸은 두 모드에서 같아야 하는 대조군이다. " +
-            "SM-A725F(선명한 화면, Configuration false)는 두 모드 모두 P3 칸이 sRGB 칸과 같은 P3(0.917, 0.200, 0.137) — 요청이 무시돼 " +
-            "잘린다(debug · release 같음). Configuration 이 true 인 색 관리 기기에서 WIDE 칸이 살아나는지는 이 기기 설정을 바꿔야 해 재지 않았다.",
+            "SM-A725F 기본 '선명한 화면'(Configuration false)은 두 모드 모두 P3 칸이 sRGB 칸과 같은 P3(0.917, 0.200, 0.137) — 요청이 무시돼 " +
+            "잘린다(debug · release 같음). 같은 기기를 '자연스러운 화면'(Configuration true)으로 바꾸면 WIDE 창에서 P3 빨강 (1.000, 0.000, 0.000) · " +
+            "P3 초록 (0.000, 1.000, 0.000) · 원문 색 (1.000, 0.051, 0.051) 로 살아나고 DEFAULT 창은 그대로 잘린다. 그라데이션 가운데는 창 버퍼 " +
+            "공간에서 섞인다 — DEFAULT 창 P3(0.500, 0.500, 0.149)(sRGB 에서), '자연스러운 화면' 의 WIDE 창 P3(0.687, 0.593, 0.219)(P3 에서).",
         containerColor = Color(0xFFFCE4EC)
     ) {
-        SwatchPairs.forEachIndexed { row, (left, right) ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(left, right).forEachIndexed { col, swatch ->
-                    val index = row * 2 + col
-                    Column(modifier = Modifier.weight(1f)) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(56.dp)
-                                .background(swatch.color, RoundedCornerShape(6.dp))
-                                .measured(bounds[index])
-                        )
-                        SmallLabel(swatch.label)
-                        SmallLabel("값 " + WideGamutLab.fmt(swatch.color.convert(ColorSpaces.DisplayP3)))
-                        if (WideGamutLab.isOutsideSrgb(swatch.color)) {
-                            SmallLabel("sRGB 로 " + WideGamutLab.fmt(WideGamutLab.srgbCoordinates(swatch.color), 2) + " → 밖")
-                        }
-                        readings[WideGamutLab.COLOR_MODE_DEFAULT]?.getOrNull(index)?.let { SmallLabel("DEFAULT 창 ${it.p3()}") }
-                        readings[WideGamutLab.COLOR_MODE_WIDE_COLOR_GAMUT]?.getOrNull(index)?.let { SmallLabel("WIDE 창 ${it.p3()}") }
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-        }
+        // 버튼 · 그라데이션 줄을 위에 — 측정 뒤 칸마다 결과 줄이 늘어도 버튼부터 마지막 칸까지 한 화면에 들어온다
         DemoButton("두 모드로 창 픽셀 읽기", Color(0xFFAD1457)) {
             if (window == null) {
                 message = "액티비티 창을 찾지 못했다"
                 return@DemoButton
             }
             if (bounds.any { !it.fullyVisible }) {
-                message = "여섯 칸이 화면에 다 보이게 스크롤한 뒤 다시 누른다"
+                message = "그라데이션 줄과 여섯 칸이 화면에 다 보이게 스크롤한 뒤 다시 누른다"
                 return@DemoButton
             }
             scope.launch {
@@ -326,15 +311,58 @@ private fun SwatchCard(window: Window?, holder: GamutHolder) {
                     holder.busy = false
                     holder.version++
                 }
+                val labels = swatches.map { it.label } + "그라데이션 가운데"
                 result.forEach { (mode, values) ->
                     WideGamutProbe.log(
                         "window ${WideGamutLab.colorModeName(mode)} " +
-                            swatches.zip(values).joinToString(" | ") { (s, v) -> "${s.label}=${v?.p3() ?: "실패"}" }
+                            labels.zip(values).joinToString(" | ") { (label, v) -> "$label=${v?.p3() ?: "실패"}" }
                     )
                 }
             }
         }
         if (message.isNotEmpty()) SmallLabel(message)
+        Spacer(modifier = Modifier.height(8.dp))
+        StripLabel("sRGB 빨강 → sRGB 초록 그라데이션 — 가운데는 창 버퍼 공간에서 섞인다")
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(28.dp)
+                .background(Brush.horizontalGradient(listOf(SrgbRed, SrgbGreen)), RoundedCornerShape(6.dp))
+                .measured(bounds[gradientIndex])
+        )
+        SmallLabel("sRGB 에서 섞으면 ${srgbMix.p3()}")
+        SmallLabel("P3 에서 섞으면 ${p3Mix.p3()}")
+        listOf(WideGamutLab.COLOR_MODE_DEFAULT, WideGamutLab.COLOR_MODE_WIDE_COLOR_GAMUT).forEach { mode ->
+            readings[mode]?.getOrNull(gradientIndex)?.let {
+                val verdict = WideGamutLab.mixSpaceOf(it, srgbMix, p3Mix) ?: "어느 쪽도 아님"
+                SmallLabel("${if (mode == WideGamutLab.COLOR_MODE_DEFAULT) "DEFAULT" else "WIDE"} 창 가운데 ${it.p3()} → $verdict")
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+        SwatchPairs.forEachIndexed { row, (left, right) ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(left, right).forEachIndexed { col, swatch ->
+                    val index = row * 2 + col
+                    Column(modifier = Modifier.weight(1f)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .background(swatch.color, RoundedCornerShape(6.dp))
+                                .measured(bounds[index])
+                        )
+                        SmallLabel(swatch.label)
+                        SmallLabel("값 " + WideGamutLab.fmt(swatch.color.convert(ColorSpaces.DisplayP3)))
+                        if (WideGamutLab.isOutsideSrgb(swatch.color)) {
+                            SmallLabel("sRGB 로 " + WideGamutLab.fmt(WideGamutLab.srgbCoordinates(swatch.color), 2) + " → 밖")
+                        }
+                        readings[WideGamutLab.COLOR_MODE_DEFAULT]?.getOrNull(index)?.let { SmallLabel("DEFAULT 창 ${it.p3()}") }
+                        readings[WideGamutLab.COLOR_MODE_WIDE_COLOR_GAMUT]?.getOrNull(index)?.let { SmallLabel("WIDE 창 ${it.p3()}") }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+        }
     }
 }
 
@@ -457,7 +485,8 @@ private fun GradientCard() {
         description = "원문은 '넓은 · 선형 공간에서 보간하면 가운데가 탁하지 않다' 고 한다. Compose Brush 에는 보간 공간 설정이 없다. " +
             "아래는 빨강→초록 가운데(진행 0.5) 픽셀이다. 끝 색을 선형 sRGB 색으로 줘도 그리는 곳이 sRGB 비트맵이면 가운데가 같고, " +
             "그리는 곳(비트맵)을 선형으로 바꾸면 달라진다 — 섞는 공간은 색이 아니라 그리는 곳이 정한다. Brush 로 공간을 바꾸려면 " +
-            "정지점을 Compose lerp(Oklab 보간)로 미리 계산해 넣는다.",
+            "정지점을 Compose lerp(Oklab 보간)로 미리 계산해 넣는다. 창도 같다 — 2번 카드의 그라데이션 줄은 sRGB 창에서 sRGB 로, " +
+            "광색역 모드로 바뀐 창(색 관리 화면)에서 P3 로 섞였다.",
         containerColor = Color(0xFFFFFDE7)
     ) {
         StripLabel("Brush(빨강, 초록)")
@@ -600,7 +629,8 @@ private fun TrapsCard() {
         NoteBox(
             "② Display.isWideColorGamut 만 보고 켜면 안 된다 — 패널이 광색역이어도 시스템이 색 관리를 하지 않는 화면 모드" +
                 "(SM-A725F 기본 '선명한 화면' = NATIVE)면 Configuration 이 false 이고, 그때 colorMode 요청은 ViewRootImpl 이 DEFAULT 로 " +
-                "바꾼다. window.colorMode 를 읽으면 요청한 값(WIDE)이 그대로 나와 켜진 것처럼 보이니, 실제 렌더 여부는 window.isWideColorGamut 으로 본다."
+                "바꾼다. window.colorMode 를 읽으면 요청한 값(WIDE)이 그대로 나와 켜진 것처럼 보이니, 실제 렌더 여부는 window.isWideColorGamut 으로 본다. " +
+                "같은 기기도 사용자가 '자연스러운 화면' 으로 바꾸면 true 가 되고 WIDE 칸이 살아난다 — 결과가 기기 설정 하나로 갈린다."
         )
         Spacer(modifier = Modifier.height(6.dp))
         NoteBox(
@@ -616,6 +646,17 @@ private fun TrapsCard() {
         NoteBox(
             "⑤ sRGB 색(Color.White · Color.Transparent · Color(0xFF…))과 P3 색을 한 Brush 에 넣으면 API 29+ 에서 그릴 때 " +
                 "IllegalArgumentException(5번 카드). 넓은 공간으로 convert 해서 모은다."
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        NoteBox(
+            "⑥ 광색역으로 바뀐 창의 screencap PNG 는 Display P3 ICC 프로필 + P3 값으로 저장된다(SM-A725F '자연스러운 화면'). " +
+                "그래서 같은 sRGB 빨강 칸이 기본 모드 캡처에서는 (255, 0, 0), 광색역 캡처에서는 (234, 51, 35) 로 읽힌다 — ICC 를 보지 않고 " +
+                "숫자로 비교하는 도구에서는 두 캡처가 다르다."
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        NoteBox(
+            "⑦ 광색역 창이 앞에 있으면 디스플레이 전체 색 모드가 SRGB → DISPLAY_P3 로 바뀐다. 이 기기의 창 버퍼는 그때도 8비트" +
+                "(RGBA_8888)라 버퍼 크기는 같았다 — 원문의 '대역폭' 차이는 이 기기에서 보이지 않았고, 전력은 재지 않았다."
         )
     }
 }

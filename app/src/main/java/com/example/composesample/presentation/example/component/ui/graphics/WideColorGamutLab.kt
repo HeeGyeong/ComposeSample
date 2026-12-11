@@ -80,6 +80,42 @@ internal object WideGamutLab {
         )
     }
 
+    /**
+     * 두 끝 색을 [space] 로 옮겨 성분(감마 값)별로 섞은 색 — 창이 그 공간 버퍼일 때 그라데이션이 내는 가운데의 기준.
+     * sRGB 창이면 sRGB, 광색역 모드 창이면 Display P3 에서 섞인다(4번 카드의 '섞는 공간은 그리는 곳' 을 창에서 확인).
+     */
+    fun naiveMixIn(start: Color, end: Color, fraction: Float, space: ColorSpace): Color {
+        val s = start.convert(space)
+        val e = end.convert(space)
+        return Color(
+            red = s.red + (e.red - s.red) * fraction,
+            green = s.green + (e.green - s.green) * fraction,
+            blue = s.blue + (e.blue - s.blue) * fraction,
+            alpha = 1f,
+            colorSpace = space
+        )
+    }
+
+    /** P3 성분 배열 */
+    fun p3Components(color: Color): FloatArray {
+        val c = color.convert(ColorSpaces.DisplayP3)
+        return floatArrayOf(c.red, c.green, c.blue)
+    }
+
+    /**
+     * 창에서 읽은 그라데이션 가운데(P3 성분)가 'sRGB 에서 섞임' · 'P3 에서 섞임' 예상 중 어디에 가까운가.
+     * 8비트 버퍼 · 변환 반올림을 넘는 차이([tolerance])면 어느 쪽도 아니라고 null.
+     */
+    fun mixSpaceOf(measuredP3: FloatArray, srgbMixP3: FloatArray, p3Mix: FloatArray, tolerance: Float = 0.02f): String? {
+        val toSrgb = maxComponentGap(measuredP3, srgbMixP3)
+        val toP3 = maxComponentGap(measuredP3, p3Mix)
+        return when {
+            toSrgb <= tolerance && toSrgb < toP3 -> "sRGB 에서 섞임"
+            toP3 <= tolerance && toP3 < toSrgb -> "P3 에서 섞임"
+            else -> null
+        }
+    }
+
     /** 상대 휘도(0 검정 ~ 1 흰색) — 가운데가 '탁한지' 를 숫자로 */
     fun relativeLuminance(color: Color): Float = color.luminance()
 

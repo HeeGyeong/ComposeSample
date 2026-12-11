@@ -85,6 +85,21 @@ class WideColorGamutLabTest {
     }
 
     @Test
+    fun `창 그라데이션 가운데 — sRGB 에서 섞은 것과 P3 에서 섞은 것은 P3 성분으로 크게 다르고, 판정은 가까운 쪽`() {
+        val red = Color(1f, 0f, 0f)
+        val green = Color(0f, 1f, 0f)
+        val srgbMix = WideGamutLab.p3Components(WideGamutLab.naiveMixIn(red, green, 0.5f, ColorSpaces.Srgb))
+        val p3Mix = WideGamutLab.p3Components(WideGamutLab.naiveMixIn(red, green, 0.5f, ColorSpaces.DisplayP3))
+        // sRGB (0.5, 0.5, 0) 를 P3 로 옮긴 값 vs sRGB 끝 색의 P3 좌표 (0.917, 0.200, 0.139) · (0.458, 0.985, 0.298) 반반
+        assertArrayEquals(floatArrayOf(0.5f, 0.5f, 0.148f), srgbMix, 0.01f)
+        assertArrayEquals(floatArrayOf(0.688f, 0.593f, 0.218f), p3Mix, 0.01f)
+        assertEquals("sRGB 에서 섞임", WideGamutLab.mixSpaceOf(floatArrayOf(0.502f, 0.498f, 0.15f), srgbMix, p3Mix))
+        assertEquals("P3 에서 섞임", WideGamutLab.mixSpaceOf(floatArrayOf(0.69f, 0.59f, 0.22f), srgbMix, p3Mix))
+        // 둘 다 멀면(선형 공간에서 섞인 것 등) 판정하지 않는다
+        assertEquals(null, WideGamutLab.mixSpaceOf(floatArrayOf(0.74f, 0.74f, 0.2f), srgbMix, p3Mix))
+    }
+
+    @Test
     fun `띠 세기 — 서로 다른 값 개수와 같은 값이 이어진 평균 폭`() {
         val values = floatArrayOf(0f, 0f, 0.5f, 0.5f, 1f, 1f)
         assertEquals(3, WideGamutLab.distinctLevels(values))
