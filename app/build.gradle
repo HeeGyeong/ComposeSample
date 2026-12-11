@@ -184,6 +184,8 @@ dependencies {
     implementation(project(':core'))
     // #126 — 실험 플래그로 컴파일된 모듈. app 은 자바 진입점 CompanionLab 만 부른다(app 의 컴파일 옵션은 그대로)
     implementation(project(':companionlab'))
+    // #195 — -Xfull-value-classes 로 컴파일된 모듈. app 은 자바 진입점 ValueClassLab 만 부른다(app 의 컴파일 옵션은 그대로)
+    implementation(project(':valueclasslab'))
 
     // kotlinx-io — Ktor HttpCache 의 FileStorage(Path, FileSystem) 예제가 Path/SystemFileSystem 을 직접 쓴다(버전은 Ktor 전이와 동일)
     implementation(libs.kotlinxIoCore)

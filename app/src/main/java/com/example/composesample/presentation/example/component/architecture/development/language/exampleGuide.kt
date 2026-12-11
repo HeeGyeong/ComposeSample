@@ -117,4 +117,34 @@ package com.example.composesample.presentation.example.component.architecture.de
  *    리플렉션 코드(CopyVisibilityProbe)는 HotSwan 인터프리터가 caller-sensitive 리플렉션을 못 해 debug 핫 리로드에서 뺐다.
  *  - 원문의 다른 패턴은 기존 예제로: ID value class → InlineValueClassExample · sealed 결과·else 삭제 → SealedDomainErrorExample ·
  *    coroutineScope/supervisorScope → StructuredConcurrencyGuardrailExample · 경계 requireNotNull → GsonMissingFieldExample
+ *
+ * ## Kotlin 2.5.0 full value class (FullValueClassExampleUI · :valueclasslab 모듈, #195)
+ * - 공식 what's new 2.5.0 'Full value classes'(Experimental): https://kotlinlang.org/docs/whatsnew25.html#full-value-classes
+ * - Kotlin 블로그 "Value classes in Kotlin 2.5.0 and beyond": https://blog.jetbrains.com/kotlin/2026/11/value-classes-in-kotlin-2-5-0-and-beyond/
+ * - KEEP-0454(multi-field value classes): https://github.com/Kotlin/KEEP/blob/main/proposals/KEEP-0454-better-immutability-value-classes-MFVC.md#multi-field-value-classes
+ * - copy 대체 'copy vars': https://youtrack.jetbrains.com/issue/KT-44653
+ * - 이름 기반 구조 분해 문서: https://kotlinlang.org/docs/destructuring-declarations.html#name-based-destructuring
+ * 핵심 개념(what's new 원문):
+ * - `-Xfull-value-classes` 로 켠다. 프로퍼티가 여럿인 value class 에 equals() · hashCode() · toString() 만 만든다
+ * - "No componentN() functions are generated" — 구조 분해는 이름 기반(opt-in 불필요). "No copy() function is generated" — 이후 copy vars
+ * - abstract(sealed) value class 가 되고 부모 init 이 모든 하위 생성에서 돈다. 프로퍼티 없는 값은 value object
+ * 단독 2.5.0 컴파일러 · 이 앱 측정(2026-12-11):
+ * - JVM 표현: Point 는 public 생성자 · 게터 · equals/hashCode/toString 만 가진 일반 final 클래스(합성 멤버 0). @JvmInline 처럼 펼치지 않아
+ *   `fun takePoint(p: Point)` 는 이름 그대로 `takePoint(Point)`, @JvmInline Meters 만 `takeMeters-PdJU1bk(double)`. 프로퍼티 하나여도
+ *   @JvmInline 이 없으면(Celsius) full value class 로 박싱 — 플래그 없이는 "value classes without '@JvmInline' annotation are not yet supported"
+ * - equals · hashCode 는 data class 와 같은 값(같은 hashCode, Point(0.0, 0.0) != Point(-0.0, 0.0) — data class 도 같음). toString `Point(x=1.0, y=2.0)`
+ * - 같은 값 둘은 서로 다른 인스턴스 — Kotlin 은 `===` · `synchronized` 를 컴파일 오류로 막지만(@JvmInline 도 같음) 자바의 `==` 는 false 를 본다
+ * - **괄호 구조 분해가 이름으로 풀린다**: `val (y, x) = Point(3.0, 1.0)` → y=1.0, x=3.0, 같은 줄을 data class 에 쓰면 y=3.0, x=1.0(위치). 경고 없음.
+ *   what's new 의 "val (x, y) keeps its position-based behavior" 는 componentN 이 있는 타입 이야기 — 이름이 없으면 "unresolved reference 'a'
+ *   on receiver of type 'Point'", `val [a, b]` 는 "requires operator function 'component1()'"
+ * - 컴파일 오류(원문): identity equality … is prohibited · synchronizing on 'Point' is forbidden · unresolved reference 'copy' · value class
+ *   cannot have properties with backing fields · value class cannot have delegated properties(by lazy) · final value class primary constructor
+ *   must only have final read-only ('val') property parameters(var · val 없는 매개변수) · value class cannot be open · final value class must
+ *   have at least one primary constructor parameter · sealed value class primary constructor cannot have property parameters
+ * - 통과: init/require · 계산 프로퍼티 · 멤버 함수 · 인터페이스 구현 · 제네릭 · **인터페이스 위임**(`: CharSequence by s` — 프로퍼티 위임과 다름)
+ * - pre-release: 플래그로 컴파일한 클래스는 value class 를 안 쓴 data class 까지 Kotlin 메타데이터 xi 50(2.5.0 의 일반 클래스 48). 플래그 없는
+ *   소비자가 직접 부르면 "was compiled by a pre-release version of Kotlin" + "the feature "full value classes" is experimental" → #126 처럼
+ *   `:valueclasslab` 모듈에만 켜고 app 은 자바 진입점 ValueClassLab(JDK 타입만)을 부른다(ARCHITECTURE.md ARCH-08)
+ * - `-Xvalhalla-value-classes`(JVM 값 객체로 내림)는 "require JVM target 28 or later and the '-Xjvm-enable-preview' flag" — 바이트코드 17 인
+ *   Android 앱에는 해당 없음
  */

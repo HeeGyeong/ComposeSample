@@ -14,7 +14,8 @@ ComposeSample
 ├── domain      # Domain layer (Repository interfaces, UseCase, Model) — pure Kotlin(JVM)
 ├── Core        # Navigation interface
 ├── Coordinator # Coordinator pattern implementation
-└── companionlab # Kotlin companion blocks/extensions example (#126) — the only module compiled with an experimental flag
+├── companionlab # Kotlin companion blocks/extensions example (#126) — compiled with its own experimental flag
+└── valueclasslab # Kotlin 2.5.0 full value class example (#195) — compiled with its own experimental flag
 ```
 
 ## Layer Dependency Rules
@@ -28,6 +29,7 @@ ComposeSample
 - Dependencies are wired at runtime via Koin; compile-time dependencies never go beyond the table above.
 - `Coordinator`/`Core` are auxiliary modules for abstracting screen transitions.
 - `companionlab` is an example-only module (pure Kotlin/JVM + one Java class). app depends on it and calls only its Java entry point `CompanionLab` (see ARCH-06).
+- `valueclasslab` is the same kind of module for `-Xfull-value-classes`; app calls only its Java entry point `ValueClassLab` (see ARCH-08).
 
 ---
 
@@ -60,6 +62,11 @@ ComposeSample
 - **Why**: every example ViewModel used to live in the `BlogExampleActivity` store, so `onCleared` only ran when the activity finished. Closing an example left its loops, service bindings and listeners running under the list (measured on the Pixel 8 API 36 emulator: the Multi-Process example's `:remote` service stayed bound after closing; now the binding is gone and the process drops to cached-empty, while a dark-mode recreation keeps the same ViewModel). Several examples had worked around it screen by screen with `DisposableEffect`; new examples no longer need to.
 - **Exception**: the Retain API example's comparison card passes the activity as `viewModelStoreOwner` on purpose, to keep showing "a ViewModel stays while its owner lives" next to `retain`.
 - **Checked**: all 227 registry screens opened and closed under an example-scoped owner in a temporary instrumented audit (no crash, no empty root).
+
+### ARCH-08 — Same confinement for full value classes (2026-12-11, #195)
+- **Decision**: the Kotlin 2.5.0 full value class example lives in a second example-only module `valueclasslab` (pure Kotlin/JVM + the Java entry point `ValueClassLab`), the only module compiled with `-Xfull-value-classes`. The flag is not added to `companionlab`, so each experimental flag marks only its own example's classes.
+- **Why**: the flag marks every class of the compilation as pre-release, including a data class that uses no value class (Kotlin metadata `xi` 50, measured with the standalone 2.5.0 compiler and on the device). A compiler without the flag refuses such a class with both "was compiled by a pre-release version of Kotlin" and "the feature "full value classes" is experimental", so the reasoning of ARCH-06 applies unchanged: app sees only Java signatures with JDK types (`String`, `List`, `Class`).
+- **Checked**: app's own classes stay `xi` 48 (`ValueClassLabTest`); adding the module changed the resolved app classpaths only by `project ':valueclasslab'`.
 
 ### Auxiliary decisions
 - **DI-04**: the Koin registration of `ApiExampleViewModel` is now explicit via `named()` arguments (application/postApiInterface/ktorClient) instead of positional → removes the risk of argument-order mistakes.

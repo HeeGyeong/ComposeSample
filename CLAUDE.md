@@ -27,7 +27,8 @@ ComposeSample
 ├── domain     # Domain layer (Repository interfaces, UseCase, Model) — pure Kotlin
 ├── Core       # Navigation interface
 ├── Coordinator # Coordinator pattern implementation
-└── companionlab # Kotlin companion blocks example (#126) — only this module has the experimental compiler flag; app calls its Java entry point only (ARCHITECTURE.md ARCH-06)
+├── companionlab # Kotlin companion blocks example (#126) — only this module has its experimental compiler flag; app calls its Java entry point only (ARCHITECTURE.md ARCH-06)
+└── valueclasslab # Kotlin 2.5.0 full value class example (#195) — same pattern for -Xfull-value-classes (ARCHITECTURE.md ARCH-08)
 ```
 
 `presentation` package structure inside `app`:

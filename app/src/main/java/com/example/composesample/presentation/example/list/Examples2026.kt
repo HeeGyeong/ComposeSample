@@ -1109,5 +1109,12 @@ val examples2026 = listOf(
         description = "androidx.web alpha01 · 재생성 뒤 페이지 · JS · 폼 유지 · attach/detach 규칙 · 기능 판정",
         blogUrl = "",
         exampleType = ConstValue.WebContentExample
+    ),
+    ExampleObject(
+        lastUpdate = "26. 12. 11",
+        title = "Kotlin 2.5 full value class (실험)",
+        description = "프로퍼티 여럿인 value class · copy · componentN 없음 · 같은 val (y, x) 가 이름으로 풀림 · JVM 은 일반 클래스",
+        blogUrl = "",
+        exampleType = ConstValue.FullValueClassExample
     )
 )

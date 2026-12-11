@@ -189,6 +189,7 @@ import com.example.composesample.presentation.example.component.ui.media.image.C
 import com.example.composesample.presentation.example.component.ui.media.image.TiledImageDeepZoomExampleUI
 import com.example.composesample.presentation.example.component.architecture.development.language.Kotlin24FeaturesExampleUI
 import com.example.composesample.presentation.example.component.architecture.development.language.KotlinCompanionBlocksExampleUI
+import com.example.composesample.presentation.example.component.architecture.development.language.FullValueClassExampleUI
 import com.example.composesample.presentation.example.component.architecture.development.language.NameBasedDestructuringExampleUI
 import com.example.composesample.presentation.example.component.architecture.development.language.SensitiveTypesExampleUI
 import com.example.composesample.presentation.example.component.architecture.development.language.SealedClassInterfaceExampleUI
@@ -354,6 +355,7 @@ import com.example.composesample.util.ConstValue.ScaffoldDrawExample
 import com.example.composesample.util.ConstValue.ScratchFoilExample
 import com.example.composesample.util.ConstValue.Kotlin24FeaturesExample
 import com.example.composesample.util.ConstValue.KotlinCompanionBlocksExample
+import com.example.composesample.util.ConstValue.FullValueClassExample
 import com.example.composesample.util.ConstValue.KotlinTimeApiExample
 import com.example.composesample.util.ConstValue.CompositionObserverExample
 import com.example.composesample.util.ConstValue.HowComposeWorksExample
@@ -592,6 +594,7 @@ val exampleUiRegistry: Map<String, @Composable (onBackEvent: () -> Unit) -> Unit
     KotlinTimeApiExample to { onBackEvent -> KotlinTimeApiExampleUI(onBackEvent) },
     SensitiveTypesExample to { onBackEvent -> SensitiveTypesExampleUI(onBackEvent) },
     KotlinCompanionBlocksExample to { onBackEvent -> KotlinCompanionBlocksExampleUI(onBackEvent) },
+    FullValueClassExample to { onBackEvent -> FullValueClassExampleUI(onBackEvent) },
     SealedDomainErrorExample to { onBackEvent -> SealedDomainErrorExampleUI(onBackEvent) },
     SpotlightOverlayExample to { onBackEvent -> SpotlightOverlayExampleUI(onBackEvent) },
     DialogBlurExample to { onBackEvent -> DialogBlurExampleUI(onBackEvent) },

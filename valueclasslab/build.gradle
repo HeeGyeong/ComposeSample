@@ -1,0 +1,33 @@
+// valueclasslab — Kotlin 2.5.0 full value class(실험) 예제(#195) 전용 모듈.
+//
+// 왜 모듈을 따로 두나(ARCHITECTURE.md ARCH-08 — companionlab 의 ARCH-06 과 같은 이유):
+// -Xfull-value-classes 를 켠 컴파일 결과는 value class 를 쓰지 않은 클래스(같은 파일의 data class 포함)까지 **전부 pre-release 로 표시**된다
+// (Kotlin 메타데이터 xi 의 pre-release 비트 — 단독 2.5.0 컴파일러 실측 48 → 50). 플래그 없는 컴파일러는 그 클래스를 직접 참조하면
+// "was compiled by a pre-release version of Kotlin" 와 "the feature \"full value classes\" is experimental" 오류로 읽지 못한다.
+// app 에 켜면 다른 예제 230여 개의 클래스까지 pre-release 가 되므로, 플래그는 이 모듈에만 켜고 app 은 Java 진입점
+// (ValueClassLab — JDK 타입만 주고받음)만 부른다. 그러면 app 의 컴파일 옵션 · 클래스 산출물은 그대로다.
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+}
+
+kotlin {
+    // 다른 모듈과 같은 Java 툴체인
+    jvmToolchain(libs.versions.javaVersion.get().toInteger())
+    compilerOptions {
+        // 바이트코드 17 — app(config.gradle) · companionlab 과 같은 타깃
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+        freeCompilerArgs.add('-Xfull-value-classes')
+    }
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    // 툴체인 21 로 17 바이트코드를 만들 때 --release 로 JDK 17 API 만 보게 한다(companionlab 과 같음)
+    options.release = 17
+}
+
+// 테스트는 app 단위 테스트(ValueClassLabTest)가 자바 진입점으로 한다 — 플래그 없는 쪽에서 부르는 모양 그대로

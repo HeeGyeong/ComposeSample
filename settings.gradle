@@ -20,3 +20,5 @@ include ':core'
 include ':coordinator'
 // Kotlin companion 블록 · 확장 예제(#126) — 실험 플래그를 이 모듈에만 켠다(companionlab/build.gradle)
 include ':companionlab'
+// Kotlin 2.5.0 full value class 예제(#195) — 실험 플래그 -Xfull-value-classes 를 이 모듈에만 켠다(valueclasslab/build.gradle)
+include ':valueclasslab'
