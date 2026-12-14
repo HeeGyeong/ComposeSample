@@ -153,6 +153,37 @@ None.
   against `api-versions.xml` (platform classes newer than the release minSdk 24) found no other place; the ProfilingManager
   example (#172) follows the same rule from the start (API 35 types stay inside a `@RequiresApi(35)` object).
 
+### MESH-API34-UAF-01 — Mesh Gradient killed RenderThread on Android 14 while animating under a ripple (found and worked around 2026-12-14, #199)
+
+- Symptom: on the Galaxy A72 (SM-A725F, Android 14 / API 34, debug build), tapping the already-selected 3×3 chip of the
+  animation card every 0.25 s while the mesh animates kills the process: `SIGSEGV` (null pointer, fault addr 0x0) on
+  `RenderThread` at `libhwui.so Mesh::updateSkMesh(GrDirectContext*) const+244`, called from
+  `SkiaDisplayList::prepareListAndChildren` ← `RenderNode::prepareTreeImpl` ← `CanvasContext::prepareAndDraw` ←
+  `RenderThread::frameCallback`. Three runs out of three died after 53.0 s, 35.5 s and 57.9 s. The same taps with the animation
+  stopped (120.6 s), the animation alone (121.5 s), scrolling alone (94.1 s) and switching grid sizes every 2 s (91.7 s) did not
+  crash. The release build before the fix survived 180.7 s of the same taps: same code path, not reproduced under that load.
+  There is no Java exception, so nothing in the app can catch it.
+- Cause: a use-after-free in Android 14's hwui. A recorded `DrawMesh` keeps a `const Mesh&` and `SkiaDisplayList::mMeshes`
+  keeps raw pointers, so a display list does not keep its meshes alive. The native mesh is freed by `NativeAllocationRegistry`
+  once the Java `android.graphics.Mesh` has been collected. Compose 1.13.1's `MeshGradientRendererV34Impl` creates one `Mesh`
+  per patch and replaces the whole array whenever the subdivision count, size or patch count changes (5–11 times per second
+  for the animated 3×3 grid), dropping the old meshes. If a GC frees them before the next sync, a RenderThread-only frame
+  (`CanvasContext::prepareAndDraw` runs with `TreeInfo::MODE_RT_ONLY`; RenderThread animations such as the platform
+  `RippleDrawable` behind Compose's ripple drive it) prepares the previous display list again and reads the freed mesh.
+  Disassembly of the device's `libhwui.so` shows the faulting load: `mBuilder` (offset 0x60) is null. Android 15 records a
+  `Mesh::Snapshot` that shares its buffers through `shared_ptr`, so it is not affected. API 33 and below are not affected either,
+  because Compose does not use `Mesh` there (`drawVertices`).
+- Fix (workaround in the example): on API 34 only, the screen painters go through `rememberScreenMeshPainter`
+  (`MeshGradientApi34Guard.kt`). Two `MeshGradientPainter`s built from the same block are drawn alternately on hardware
+  canvases, so a painter only drops meshes that the display list of the previous frame no longer holds. Software-canvas draws
+  always use the first painter and do not advance the alternation (card 2 draws the same painter on screen and into a bitmap in
+  one frame). A painter that leaves composition is kept for two `Choreographer` frames. Verified on the same device: the fixed
+  debug build survived 180.4 s and 180.3 s of the same taps and 121.2 s of grid switching, and the fixed release build 180.3 s.
+  Cost: two painters (two shader compilations, about 1.3 ms each on this device), twice the vertex and mesh memory, and both
+  painters rebuilding their meshes when the subdivision count changes (release 3×3 frame 317–371 µs → 378–473 µs, still
+  57–60 frames per second).
+  Compose 1.14.0-alpha02 leaves `MeshGradientRendererV34Impl` unchanged, so the workaround is still needed there.
+
 ## Planned for splitting (separate PR)
 
 ### ARCH-02 — Split core-dependencies per module

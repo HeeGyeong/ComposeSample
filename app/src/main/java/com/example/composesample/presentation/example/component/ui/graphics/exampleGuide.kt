@@ -126,9 +126,54 @@ package com.example.composesample.presentation.example.component.ui.graphics
  * - 분할 수(TargetPx 8 · 4~64)는 두 렌더러가 같은 식. 바뀌면 정점 · 색 버퍼를, Mesh 렌더러는 패치마다 Mesh 객체까지 새로 만든다.
  *   애니메이션 3×3 은 초당 5~11번 바뀜(앱 거울 식 MeshGradientLab.subdivisions — 단위 테스트로 소스 식 대조)
  * - 애니메이션 메인 스레드 기록(release, 1초 창 중앙값): Mesh 2×2 약 90µs · 3×3 약 210µs · 5×5 약 160µs vs 호환(CPU 래스터) 5.7 · 8.3 · 7.9ms.
- *   초당 그리기는 Mesh 6~32회 < 호환 36~44회 — 이 에뮬 GPU 가 swangle(소프트웨어)라 픽셀마다 OkLab 셰이더가 병목. **실기기 GPU 는 미측정**
- * - 미측정: SM-A725F 는 지금 API 34(#107 때 API 33 — 화면 · 비트맵 모두 검정). 예상은 화면 Mesh 정상 · 비트맵 검정(→ 1.13 이전 판정이면
- *   호환 모드가 괜히 켜짐)이지만 이번에는 실기기로 재지 않았다. 에뮬은 #107 처럼 Paint 색을 무시해 두 경로 모두 정상
+ *   초당 그리기는 Mesh 6~32회 < 호환 36~44회 — 이 에뮬 GPU 가 swangle(소프트웨어)라 픽셀마다 OkLab 셰이더가 병목(실기기는 아래 #199 절)
+ *
+ * ### 실기기 SM-A725F(Android 14 · API 34) 다시 재기 (#199 — release 실측, 크래시 재현은 debug)
+ * - 판정: 화면 경로 #8B53A4 · 비트맵 경로(기본 Paint) #8B52A4 · 흰 Paint 캔버스 #8B52A4 · 플랫폼 drawVertices 검정 Paint · 흰 Paint 모두 #7E0081
+ *   → **이 기기는 Android 14 업데이트 뒤 drawVertices 가 Paint 색을 곱하지 않는다**(#107 의 API 33 에서는 검정 #000000).
+ *   예상했던 '화면 정상 · 비트맵 검정'은 일어나지 않았다 — 판정(화면) · 판정(비트맵) 모두 영향 없음, 호환 모드 자동 꺼짐.
+ *   두 미리보기 칸 5×5 표본 검정 0 · 칸끼리 최대 차 4(중앙값 1). 렌더러 서명 화면 1 · 비트맵 28(에뮬과 같음),
+ *   256px 1×1 가운데 화면 #8C53A3 · 비트맵 #8C53A2(에뮬과 같음)
+ * - GPU 측정 22 · 43ms(백그라운드, 우회 전후 한 번씩) · Painter 생성 평균 1259 · 1388µs(MeshSpecification.make — 에뮬 0.25~0.68ms 의 2~5배).
+ *   카드 2 는 덤프 순서대로 다시 읽어 흰 Paint 두 줄(#8B52A4 · #7E0081)을 따로 확인
+ * - 애니메이션(release · 60Hz 화면 · 1초 창 4개): Mesh 2×2 266~337µs · 3×3 317~371µs · 5×5 415~665µs/회, 초당 58~60회,
+ *   gfxinfo 끊김 0.2~0.3% · GPU 50번째 13ms. 호환(CPU 래스터) 13.6~14.1 · 15.5~16.3 · 16.8~17.3ms/회, 초당 51~60 · 54~55 · 51~53회,
+ *   끊김 0.4 · 7.7 · 19.6% · GPU 7ms → 실기기 GPU 에서는 Mesh 셰이더가 병목이 아니다(에뮬과 반대). 같은 기기 API 33(1.12.1 drawVertices
+ *   하드웨어 경로)은 약 7.2ms 였다(아래 절). 아래 우회(Painter 두 개 번갈아)를 넣은 뒤 다시 잰 값: Mesh 2×2 293~319 · 3×3 378~473 ·
+ *   5×5 481~545µs/회, 초당 57~60회, 끊김 0.3 · 0.2 · 1.6%, GPU 50번째 13ms. 3×3 이 약 25% 늘어난 것은 분할이 바뀔 때 두 Painter 가 각각
+ *   Mesh 를 다시 만들기 때문으로 본다(V34 렌더러가 Painter 마다 자기 직전 분할과 비교). 호환 모드는 소프트웨어 캔버스라 첫 Painter 만 써서
+ *   13.3~13.9 · 15.0~15.9 · 16.9~17.2ms 로 전과 같다
+ * - Compose 1.14.0-alpha02 는 drawVertices 렌더러의 Paint 를 흰색으로 바꿨다(b/531056914 — kModulate 에서 꼭짓점 색 유지).
+ *   V34 렌더러(MeshGradientRendererV34Impl)는 1.13.1 과 같다 — 아래 Android 14 크래시도 그대로
+ *
+ * ### ⚠️ Android 14 — 움직이는 메시 + ripple 이면 RenderThread 가 죽는다 (#199 — SM-A725F debug 재현 · 기기 libhwui 디스어셈블)
+ * - android14 hwui 소스: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android14-release/libs/hwui/Mesh.h
+ *   (같은 폴더의 Mesh.cpp · RecordingCanvas.cpp · pipeline/skia/SkiaDisplayList.h/.cpp · RenderNode.cpp ·
+ *   renderthread/CanvasContext.cpp · jni/android_graphics_Mesh.cpp, 고친 판은 refs/heads/android15-release 의 같은 경로)
+ * - 증상: 애니메이션 카드에서 재생 중 이미 선택된 3×3 칩을 0.25초마다 누르면 `Fatal signal 11 (SIGSEGV) … fault addr 0x0
+ *   in tid … (RenderThread)`, `#00 libhwui.so (Mesh::updateSkMesh(GrDirectContext*) const+244)` ← SkiaDisplayList::prepareListAndChildren
+ *   ← RenderNode::prepareTreeImpl(중첩) ← CanvasContext::prepareTree ← CanvasContext::prepareAndDraw ← RenderThread::frameCallback.
+ *   자바 예외가 아니라 catch 로 막을 수 없다
+ * - 기기의 libhwui.so(BuildId 537164459c…)를 디스어셈블: +244 는 `ldr x8, [x19, #0x60]` 다음의 `ldr x25, [x8]` — 0x60 은 Mesh 의
+ *   mBuilder(MeshUniformBuilder*, 첫 필드가 fUniforms). mBuilder 가 null = **이미 해제된 Mesh 를 읽었다**(uniform 쓰기와의 경합이 아니다)
+ * - 원인: 기록된 DrawMesh 는 `const Mesh&`, SkiaDisplayList::mMeshes 는 `const Mesh*` 원시 포인터라 표시 목록이 Mesh 를 붙잡지 않는다.
+ *   자바 Mesh 의 네이티브 메모리는 GC 뒤 NativeAllocationRegistry 가 푼다. 1.13.1 V34 렌더러는 분할 수 · 크기 · 패치 수가 바뀌면
+ *   패치마다의 Mesh 배열을 새로 만들고 옛 배열을 그냥 버린다(애니메이션 3×3 은 초당 5~11번).
+ *   UI 스레드가 프레임 K 를 그리며 옛 Mesh 를 버림 → 동기화 전에 GC 가 해제 → 그 사이 RenderThread 혼자 도는 프레임
+ *   (prepareAndDraw 는 TreeInfo::MODE_RT_ONLY — 새 표시 목록을 받지 않고 K-1 의 것을 다시 준비)이 해제된 Mesh 로 updateSkMesh.
+ *   그 프레임을 만드는 것이 ripple 이다(Android 12+ RippleDrawable 은 RenderThread 애니메이션, Compose ripple 도 RippleHostView 로 그것을 씀)
+ * - Android 15 는 기록 시점 사본(`Mesh::Snapshot` · `shared_ptr<const MeshBufferData>`)을 표시 목록이 들고 있어 무관.
+ *   API 33 이하는 Compose 가 Mesh 를 쓰지 않는다(drawVertices)
+ * - 재현(debug, 0.25초마다 탭): 재생 중 같은 칩은 3번 모두 죽음 — 53.0초(탭 81) · 35.5초(50) · 57.9초(86).
+ *   무사: 정지 상태에서 같은 탭 120.6초(163번) · 재생만 121.5초 · 스크롤만 94.1초 · 2초마다 칩 바꾸기 91.7초 → 움직이는 메시와 ripple 이
+ *   함께여야 한다. 고치기 전 release 는 같은 탭 180.7초(232번) 무사 — 같은 코드 경로지만 이 조건에서는 재현되지 않았다
+ * - 우회(MeshGradientApi34Guard.kt, API 34 에서만): 같은 블록으로 Painter 를 두 개 만들어 하드웨어 캔버스에 그릴 때마다 번갈아 쓴다.
+ *   프레임 K 에 그리는 Painter 가 버리는 Mesh 는 K-2 에 그린 것이고, K-1 표시 목록이 붙잡은 Mesh 는 다른 Painter 것이라 살아 있다.
+ *   소프트웨어 캔버스 그리기는 첫 Painter 만 쓰고 순서를 넘기지 않는다(카드 2 는 한 프레임에 화면 · 비트맵을 같이 그려, 넘기면 화면은
+ *   늘 같은 Painter 가 된다). 컴포지션을 떠난 Painter 는 onForgotten 뒤 Choreographer 두 프레임 동안 붙잡아 둔다
+ * - 검증(SM-A725F): 고친 debug 재생 중 같은 칩 180.4초(탭 243) · 180.3초(238) 무사, 2초마다 칩 바꾸기 121.2초 무사,
+ *   고친 release 180.3초(207) 무사. 비용: Painter 생성 2번(1번에 약 1.3ms — AGSL 컴파일) · 꼭짓점 · Mesh 메모리 2배 ·
+ *   분할이 바뀌면 다시 만들기도 2번(3×3 그리기 약 25% 증가, 위 절)
  *
  * ### 핵심 개념 (1.12.1 aar javap + 실기기·에뮬레이터 실측)
  * - **공개 진입점은 `MeshGradientPainter(rows, columns, hasBicubicColor = false) { setVertex(...) }` 하나**다.
@@ -156,7 +201,8 @@ package com.example.composesample.presentation.example.component.ui.graphics
  *   1.12.0 릴리스 노트는 "hardware-accelerated Canvas.drawMesh" 를 쓴다고 적었지만, 1.12.1 ui aar 에는 drawMesh 호출이 0건이고
  *   drawVertices(MeshGradientRendererImpl) 만 있다
  * - 플랫폼 drawVertices 를 직접 불러 대조: **Galaxy A72(SM-A725F, Android 13/API 33)** 는 검정 Paint → #000000,
- *   흰 Paint → #7E0081 (꼭짓점 색에 Paint 색을 곱함). **Pixel 에뮬레이터 API 30·34·35** 는 Paint 색과 무관하게 #7E0081
+ *   흰 Paint → #7E0081 (꼭짓점 색에 Paint 색을 곱함 — 같은 기기를 Android 14 로 올린 뒤에는 둘 다 #7E0081, #199).
+ *   **Pixel 에뮬레이터 API 30·34·35** 는 Paint 색과 무관하게 #7E0081
  *   → 영향 받는 기기에서는 MeshGradientPainter 가 화면·소프트웨어 비트맵·GraphicsLayer 캡처 모두 #FF000000
  * - API 33 에뮬레이터 이미지가 없어 "API 33 공통"인지 "제조사 프레임워크"인지는 미확정. API 26 에뮬레이터는 부팅되지 않아 API 29 미만도 미확인
  * - 우회(예제의 호환 모드): `android.graphics.Canvas(bitmap)` 을 상속해 `drawVertices` 만 가로채 Paint 색을 흰색으로 바꾸고,

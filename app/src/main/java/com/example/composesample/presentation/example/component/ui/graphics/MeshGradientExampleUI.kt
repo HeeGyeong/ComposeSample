@@ -277,7 +277,7 @@ private class WhiteVertexPaintPainter(private val delegate: Painter) : Painter()
 
 /** compat 이면 호환 Painter 로 감싼다 */
 @Composable
-private fun rememberDisplayPainter(painter: MeshGradientPainter, compat: Boolean): Painter =
+private fun rememberDisplayPainter(painter: Painter, compat: Boolean): Painter =
     remember(painter, compat) { if (compat) WhiteVertexPaintPainter(painter) else painter }
 
 /** 화면 경로(하드웨어 가속 캔버스)를 GPU 오프스크린으로 그려 읽은 값 */
@@ -414,7 +414,7 @@ private fun measureColorSupport(density: Density): ColorSupport {
 
 @Composable
 private fun OverviewCard(compat: Boolean, affected: Boolean) {
-    val painter = remember { heroMeshPainter() }
+    val painter = rememberScreenMeshPainter { heroMeshPainter() }
     val displayPainter = rememberDisplayPainter(painter, compat)
 
     SectionCard(
@@ -482,7 +482,7 @@ private fun CompatibilityCard(
     compat: Boolean,
     onCompatChange: (Boolean) -> Unit
 ) {
-    val rawPainter = remember { heroMeshPainter() }
+    val rawPainter = rememberScreenMeshPainter { heroMeshPainter() }
     val compatPainter = remember(rawPainter) { WhiteVertexPaintPainter(rawPainter) }
 
     val sdk = Build.VERSION.SDK_INT
@@ -507,7 +507,8 @@ private fun CompatibilityCard(
             color = Color(0xFF424242)
         )
         Text(
-            text = "화면 렌더러: ${MeshGradientLab.screenRenderer(sdk)}\n비트맵 렌더러: ${MeshGradientLab.bitmapRenderer(sdk)}",
+            text = "화면 렌더러: ${MeshGradientLab.screenRenderer(sdk)}\n비트맵 렌더러: ${MeshGradientLab.bitmapRenderer(sdk)}" +
+                if (meshLifetimeGuardNeeded()) "\nAndroid 14 Mesh 수명 우회: 화면 Painter 두 개를 번갈아 그림(함정 6)" else "",
             fontSize = 11.sp,
             fontFamily = FontFamily.Monospace,
             color = Color(0xFF37474F)
@@ -634,7 +635,7 @@ private fun sampleMidpoints(density: Density, compat: Boolean): ColorSpaceSample
 @Composable
 private fun ColorSpaceCard(compat: Boolean, support: ColorSupport) {
     val density = LocalDensity.current
-    val meshPainter = remember { redBlueMeshPainter() }
+    val meshPainter = rememberScreenMeshPainter { redBlueMeshPainter() }
     val displayPainter = rememberDisplayPainter(meshPainter, compat)
     var samples by remember { mutableStateOf<ColorSpaceSamples?>(null) }
 
@@ -837,7 +838,7 @@ private fun InterpolationPanel(
     modifier: Modifier = Modifier
 ) {
     // rows·columns·hasBicubicColor 는 생성자 인자라 바뀌면 Painter 를 새로 만든다. 흔들기는 블록에서 읽는다(그릴 때마다 실행)
-    val painter = remember(rows, columns, bicubic) {
+    val painter = rememberScreenMeshPainter(rows, columns, bicubic) {
         MeshGradientPainter(rows = rows, columns = columns, hasBicubicColor = bicubic) {
             val currentJitter = jitter.floatValue
             for (row in 0..rows) {
@@ -1041,7 +1042,7 @@ private fun VertexEditorCard(compat: Boolean) {
     var selected by remember { mutableIntStateOf(4) }
     var verification by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val painter = remember { editorPainter(vertices) }
+    val painter = rememberScreenMeshPainter { editorPainter(vertices) }
     val displayPainter = rememberDisplayPainter(painter, compat)
 
     val current = vertices[selected]
@@ -1305,7 +1306,8 @@ private fun AnimatedMeshCard(compat: Boolean) {
             text = "지금 렌더러: " + if (compat) {
                 "drawVertices — 호환 모드의 소프트웨어 캔버스(CPU 래스터)"
             } else {
-                MeshGradientLab.screenRenderer(Build.VERSION.SDK_INT)
+                MeshGradientLab.screenRenderer(Build.VERSION.SDK_INT) +
+                    if (meshLifetimeGuardNeeded()) " · Painter 2개 번갈아(Android 14 우회, 함정 6)" else ""
             },
             fontSize = 11.sp,
             fontFamily = FontFamily.Monospace,
@@ -1357,7 +1359,7 @@ private fun AnimatedMeshCanvas(
     time: FloatState,
     stats: MeshDrawStats
 ) {
-    val painter = remember(gridSize, bicubic) {
+    val painter = rememberScreenMeshPainter(gridSize, bicubic) {
         MeshGradientPainter(rows = gridSize, columns = gridSize, hasBicubicColor = bicubic) {
             val t = time.floatValue // onDraw 안에서 실행되므로 draw 단계 읽기
             for (row in 0..gridSize) {
@@ -1425,8 +1427,8 @@ private fun MeshStatsLine(stats: MeshDrawStats) {
 @Composable
 private fun PitfallCard(compat: Boolean, support: ColorSupport) {
     val density = LocalDensity.current
-    val fullPainter = remember { heroMeshPainter() }
-    val missingPainter = remember { heroMeshPainter(skipCenter = true) }
+    val fullPainter = rememberScreenMeshPainter { heroMeshPainter() }
+    val missingPainter = rememberScreenMeshPainter { heroMeshPainter(skipCenter = true) }
     val fullDisplay = rememberDisplayPainter(fullPainter, compat)
     val missingDisplay = rememberDisplayPainter(missingPainter, compat)
     var measuredSize by remember { mutableStateOf<IntSize?>(null) }
@@ -1536,6 +1538,21 @@ private fun PitfallCard(compat: Boolean, support: ColorSupport) {
                 "1.12.1 까지는 두 경로가 같은 렌더러라 비트맵 판정이 화면 판정을 대신할 수 있었지만, 1.13 의 API 34+ 에서는 따로 재야 한다. " +
                 "이 기기: 화면 경로 ${support.gpu?.meshDefault?.toHex() ?: "측정 없음"} · 비트맵 경로 ${support.meshDefault.toHex()} " +
                 "(가운데 픽셀) — 비트맵 쪽이 #000000 이면 이 함정에 걸린 기기다."
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        PitfallTitle("6. Android 14 — 움직이는 메시 + ripple 이면 RenderThread 가 죽는다")
+        PitfallBody(
+            "API 34 화면 경로는 패치마다 플랫폼 Mesh 를 만들고, 꼭짓점이 움직여 분할 수가 바뀌거나 Painter 를 새로 만들면 옛 Mesh 를 버린다. " +
+                "Android 14 hwui 의 표시 목록은 Mesh 를 원시 포인터로만 들고 있어, ripple 처럼 RenderThread 가 혼자 만드는 프레임이 " +
+                "그사이 GC 가 해제한 Mesh 를 읽으면 앱이 죽는다(SIGSEGV · Mesh::updateSkMesh). SM-A725F(Android 14) debug 에서 " +
+                "애니메이션 재생 중 이미 선택된 칩을 계속 누르면 3번 모두 36~58초 만에 죽었고, 정지 상태에서는 120초 동안 163번 눌러도 무사했다. " +
+                "Android 15 는 기록 시점 스냅숏으로 고쳐졌다. 이 예제는 API 34 에서만 같은 블록의 Painter 두 개를 번갈아 그리고" +
+                "(직전 프레임이 그린 Mesh 는 손대지 않는다) 컴포지션에서 빠진 Painter 는 두 프레임 뒤까지 붙잡는다(MeshGradientApi34Guard.kt). " +
+                "고친 뒤 같은 조작은 debug 180초 두 번 · release 180초 모두 무사. 대신 분할이 바뀌면 두 Painter 가 각각 Mesh 를 다시 만들어 " +
+                "3×3 한 번 그리기가 약 25% 늘었다(release 317~371 → 378~473µs, 초당 57~60회 그대로). " +
+                "이 기기: 우회 ${if (meshLifetimeGuardNeeded()) "켜짐" else "꺼짐 — API 34 가 아님"}."
         )
     }
 }
