@@ -183,6 +183,10 @@ None.
   painters rebuilding their meshes when the subdivision count changes (release 3×3 frame 317–371 µs → 378–473 µs, still
   57–60 frames per second).
   Compose 1.14.0-alpha02 leaves `MeshGradientRendererV34Impl` unchanged, so the workaround is still needed there.
+- Sibling check: the Canvas.drawMesh ribbon example (#179) drops a drawn `Mesh` only when trap 4 rebuilds it, when "되돌리기"
+  recreates the ribbon, or when the size changes - one mesh per tap instead of a mesh per patch several times a second. On the
+  same device (debug), 196 rebuild taps every 0.25 s plus 9 resets in 180.5 s did not crash, so its code is unchanged; its guide
+  section says how to keep a replaced mesh alive on Android 14.
 
 ## Planned for splitting (separate PR)
 

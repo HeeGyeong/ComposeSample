@@ -307,7 +307,8 @@ package com.example.composesample.presentation.example.component.ui.graphics
  * - `drawMesh(mesh, blendMode, paint)`: 메시 색 = dst, Paint 색 = src, null = MODULATE. 하드웨어 가속이 아닌 캔버스는 RuntimeException
  * - Mesh 생성자는 정점 버퍼를 CPU 쪽으로 복사한다(문서 'CPU backed buffer') → 모양을 바꾸려면 다시 만든다, 프레임마다는 uniform 만
  *
- * ### 실측 (Pixel Tablet API 35 에뮬 debug · release 같은 값, Pixel 4 API 30 에뮬은 대체 화면 — 실기기 A72 는 API 33 이라 쓰지 않음)
+ * ### 실측 (Pixel Tablet API 35 에뮬 debug · release 같은 값, Pixel 4 API 30 에뮬은 대체 화면 — 실기기 A72 는 당시 API 33 이라 쓰지 않음,
+ *   Android 14 로 올린 뒤는 아래 #199 절)
  * - API 35 swiftshader 에서 drawMesh 가 그려진다. 정점 셰이더와 같은 식의 CPU 거울(노란 점 · 모서리)이 메시 가장자리와 겹친다
  * - 그리기 호출: drawLine 반복 80회 vs drawMesh 1회. CPU 기록 시간(release, 1초 창 6개씩 세 번의 중앙값): 굵기 하나 35~57µs ·
  *   조각마다 굵기 36~63µs · drawMesh 6~8µs(약 5~10배). 창 하나는 GC · 에뮬 스케줄링으로 수백 µs~1.2ms 튀는 표본이 섞인다
@@ -326,6 +327,17 @@ package com.example.composesample.presentation.example.component.ui.graphics
  * - 리본 칸 리컴포지션: 재생 6초 1 → 1(debug · release) — 시간은 그리기 단계에서만 읽는다
  * - HotSwan: 프레임마다 도는 CPU 계산(RibbonMath)과 drawLine 루프(MeshRibbonDrawingKt)가 debug 에서 16~19ms/프레임(화면 27fps) →
  *   둘만 제외(debug 단위 테스트 한 프레임 분량 2,080µs vs 재작성 끔 57µs). 제외 뒤 debug 272 · 418 · 29µs, 34fps
+ *
+ * ### Android 14 Mesh 수명 (#199) — 이 예제에도 같은 길이 있다
+ * - 그린 Mesh 를 버리는 곳: 함정 ④ '메시 다시 만들기'(rebuild 가 mesh 필드를 바꿈) · '되돌리기'(key 로 리본을 새로 만듦) · 크기 변경
+ *   (drawWithCache 가 렌더러를 새로 만듦). Android 14 hwui 표시 목록은 Mesh 를 원시 포인터로만 들어(Mesh Gradient 절의 ⚠️ Android 14),
+ *   버린 Mesh 를 다음 동기화 전에 GC 가 풀고 그 사이 ripple 의 RenderThread 단독 프레임이 끼면 같은 SIGSEGV 가 날 수 있다
+ * - SM-A725F(Android 14) debug 에서 '메시 다시 만들기' 를 0.25초마다 196번, 20번마다 '되돌리기' 9번(180.5초, 매번 ripple) — 무사.
+ *   Mesh Gradient 는 애니메이션 중 초당 5~11번 패치 수만큼의 Mesh 를 버려 36~58초면 죽었지만, 이 예제는 탭 한 번에 하나라 창이 훨씬 좁다
+ *   → 코드는 그대로 둔다. Mesh 를 자주 바꿔 끼우는 코드라면 Android 14 에서는 직전 프레임에 그린 Mesh 를 두 프레임 더 붙잡는다
+ *   (MeshGradientApi34Guard.kt 의 MeshRetention 과 같은 방식)
+ * - 움직이는 리본(카드 1 · 2)은 같은 Mesh 에 프레임마다 uniform 만 쓴다 — 버리는 Mesh 가 없어 위 길과는 무관. 소스상 UI 스레드의
+ *   uniform 쓰기(JNI, 잠금 없음)와 RenderThread 단독 프레임의 읽기가 겹칠 수는 있으나 재현 시험은 하지 않았다
  *
  * ## ProgressiveBlurExampleUI (#149, Compose 1.13 Modifier.blur { } — 점진 블러)
  * - Compose November '26 릴리스 블로그(첫 항목): https://developer.android.com/blog/posts/jetpack-compose-november-2026-release
