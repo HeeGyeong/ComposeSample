@@ -11,7 +11,8 @@ import kotlin.math.roundToInt
  *   **앞에서부터 들어가는 데까지** 놓는다. 들어가지 않는 칸을 만나면 멈추므로 뒤의 작은 칸도 메뉴로 간다.
  * - 표시기 제약: 1.5.0 은 표시기를 `constraints.copy(maxWidth = 남은 폭 + 표시기 폭)` 으로 잰다.
  *   minWidth 를 그대로 두므로 그룹 폭이 고정(fillMaxWidth · width)이면 max < min 이 되어
- *   `Constraints.copy` 의 requirePrecondition 이 IllegalArgumentException 을 던진다(1.6.0-alpha02 는 minWidth = 0).
+ *   `Constraints.copy` 의 requirePrecondition 이 IllegalArgumentException 을 던진다(1.6.0-alpha02 는 minWidth = 0 —
+ *   잠시 올려 잰 200dp · 칸 다섯 그룹이 크래시 없이 그려짐, #200). 이 거울은 1.5.0 규칙 그대로다.
  * - 누름 확장: 가운데 칸은 양쪽 이웃에서 각각 min(비율 × 폭 / 2, 왼쪽 이웃 한계, 오른쪽 이웃 한계)만큼,
  *   첫 칸 · 마지막 보이는 칸은 한쪽 이웃에서 min(비율 × 폭, 이웃 한계)만큼 가져온다(이웃 폭을 넘지 않게).
  *   한계 = 이웃 칸의 compressionLimit — clickableItem · toggleableItem 은 버튼 끝 여백(ContentPadding 24dp).
