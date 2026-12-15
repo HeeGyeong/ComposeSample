@@ -307,7 +307,7 @@ package com.example.composesample.presentation.example.component.architecture.de
  *   구간 화면은 Dispatchers.Default 에서 100ms 마다 androidx.tracing trace({ "cs201_tick#n" }) { Gson 파싱 } 을 남기고, 그 순간의
  *   Trace.isEnabled() 와 elapsedRealtimeNanos 를 적는다 — 결과 파일의 ftrace 시각과 같은 BOOTTIME 축이라 바로 뺀다.
  *   파일은 ⑥ 의 커서를 나눠 쓴 scanTraceSlices 로 훑어(parseTriggerTrace 도 같은 함수로 바꿈 — 기존 테스트 6개 그대로 통과)
- *   틱 번호 · 프레임 · 이름 상위 5개(숫자는 N 으로 묶음)를 세고, accountTicks 가 '앱이 쓰지 않은 틱 / 썼는데 빠진 틱(앞 · 뒤 · 가운데)'을 가른다.
+ *   틱 번호 · 첫 · 마지막 틱 시각 · 프레임 · 이름 상위 5개(숫자는 N 으로 묶음)를 세고, accountTicks 가 '앱이 쓰지 않은 틱 / 썼는데 빠진 틱(앞 · 뒤 · 가운데)'을 가른다.
  * - ⑧: 표식(HeapBallast — 1MB 배열)을 32개씩 정적 목록에 붙잡아 사용률을 올린다. 감시는 Dispatchers.Default 에서 1초마다
  *   (total − free) / max 를 읽고 decideHeapWatch(순수 함수 · 단위 테스트)로 Below / Rising / CoolingDown / Request 를 정한다 — 3번 연속,
  *   요청 뒤 연속 횟수 0, 쿨다운 중에는 연속 횟수를 기준값에서 멈춰 끝나는 대로 요청. 마지막 요청 시각은 감시를 멈췄다 켜도 이어받는다
@@ -318,7 +318,8 @@ package com.example.composesample.presentation.example.component.architecture.de
  * - ⑦ 떠날 때 취소 · 기본값(6초): 결과 0, 1.7~2.0MB, 떠난 뒤 2.2~2.3초에 결과(요청 → 결과 8.3~8.4초). 로그는 세션 설정 0.31~0.36초 뒤
  *   ftrace 켜짐 · 앱의 Trace.isEnabled() 는 요청 0.3~0.5초 뒤 true · 파일의 첫 사건도 요청 0.3~0.5초 뒤, 마지막 사건은 떠난 뒤 0.0초 —
  *   취소해도 그때까지 쓴 것은 남는다. 담긴 구간 5.6~5.7초 · 이 앱 구간 시작 8,945~11,811(프레임 111~114) · 다른 프로세스 구간 0.
- *   틱 59~60개 중 켜짐 55~56 · 파일 55~56 · 빠짐 0. 이름 상위는 RenderThread 의 CircularRRectOp · AtlasTextOp · Clear 등(gfx 카테고리).
+ *   틱 59~60개 중 켜짐 55~56 · 파일 55~56 · 빠짐은 대개 0, 5번 중 2번 앞쪽 1(Trace.isEnabled() 가 true 가 된
+ *   직후의 틱이 아직 기록 시작 전 — 결과의 '파일의 첫 틱' 줄로 본다). 이름 상위는 RenderThread 의 CircularRRectOp · AtlasTextOp · Clear 등(gfx 카테고리).
  *   후처리 전 원본 3.19MB(5.7초 — 약 0.56MB/초). 4.6초에 일찍 닫아도 같은 모양(debug: 떠난 뒤 2.3초 · 틱 42 · 앞쪽 빠짐 1).
  * - ⑦ 취소 없이 setDurationMs(3초): 결과 요청 7.0초 뒤(떠난 1.0초 뒤 — 떠나는 것과 무관), 1.0MB, 담긴 구간 2.7초. 시스템이 3초에 멈춘 뒤에도
  *   Trace.isEnabled() 는 0.2~0.3초 더 true(꺼짐 확인 요청 3.2~3.3초 뒤) → 그 틱 2개는 썼는데 파일에 없다(뒤쪽 빠짐 2, debug 는 앞쪽 1 도).

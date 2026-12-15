@@ -146,9 +146,8 @@ data class IntervalTraceRun(
     /** 구간 화면을 떠난 때 — '취소 없이' 모드는 결과가 먼저 오고 그 뒤에 떠난다 */
     val leaveNs: Long,
     val emitted: Int,
-    /** 앱 트레이스(Trace.isEnabled)가 켜져 있던 첫 · 마지막 틱 시각, 켜진 뒤 처음 꺼져 있던 틱 시각 */
+    /** 앱 트레이스(Trace.isEnabled)가 켜져 있던 첫 틱 시각, 켜진 뒤 처음 꺼져 있던 틱 시각 */
     val firstOnNs: Long,
-    val lastOnNs: Long,
     val offNs: Long,
     val summary: IntervalTraceSummary?,
     val account: TickAccount?,
@@ -319,7 +318,6 @@ class ProfilingManagerViewModel(application: Application) : AndroidViewModel(app
             leaveNs = intervalLeaveNs,
             emitted = ticks.emitted,
             firstOnNs = ticks.firstOnNs,
-            lastOnNs = ticks.lastOnNs,
             offNs = ticks.offNs,
             summary = summary,
             account = summary?.let { accountTicks(ticks.emitted, ticks.on, it.ticks) },
@@ -789,8 +787,6 @@ private class IntervalTicks {
     val on = ArrayList<Int>()
     var firstOnNs = 0L
         private set
-    var lastOnNs = 0L
-        private set
     var offNs = 0L
         private set
 
@@ -802,7 +798,6 @@ private class IntervalTicks {
         }
         on += n
         if (firstOnNs == 0L) firstOnNs = atNs
-        lastOnNs = atNs
     }
 }
 

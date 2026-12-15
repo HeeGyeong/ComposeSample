@@ -103,7 +103,8 @@ internal fun IntervalTraceCard(viewModel: ProfilingManagerViewModel) {
         )
         Note(
             "Pixel 8 API 36 에뮬 실측(debug · release 같은 모양): 취소하면 떠난 뒤 2.2~2.3초에 결과가 오고, 파일의 마지막 사건은 떠난 순간이다 " +
-                "— 취소는 기록을 멈출 뿐 그때까지 쓴 것은 남긴다. 앱 트레이스는 요청 0.3~0.5초 뒤에 켜져 그 전 틱 4개는 앱이 아예 쓰지 않는다. " +
+                "— 취소는 기록을 멈출 뿐 그때까지 쓴 것은 남긴다. 앱 트레이스는 요청 0.3~0.5초 뒤에 켜져 그 전 틱 3~4개는 앱이 아예 쓰지 않고, " +
+                "켜진 직후의 틱 하나가 기록 시작 전이라 빠지기도 한다(5번 중 2번 앞쪽 1). " +
                 "기본값 6초는 1.7~2.0MB · 다른 프로세스 구간 0. 256KB RING_BUFFER 는 마지막 0.3~0.4초(틱 2~3개)만 남는다. " +
                 "256KB DISCARD 는 버퍼가 차면 결과 5(FAILED_POST_PROCESSING)로 파일이 없다 — 앱 몫만 남기는 후처리가 버퍼 통계의 " +
                 "patch 실패를 보고 파일 전체를 거절한다. setDurationMs(3초)는 시스템이 3초에 멈추고 결과는 요청 7초 뒤에 온다 — " +
@@ -171,6 +172,9 @@ private fun intervalText(r: IntervalTraceRun): String = buildString {
     val a = r.account ?: return@buildString
     appendLine("틱 ${a.emitted}개 — 앱 트레이스 켜짐 ${a.written} · 꺼짐 ${a.disabled}")
     appendLine("  파일 ${a.inFile}" + (if (s.ticks.isNotEmpty()) " (#${s.ticks.first()} ~ #${s.ticks.last()})" else ""))
+    if (s.ticks.isNotEmpty() && r.leaveNs > 0) {
+        appendLine("  파일의 첫 틱 ${relText(s.firstTickNs - r.requestNs, "요청")} · 마지막 틱 ${relText(s.lastTickNs - r.leaveNs, "떠난")}")
+    }
     appendLine("  썼는데 빠짐 — 앞쪽 ${a.lostFront} · 뒤쪽 ${a.lostBack} · 가운데 ${a.lostMiddle}" + if (a.unexpected > 0) " · 꺼져 있다고 봤는데 있음 ${a.unexpected}" else "")
     append("파일 읽기 ${r.parseMs}ms")
 }
