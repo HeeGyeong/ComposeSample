@@ -90,13 +90,51 @@ data class TriggerTraceSummary(
 
 /**
  * 트리거 결과(.perfetto-trace — 시스템이 상시 돌던 백그라운드 트레이스를 복제해 앱 몫만 남긴 것)에서
- * 시간 범위와 앱 트레이스 구간만 읽는다.
+ * 시간 범위와 앱 트레이스 구간만 읽는다. 순회는 [scanTraceSlices] — ⑦ 구간 트레이스(#201)도 같은 형식이라 함께 쓴다.
+ */
+fun parseTriggerTrace(bytes: ByteArray, appPid: Int, markers: List<String> = TRIGGER_TRACE_MARKERS): TriggerTraceSummary {
+    val hits = HashMap<String, MarkerHit>()
+    val scan = scanTraceSlices(bytes, appPid) { name, ts ->
+        val marker = markers.firstOrNull { name.contains(it) } ?: return@scanTraceSlices
+        val old = hits[marker]
+        hits[marker] = if (old == null) MarkerHit(1, ts) else MarkerHit(old.count + 1, minOf(old.firstNs, ts))
+    }
+    val ordered = LinkedHashMap<String, MarkerHit>()
+    markers.forEach { m -> hits[m]?.let { ordered[m] = it } }
+    return TriggerTraceSummary(
+        packets = scan.packets,
+        firstNs = scan.firstNs,
+        lastNs = scan.lastNs,
+        ftraceEvents = scan.ftraceEvents,
+        printEvents = scan.printEvents,
+        appSlices = scan.appSlices,
+        otherSlices = scan.otherSlices,
+        otherProcesses = scan.otherProcesses,
+        markers = ordered,
+    )
+}
+
+/** 시스템 트레이스 파일을 한 번 훑은 결과 — 시간 범위 · 사건 수 · 프로세스별 구간 시작 수 */
+data class TraceScan(
+    val packets: Int,
+    /** ftrace 사건의 가장 이른 · 늦은 시각(BOOTTIME ns = SystemClock.elapsedRealtimeNanos 와 같은 축) */
+    val firstNs: Long,
+    val lastNs: Long,
+    val ftraceEvents: Int,
+    val printEvents: Int,
+    val appSlices: Int,
+    val otherSlices: Int,
+    val otherProcesses: Int,
+)
+
+/**
+ * 시스템 트레이스(.perfetto-trace)를 한 번 훑는다. 대상 앱 프로세스의 구간 시작마다 [onAppSlice](이름, 시각)를 부른다.
  * Trace.packet=1 → TracePacket.ftrace_events=1 → FtraceEventBundle.event=2 →
  * FtraceEvent.timestamp=1 · pid=2 · print=3 → PrintFtraceEvent.buf=2 ("B|pid|이름" / "E|pid").
  * 앱의 Trace.beginSection 은 트레이스 설정의 atrace_apps 에 이 앱이 들어 있을 때 print 사건으로 남는다(AOSP Configs).
  * 파일이 18MB 안팎이라 필드마다 바이트를 복사하는 ProtoReader 대신 위치만 옮긴다(HeapDumpLab 의 DumpCursor 와 같은 방식).
  */
-fun parseTriggerTrace(bytes: ByteArray, appPid: Int, markers: List<String> = TRIGGER_TRACE_MARKERS): TriggerTraceSummary {
+fun scanTraceSlices(bytes: ByteArray, appPid: Int, onAppSlice: (name: String, ts: Long) -> Unit): TraceScan {
     val c = TraceCursor(bytes)
     var packets = 0
     var first = Long.MAX_VALUE
@@ -106,7 +144,6 @@ fun parseTriggerTrace(bytes: ByteArray, appPid: Int, markers: List<String> = TRI
     var appSlices = 0
     var otherSlices = 0
     val others = HashSet<Int>()
-    val hits = HashMap<String, MarkerHit>()
     while (c.pos < bytes.size) {
         val key = c.varint()
         if (key != PACKET_KEY) { c.skip((key and 7).toInt()); continue }
@@ -161,18 +198,13 @@ fun parseTriggerTrace(bytes: ByteArray, appPid: Int, markers: List<String> = TRI
                     continue
                 }
                 appSlices++
-                val name = text.substringAfter('|').substringAfter('|').trimEnd('\n')
-                val marker = markers.firstOrNull { name.contains(it) } ?: continue
-                val old = hits[marker]
-                hits[marker] = if (old == null) MarkerHit(1, ts) else MarkerHit(old.count + 1, minOf(old.firstNs, ts))
+                onAppSlice(text.substringAfter('|').substringAfter('|').trimEnd('\n'), ts)
             }
             c.pos = bundleEnd
         }
         c.pos = packetEnd
     }
-    val ordered = LinkedHashMap<String, MarkerHit>()
-    markers.forEach { m -> hits[m]?.let { ordered[m] = it } }
-    return TriggerTraceSummary(
+    return TraceScan(
         packets = packets,
         firstNs = if (first == Long.MAX_VALUE) 0 else first,
         lastNs = if (last == Long.MIN_VALUE) 0 else last,
@@ -181,7 +213,6 @@ fun parseTriggerTrace(bytes: ByteArray, appPid: Int, markers: List<String> = TRI
         appSlices = appSlices,
         otherSlices = otherSlices,
         otherProcesses = others.size,
-        markers = ordered,
     )
 }
 

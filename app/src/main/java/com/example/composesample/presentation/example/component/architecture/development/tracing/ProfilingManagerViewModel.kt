@@ -20,16 +20,21 @@ import android.os.SystemClock
 import android.os.Trace
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
+import androidx.core.os.BufferFillPolicy
 import androidx.core.os.JavaHeapDumpRequestBuilder
 import androidx.core.os.StackSamplingRequestBuilder
+import androidx.core.os.SystemTraceRequestBuilder
 import androidx.core.os.registerForAllProfilingResults
 import androidx.core.os.requestProfiling
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.tracing.trace
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,6 +78,8 @@ data class ProfilingOutcome(
     val triggerType: Int = 0,
     /** 시스템이 결과를 넘긴 때(elapsedRealtime) — 메인 스레드가 막혀 있어도 그 순간을 남기려고 수신 스레드에서 찍는다 */
     val receivedAtMs: Long = 0,
+    /** ProfilingResult.getResultFilePath 그대로 — 실패 결과에도 null 이 아니라 '<filesDir>null' 이 온다(⑧ 실측). [filePath] 는 성공일 때만 */
+    val rawFilePath: String? = null,
 )
 
 /** ⑥ 카드 — 이 화면이 한 일. 시각은 elapsedRealtime */
@@ -124,6 +131,50 @@ data class StackSamplingRun(
     val threadNames: Map<Int, String?>,
 )
 
+/** ⑦ 구간 화면이 열려 있는 동안 — 지금까지 남긴 틱 수 · 마지막 틱 때 앱 트레이스가 켜져 있었는지 */
+data class IntervalLive(val ticks: Int, val traceEnabled: Boolean)
+
+/**
+ * ⑦ 구간 시스템 트레이스 한 번. ns 값은 elapsedRealtimeNanos — 결과 파일의 ftrace 시각과 같은 BOOTTIME 축이라 바로 뺄 수 있다.
+ * 앱 트레이스가 한 번도 켜지지 않았거나 꺼지는 것을 보지 못했으면 0.
+ */
+data class IntervalTraceRun(
+    val stop: IntervalStop,
+    val buffer: IntervalBuffer,
+    val outcome: ProfilingOutcome,
+    val requestNs: Long,
+    /** 구간 화면을 떠난 때 — '취소 없이' 모드는 결과가 먼저 오고 그 뒤에 떠난다 */
+    val leaveNs: Long,
+    val emitted: Int,
+    /** 앱 트레이스(Trace.isEnabled)가 켜져 있던 첫 · 마지막 틱 시각, 켜진 뒤 처음 꺼져 있던 틱 시각 */
+    val firstOnNs: Long,
+    val lastOnNs: Long,
+    val offNs: Long,
+    val summary: IntervalTraceSummary?,
+    val account: TickAccount?,
+    val parseMs: Long,
+)
+
+/** ⑧ 지금 읽은 Java 힙 — 사용률 · 사용 MB · 최대 MB · 붙잡은 표식 수 */
+data class HeapReading(val percent: Int, val usedMb: Long, val maxMb: Long, val ballast: Int)
+
+/** ⑧ 감시 기록 한 줄. 시각은 elapsedRealtime */
+data class HeapWatchLine(val atMs: Long, val text: String)
+
+/**
+ * ⑧ 감시가 요청한 덤프 한 번 — 요청한 순간의 사용률 · 붙잡은 표식 수와 덤프 안의 표식 수.
+ * 결과 파일을 앱 안에서 통째로 읽으면 그 배열이 쓰레기로 남아 다음 읽기의 사용률이 뛴다 — 읽은 직후와 GC 요청 뒤를 함께 남긴다(파일이 없으면 null).
+ */
+data class HeapWatchDump(
+    val percent: Int,
+    val ballastHeld: Int,
+    val outcome: ProfilingOutcome,
+    val ballastInDump: Int?,
+    val parseMs: Long,
+    val percentAfterRead: Int?,
+    val percentAfterGc: Int?,
+)
+
 /**
  * 같은 부하(큰 JSON 을 Gson 으로 메인 스레드에서 파싱)를 두 방식으로 기록한다.
  * - 레거시: Debug.startMethodTracing* — 앱 프로세스 안의 ART 추적기가 기록하고 앱이 파일을 쓴다
@@ -166,8 +217,30 @@ class ProfilingManagerViewModel(application: Application) : AndroidViewModel(app
     private val _coldArmed = MutableStateFlow(ProfilingTriggerProbe.isArmed(application))
     val coldArmed: StateFlow<Boolean> = _coldArmed.asStateFlow()
 
+    // ---- ⑦ 구간 시스템 트레이스 ----
+    private val _intervalLive = MutableStateFlow<IntervalLive?>(null)
+    val intervalLive: StateFlow<IntervalLive?> = _intervalLive.asStateFlow()
+    private val _interval = MutableStateFlow<IntervalTraceRun?>(null)
+    val interval: StateFlow<IntervalTraceRun?> = _interval.asStateFlow()
+    private var intervalSignal: CancellationSignal? = null
+    private var intervalTicker: Job? = null
+    private var intervalCancelOnLeave = false
+    private var intervalLeaveNs = 0L
+
+    // ---- ⑧ 힙 임계값 감시 ----
+    private val _heap = MutableStateFlow(readHeap())
+    val heap: StateFlow<HeapReading> = _heap.asStateFlow()
+    private val _heapWatchLog = MutableStateFlow<List<HeapWatchLine>>(emptyList())
+    val heapWatchLog: StateFlow<List<HeapWatchLine>> = _heapWatchLog.asStateFlow()
+    private val _heapWatchDumps = MutableStateFlow<List<HeapWatchDump>>(emptyList())
+    val heapWatchDumps: StateFlow<List<HeapWatchDump>> = _heapWatchDumps.asStateFlow()
+    private var heapWatchJob: Job? = null
+    /** 마지막 요청 시각은 감시를 멈췄다 다시 켜도 남긴다 — 켤 때마다 지우면 쿨다운이 없는 것과 같다. 운영에서는 프로세스가 바뀌어도 남게 저장한다 */
+    private var heapWatchLastRequestAtMs: Long? = null
+
     private val json: String by lazy { buildUsersJson(PROFILE_USERS) }
     private val legacyJson: String by lazy { buildUsersJson(LEGACY_USERS) }
+    private val tickJson: String by lazy { buildUsersJson(INTERVAL_TICK_USERS) }
 
     init {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
@@ -181,6 +254,187 @@ class ProfilingManagerViewModel(application: Application) : AndroidViewModel(app
             }
         }
         refreshStartInfo()
+    }
+
+    override fun onCleared() {
+        // ⑧ 표식은 정적 참조라 예제를 닫아도 남는다 — 수백 MB 를 붙잡은 채 다른 예제로 가지 않게 비운다
+        HeapBallastHolder.clear()
+    }
+
+    // ==================== ⑦ 앱이 정한 구간의 시스템 트레이스 ====================
+
+    /** 구간 화면이 들어올 때 — 시스템 트레이스를 요청하고, 화면의 일(틱)을 앱 트레이스 구간으로 남기기 시작한다 */
+    fun enterInterval(stop: IntervalStop, buffer: IntervalBuffer) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        val signal = CancellationSignal()
+        intervalSignal = signal
+        intervalCancelOnLeave = stop.cancelOnLeave
+        intervalLeaveNs = 0L
+        launchExclusive(INTERVAL_RUNNING_LABEL) { intervalTrace(stop, buffer, signal) }
+    }
+
+    /** 구간 화면을 떠날 때 — 틱을 멈추고, '떠날 때 취소' 면 CancellationSignal 로 기록을 멈춘다 */
+    fun leaveInterval() {
+        intervalLeaveNs = SystemClock.elapsedRealtimeNanos()
+        intervalTicker?.cancel()
+        if (intervalCancelOnLeave) intervalSignal?.cancel()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    private suspend fun intervalTrace(stop: IntervalStop, buffer: IntervalBuffer, signal: CancellationSignal) = coroutineScope {
+        val app = getApplication<Application>()
+        val work = tickJson
+        val ticks = IntervalTicks()
+        _intervalLive.value = IntervalLive(0, androidx.tracing.Trace.isEnabled())
+        val requestNs = SystemClock.elapsedRealtimeNanos()
+        // 화면의 일은 메인 스레드 밖에서 — 작은 JSON 파싱 한 번을 틱 번호가 붙은 구간으로 남긴다.
+        // trace({ 이름 }) 는 앱 트레이스가 꺼져 있으면 이름도 만들지 않고 구간도 쓰지 않는다 — 그래서 틱마다 켜짐 여부를 함께 적는다
+        val ticker = launch(Dispatchers.Default) {
+            var n = 0
+            while (isActive) {
+                n++
+                val at = SystemClock.elapsedRealtimeNanos()
+                val on = androidx.tracing.Trace.isEnabled()
+                trace({ "$INTERVAL_TICK_PREFIX$n" }) { parseUsersWithGson(work) }
+                ticks.record(n, on, at)
+                _intervalLive.value = IntervalLive(n, on)
+                delay(INTERVAL_TICK_MS)
+            }
+        }
+        intervalTicker = ticker
+        val outcome = ProfilingApi35.requestSystemTrace(app, "cs201", stop.durationMs, buffer, signal)
+        // '취소 없이' 모드는 화면을 떠나기 전에 결과가 온다 — 떠날 때(틱이 멈출 때)까지 기다려 뒤쪽 틱까지 센다
+        ticker.join()
+        val start = SystemClock.uptimeMillis()
+        val summary = outcome.filePath?.let { path ->
+            withContext(Dispatchers.Default) {
+                readResultOrNull("구간 트레이스") { parseIntervalTrace(File(path).readBytes(), Process.myPid()) }
+            }
+        }
+        _interval.value = IntervalTraceRun(
+            stop = stop,
+            buffer = buffer,
+            outcome = outcome,
+            requestNs = requestNs,
+            leaveNs = intervalLeaveNs,
+            emitted = ticks.emitted,
+            firstOnNs = ticks.firstOnNs,
+            lastOnNs = ticks.lastOnNs,
+            offNs = ticks.offNs,
+            summary = summary,
+            account = summary?.let { accountTicks(ticks.emitted, ticks.on, it.ticks) },
+            parseMs = SystemClock.uptimeMillis() - start,
+        )
+        _resultFiles.value = countResultFiles()
+    }
+
+    // ==================== ⑧ 힙 임계값 감시 ====================
+
+    /** 표식 32MB 더하기 — 메인 스레드에서 32MB 를 0 으로 채우지 않게 백그라운드에서 */
+    fun addBallast() {
+        viewModelScope.launch(Dispatchers.Default) {
+            HeapBallastHolder.add(HEAP_BALLAST_STEP)
+            _heap.value = readHeap()
+        }
+    }
+
+    fun clearBallast() {
+        HeapBallastHolder.clear()
+        _heap.value = readHeap()
+    }
+
+    fun refreshHeap() {
+        _heap.value = readHeap()
+    }
+
+    fun startHeapWatch(thresholdPercent: Int, cooldownMs: Long) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+        val policy = HeapWatchPolicy(thresholdPercent, HEAP_CONSECUTIVE, cooldownMs)
+        // 감시는 메인 스레드 밖에서 — 메인에서 주기적으로 깨는 일은 HotSwan debug 에서 ANR 로 번진 선례가 있다
+        heapWatchJob = launchExclusive(HEAP_WATCH_RUNNING_LABEL) { withContext(Dispatchers.Default) { heapWatch(policy) } }
+    }
+
+    fun stopHeapWatch() {
+        heapWatchJob?.cancel()
+    }
+
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    private suspend fun heapWatch(policy: HeapWatchPolicy) {
+        val app = getApplication<Application>()
+        var state = HeapWatchState(lastRequestAtMs = heapWatchLastRequestAtMs)
+        var previous: HeapWatchAction? = null
+        _heapWatchLog.value = emptyList()
+        watchLog("감시 시작 — ${policy.thresholdPercent}% 이상 ${policy.consecutive}번 연속이면 요청 · 앱 쿨다운 ${durationText(policy.cooldownMs)}")
+        try {
+            while (true) {
+                val reading = readHeap()
+                _heap.value = reading
+                val step = decideHeapWatch(policy, state, reading.percent, SystemClock.elapsedRealtime())
+                state = step.state
+                heapWatchLastRequestAtMs = state.lastRequestAtMs
+                when (val action = step.action) {
+                    HeapWatchAction.Below ->
+                        if (previous != null && previous != HeapWatchAction.Below) watchLog("${reading.percent}% — 임계값 아래, 연속 0")
+                    is HeapWatchAction.Rising -> watchLog("${reading.percent}% — 연속 ${action.streak}/${policy.consecutive}")
+                    is HeapWatchAction.CoolingDown ->
+                        if (previous !is HeapWatchAction.CoolingDown) {
+                            watchLog("${reading.percent}% — 연속 ${policy.consecutive}번이지만 앱 쿨다운 ${durationText(action.remainingMs)} 남음 → 요청 안 함")
+                        }
+                    HeapWatchAction.Request -> {
+                        watchLog("${reading.percent}% — 연속 ${policy.consecutive}번 → 힙 덤프 요청")
+                        watchDump(app, reading)
+                    }
+                }
+                previous = step.action
+                delay(HEAP_POLL_MS)
+            }
+        } finally {
+            watchLog("감시 멈춤")
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    private suspend fun watchDump(app: Application, reading: HeapReading) {
+        val outcome = ProfilingApi35.requestJavaHeapDump(app, "cs201heap")
+        val start = SystemClock.uptimeMillis()
+        val summary = outcome.filePath?.let { path ->
+            readResultOrNull("힙 감시 덤프") { parseJavaHeapDump(File(path).readBytes(), setOf(HEAP_BALLAST_CLASS)) }
+        }
+        val parseMs = SystemClock.uptimeMillis() - start
+        // 읽은 배열(debug 덤프 100MB 남짓)은 이제 쓰레기다 — GC 전에는 감시가 그 쓰레기를 '넘은 값'으로 센다(실측 50% → 77%)
+        val afterRead = summary?.let { readHeap().percent }
+        val afterGc = summary?.let {
+            Runtime.getRuntime().gc()
+            readHeap().percent
+        }
+        val dump = HeapWatchDump(
+            percent = reading.percent,
+            ballastHeld = reading.ballast,
+            outcome = outcome,
+            ballastInDump = summary?.instancesOf?.get(HEAP_BALLAST_CLASS),
+            parseMs = parseMs,
+            percentAfterRead = afterRead,
+            percentAfterGc = afterGc,
+        )
+        watchLog(
+            "결과 ${outcome.errorCode} · ${outcome.elapsedMs}ms" +
+                (dump.ballastInDump?.let { " · 덤프 안 표식 ${it}개(붙잡은 ${dump.ballastHeld}개)" } ?: " · 파일 없음") +
+                (if (afterRead != null && afterGc != null) " · 읽은 직후 $afterRead% → GC 뒤 $afterGc%" else "")
+        )
+        _heapWatchDumps.value = (listOf(dump) + _heapWatchDumps.value).take(HEAP_WATCH_DUMPS)
+        _resultFiles.value = countResultFiles()
+    }
+
+    private fun watchLog(text: String) {
+        _heapWatchLog.value = (_heapWatchLog.value + HeapWatchLine(SystemClock.elapsedRealtime(), text)).takeLast(HEAP_WATCH_LOG_LINES)
+    }
+
+    private fun readHeap(): HeapReading {
+        val rt = Runtime.getRuntime()
+        val total = rt.totalMemory()
+        val free = rt.freeMemory()
+        val max = rt.maxMemory()
+        return HeapReading(heapUsedPercent(total, free, max), (total - free) / MB, max / MB, HeapBallastHolder.size)
     }
 
     // ==================== ⑥ API 36 트리거 ====================
@@ -470,10 +724,11 @@ class ProfilingManagerViewModel(application: Application) : AndroidViewModel(app
         _resultFiles.value = countResultFiles()
     }
 
-    private fun launchExclusive(label: String, block: suspend () -> Unit) {
-        if (_running.value != null) return
+    /** 한 번에 하나만 — 이미 무언가 실행 중이면 null(⑧ 감시는 돌려받은 Job 으로 멈춘다) */
+    private fun launchExclusive(label: String, block: suspend () -> Unit): Job? {
+        if (_running.value != null) return null
         _running.value = label
-        viewModelScope.launch {
+        return viewModelScope.launch {
             try {
                 block()
             } finally {
@@ -519,6 +774,35 @@ class ProfilingManagerViewModel(application: Application) : AndroidViewModel(app
         const val START_INFO_SETTLE_MS = 500L
         const val START_INFO_ROWS = 4
         const val TRIGGER_LOG_LINES = 12
+        /** 틱 한 번의 일 — 사용자 200명 JSON 파싱(구간이 너무 짧아 보이지 않는 것을 막는 정도) */
+        const val INTERVAL_TICK_USERS = 200
+        const val HEAP_WATCH_DUMPS = 3
+        const val HEAP_WATCH_LOG_LINES = 14
+    }
+}
+
+/** ⑦ 구간 화면이 남긴 틱 — 틱 코루틴(Default)에서만 쓰고, 그 코루틴이 끝난 뒤(join) 읽는다 */
+private class IntervalTicks {
+    var emitted = 0
+        private set
+    /** 앱 트레이스가 켜져 있던 틱 번호 */
+    val on = ArrayList<Int>()
+    var firstOnNs = 0L
+        private set
+    var lastOnNs = 0L
+        private set
+    var offNs = 0L
+        private set
+
+    fun record(n: Int, enabled: Boolean, atNs: Long) {
+        emitted = n
+        if (!enabled) {
+            if (firstOnNs != 0L && offNs == 0L) offNs = atNs
+            return
+        }
+        on += n
+        if (firstOnNs == 0L) firstOnNs = atNs
+        lastOnNs = atNs
     }
 }
 
@@ -606,16 +890,43 @@ private object ProfilingApi35 {
             cont.invokeOnCancellation { signal.cancel() }
         }
 
+    /**
+     * ⑦ 시스템 트레이스 — [signal] 은 호출한 쪽이 쥔다(화면을 떠날 때 취소). 코루틴이 취소되면(예제를 닫으면) 여기서도 취소한다.
+     * [buffer] 의 크기 · 정책이 null 이면 빌더에 넣지 않아 시스템 기본값(32MB · RING_BUFFER)을 쓴다.
+     */
+    suspend fun requestSystemTrace(
+        context: Context,
+        tag: String,
+        durationMs: Int,
+        buffer: IntervalBuffer,
+        signal: CancellationSignal,
+    ): ProfilingOutcome = suspendCancellableCoroutine { cont ->
+        val builder = SystemTraceRequestBuilder()
+            .setDurationMs(durationMs)
+            .setTag(tag)
+            .setCancellationSignal(signal)
+        buffer.sizeKb?.let { builder.setBufferSizeKb(it) }
+        buffer.discard?.let { builder.setBufferFillPolicy(if (it) BufferFillPolicy.DISCARD else BufferFillPolicy.RING_BUFFER) }
+        val start = System.nanoTime()
+        requestProfiling(context, builder.build(), ContextCompat.getMainExecutor(context)) { result ->
+            if (cont.isActive) cont.resume(result.toOutcome((System.nanoTime() - start) / 1_000_000))
+        }
+        cont.invokeOnCancellation { signal.cancel() }
+    }
+
     // map 은 flowOn 위쪽이라 Default 에서 돈다 — 화면(메인)이 막혀 있어도 받은 시각이 그때 찍힌다
     fun allResults(context: Context): Flow<ProfilingOutcome> =
         registerForAllProfilingResults(context).map { it.toOutcome(-1) }.flowOn(Dispatchers.Default)
 
+    // 실패 결과의 경로는 쓰지 않는다 — Profiling 모듈의 ProfilingManager.sendResult 가 getFilesDir().getPath() + resultFile 로
+    // 조립해, 파일이 없는 결과(거절 · 후처리 실패)도 '/data/user/0/<패키지>/filesnull' 을 준다(TODO b/337017299, API 36 에뮬 실측)
     private fun ProfilingResult.toOutcome(elapsedMs: Long) = ProfilingOutcome(
         tag = tag.orEmpty(),
         errorCode = errorCode,
         errorMessage = errorMessage,
-        filePath = resultFilePath,
-        fileBytes = resultFilePath?.let { File(it).length() } ?: 0,
+        filePath = resultFilePath.takeIf { errorCode == ProfilingResult.ERROR_NONE },
+        fileBytes = resultFilePath?.takeIf { errorCode == ProfilingResult.ERROR_NONE }?.let { File(it).length() } ?: 0,
+        rawFilePath = resultFilePath,
         elapsedMs = elapsedMs,
         // getTriggerType 은 API 36 — API 35 에서 부르면 NoSuchMethodError(#172 실측)
         triggerType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) ProfilingApi36.triggerTypeOf(this) else 0,

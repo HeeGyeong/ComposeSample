@@ -73,6 +73,8 @@ fun ProfilingManagerExampleUI(onBackEvent: () -> Unit) {
             item { GlobalResultsCard(viewModel) }
             item { HeapDumpCard(viewModel) }
             item { TriggerCard(viewModel) }
+            item { IntervalTraceCard(viewModel) }
+            item { HeapWatchCard(viewModel) }
             item { SummaryCard() }
         }
     }
@@ -97,7 +99,7 @@ private fun ConceptCard(apiLevel: Int) {
                 "    result.errorCode        // 0 이면 성공, 아니면 거절 이유\n" +
                 "    result.resultFilePath   // files/profiling/profile_cs172_<시각>.perfetto-stack-sample\n" +
                 "}\n" +
-                "// 그 밖의 빌더: SystemTraceRequestBuilder · HeapProfileRequestBuilder · JavaHeapDumpRequestBuilder"
+                "// 그 밖의 빌더: JavaHeapDumpRequestBuilder(⑤ ⑧) · SystemTraceRequestBuilder(⑦) · HeapProfileRequestBuilder"
         )
         Note("이 기기 API $apiLevel — " + if (apiLevel >= 35) "두 방식 모두 실행할 수 있다." else "ProfilingManager 는 API 35 부터라 레거시 카드만 실행된다.")
     }
@@ -416,7 +418,7 @@ private fun hprofText(h: HprofRun): String = buildString {
 }.trimEnd()
 
 /** 소수 첫째 자리 MB — String.format 의 기본 로캘을 피한다 */
-private fun mbText(bytes: Long): String {
+internal fun mbText(bytes: Long): String {
     val tenths = (bytes * 10 + 512 * 1024) / (1024 * 1024)
     return "${tenths / 10}.${tenths % 10}MB"
 }
@@ -595,7 +597,7 @@ private fun startInfoText(s: StartInfoRow): String =
         if (s.pid == Process.myPid()) "  ← 이 프로세스" else ""
 
 /** 소수 첫째 자리 초 — String.format 의 기본 로캘을 피한다 */
-private fun secondsText(ms: Long): String {
+internal fun secondsText(ms: Long): String {
     val tenths = (ms + 50) / 100
     return "${tenths / 10}.${tenths % 10}"
 }
@@ -612,17 +614,21 @@ private fun SummaryCard() {
                 "아직 수거 안 된 객체도 들어가니 개수를 셀 때는 GC 를 먼저 요청한다.\n" +
                 "• API 36 트리거는 사건 순간 상시 돌던 시스템 트레이스를 복제한다 — 트레이스가 없을 때(평소 대부분)의 사건은 버려지고, " +
                 "결과는 전역 수신기로만 온다(앱이 죽었으면 다음 등록 때). APP_FULLY_DRAWN 은 콜드 스타트의 보고만 센다.\n" +
+                "• 시스템 트레이스는 CancellationSignal 로 앱이 정한 구간만 남길 수 있다 — 취소해도 그때까지 기록한 파일이 온다. " +
+                "버퍼를 줄이려면 RING_BUFFER 로(DISCARD 는 차면 결과 파일이 없다).\n" +
+                "• 임계값 감시는 연속 조건 · 앱 쿨다운을 순수 함수로 두고, 시스템 한도(앱마다 1시간에 한 번)보다 짧은 쿨다운은 시스템이 먼저 거절한다. " +
+                "실패한 결과의 resultFilePath 는 null 이 아니라 '…/filesnull' 이니 오류 코드로 먼저 가른다.\n" +
                 "• API 35 타입(ProfilingResult)은 버전 분기 안에서만 다루고, 화면 상태는 앱 데이터 클래스로 옮긴다."
         )
     }
 }
 
 // ============================================================================
-// 공통 UI
+// 공통 UI — ⑦ ⑧ 카드 파일(ProfilingWatchCards.kt)도 쓴다
 // ============================================================================
 
 @Composable
-private fun SectionCard(title: String, color: Color, content: @Composable () -> Unit) {
+internal fun SectionCard(title: String, color: Color, content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
@@ -636,12 +642,12 @@ private fun SectionCard(title: String, color: Color, content: @Composable () -> 
 }
 
 @Composable
-private fun Note(text: String) {
+internal fun Note(text: String) {
     Text(text = text, fontSize = 11.sp, color = Color(0xFF616161), lineHeight = 16.sp)
 }
 
 @Composable
-private fun Code(text: String) {
+internal fun Code(text: String) {
     Text(
         text = text,
         fontSize = 10.sp,
@@ -657,7 +663,7 @@ private fun Code(text: String) {
 }
 
 @Composable
-private fun Mono(text: String) {
+internal fun Mono(text: String) {
     Text(
         text = text,
         fontSize = 10.sp,

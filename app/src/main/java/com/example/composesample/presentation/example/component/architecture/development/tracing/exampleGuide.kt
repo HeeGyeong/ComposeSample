@@ -280,4 +280,57 @@ package com.example.composesample.presentation.example.component.architecture.de
  *   했고, 끝난 뒤 false → delete 로 되돌려 같은 요청이 37ms 만에 2 로 거절되는 것으로 원복을 확인했다. 한도 이력은 시스템이 보관하고
  *   (dumpsys profiling 서비스 없음 · device_config 에 비용 값 없음) Play 이미지라 초기화할 수 없어, '힙 덤프가 한도에 더 빨리 걸리는가'는
  *   재현 가능한 측정이 안 돼 다루지 않는다.
+ *
+ * ## 앱이 정한 구간의 시스템 트레이스 · 힙 임계값 감시 덤프 (#201, 2026-12-15 · ⑦ ⑧ 카드, ProfilingWatchLab.kt · ProfilingWatchCards.kt)
+ * - 계기: Android 블로그 12-07 'How Porter cut user-perceived ANRs by 56% and memory use by 35% with ProfilingManager'
+ *   https://developer.android.com/blog/posts/porter-cut-anrs-memory-use-profiling-manager (Android Weekly #757) — 원문의 업로드
+ *   파이프라인 · ANR / APP_FULLY_DRAWN 트리거(⑥) · 종료 기록 잇기는 다루지 않고, 남은 두 가지(화면 구간 트레이스 · 힙 임계값 덤프)만.
+ * - 요청 방법(SystemTraceRequestBuilder · JavaHeapDumpRequestBuilder · CancellationSignal):
+ *   https://developer.android.com/topic/performance/tracing/profiling-manager/how-to-capture
+ * - 시스템 트레이스 설정(AOSP Profiling 모듈 android16-release, 위 절과 같은 경로의 Configs.java · ProfilingService.java · RateLimiter.java):
+ *   길이 기본 5분 · 1초~10분, 크기 기본 32MB · 64KB~32MB 로 잘라 맞추고(거절 아님) 4의 배수로 올린다 · 채움 정책 기본 RING_BUFFER.
+ *   버퍼는 둘 — 첫 버퍼 4MB DISCARD(process_stats · packages_list) · 둘째 버퍼가 요청한 크기 · 정책(ftrace · frametimeline).
+ *   atrace_apps 에 요청한 앱을 넣고 카테고리 am · dalvik · bionic · binder_driver · view · input · gfx.
+ *   취소는 requestCancel → stopProfiling → perfetto 프로세스 destroyForcibly(기기 로그 'SIGINT/SIGTERM received: disabling tracing').
+ *   한도는 앱마다 1시간 10 · 하루 20 · 일주일 30, 요청 한 번 비용 10(시스템 트리거 5) — 종류를 가리지 않는다.
+ * - 실패 결과의 경로(Profiling 모듈 framework/java/android/os/ProfilingManager.java sendResult — getAppFileDir() + resultFile 을 그냥 붙인다,
+ *   주석 TODO b/337017299): 파일이 없는 실패에도 resultFilePath 가 '/data/user/0/<패키지>/filesnull' 로 온다. 그래서 ViewModel 은
+ *   오류 코드가 0 일 때만 경로를 쓰고(파일 읽기 · 크기) 원래 값은 rawFilePath 로 따로 보인다 — 전에는 ②⑤⑥ 의 실패 결과가 그 경로를 읽다
+ *   FileNotFoundException 으로 잡혔다.
+ * - 결과 5(FAILED_POST_PROCESSING)의 원인: 앱 몫만 남기는 후처리(perfetto src/trace_redaction/verify_integrity.cc —
+ *   https://android.googlesource.com/platform/external/perfetto/+/refs/heads/main/src/trace_redaction/verify_integrity.cc)가 버퍼 통계의
+ *   patches_failed · abi_violations · trace_writer_packet_loss 같은 손실을 보면 트레이스 전체를 거절한다. 작은 DISCARD 버퍼가 차면 patch 실패가 남는다.
+ *
+ * 구성:
+ * - ⑦: 작은 구간 화면이 컴포지션에 들어올 때(DisposableEffect) 요청하고, 떠날 때(닫기 · 6초 · 예제 나가기 · 화면 회전) leaveInterval.
+ *   끝내기 두 가지(떠날 때 CancellationSignal.cancel · 상한 60초 / 취소 없이 setDurationMs(3초)) × 버퍼 세 가지(기본값 · 256KB RING · 256KB DISCARD).
+ *   구간 화면은 Dispatchers.Default 에서 100ms 마다 androidx.tracing trace({ "cs201_tick#n" }) { Gson 파싱 } 을 남기고, 그 순간의
+ *   Trace.isEnabled() 와 elapsedRealtimeNanos 를 적는다 — 결과 파일의 ftrace 시각과 같은 BOOTTIME 축이라 바로 뺀다.
+ *   파일은 ⑥ 의 커서를 나눠 쓴 scanTraceSlices 로 훑어(parseTriggerTrace 도 같은 함수로 바꿈 — 기존 테스트 6개 그대로 통과)
+ *   틱 번호 · 프레임 · 이름 상위 5개(숫자는 N 으로 묶음)를 세고, accountTicks 가 '앱이 쓰지 않은 틱 / 썼는데 빠진 틱(앞 · 뒤 · 가운데)'을 가른다.
+ * - ⑧: 표식(HeapBallast — 1MB 배열)을 32개씩 정적 목록에 붙잡아 사용률을 올린다. 감시는 Dispatchers.Default 에서 1초마다
+ *   (total − free) / max 를 읽고 decideHeapWatch(순수 함수 · 단위 테스트)로 Below / Rising / CoolingDown / Request 를 정한다 — 3번 연속,
+ *   요청 뒤 연속 횟수 0, 쿨다운 중에는 연속 횟수를 기준값에서 멈춰 끝나는 대로 요청. 마지막 요청 시각은 감시를 멈췄다 켜도 이어받는다
+ *   (운영에서는 프로세스가 바뀌어도 남게 저장해야 한다). 덤프를 받으면 ⑤ 의 파서로 표식 수를 세고, 읽은 직후와 GC 요청 뒤의 사용률을 남긴다.
+ *
+ * 실측(2026-12-15, Pixel_8_API_36 에뮬 — debug 와 release(디버그 키 서명 · compile -m speed) 같은 모양, 한도는 ③ 의 device_config 로 끄고 잰 뒤
+ * false → delete 로 되돌려 ③ 두 요청이 2ms 만에 2 로 거절되는 것으로 원복 확인):
+ * - ⑦ 떠날 때 취소 · 기본값(6초): 결과 0, 1.7~2.0MB, 떠난 뒤 2.2~2.3초에 결과(요청 → 결과 8.3~8.4초). 로그는 세션 설정 0.31~0.36초 뒤
+ *   ftrace 켜짐 · 앱의 Trace.isEnabled() 는 요청 0.3~0.5초 뒤 true · 파일의 첫 사건도 요청 0.3~0.5초 뒤, 마지막 사건은 떠난 뒤 0.0초 —
+ *   취소해도 그때까지 쓴 것은 남는다. 담긴 구간 5.6~5.7초 · 이 앱 구간 시작 8,945~11,811(프레임 111~114) · 다른 프로세스 구간 0.
+ *   틱 59~60개 중 켜짐 55~56 · 파일 55~56 · 빠짐 0. 이름 상위는 RenderThread 의 CircularRRectOp · AtlasTextOp · Clear 등(gfx 카테고리).
+ *   후처리 전 원본 3.19MB(5.7초 — 약 0.56MB/초). 4.6초에 일찍 닫아도 같은 모양(debug: 떠난 뒤 2.3초 · 틱 42 · 앞쪽 빠짐 1).
+ * - ⑦ 취소 없이 setDurationMs(3초): 결과 요청 7.0초 뒤(떠난 1.0초 뒤 — 떠나는 것과 무관), 1.0MB, 담긴 구간 2.7초. 시스템이 3초에 멈춘 뒤에도
+ *   Trace.isEnabled() 는 0.2~0.3초 더 true(꺼짐 확인 요청 3.2~3.3초 뒤) → 그 틱 2개는 썼는데 파일에 없다(뒤쪽 빠짐 2, debug 는 앞쪽 1 도).
+ * - ⑦ 256KB RING_BUFFER: 결과 0, 0.1MB, 담긴 구간 0.3~0.4초(마지막 틱 2~3개만 · 앞쪽 빠짐 53). 로그 'total buffer size:4352 KB'(4096 + 256).
+ * - ⑦ 256KB DISCARD: 취소 · 취소 없이 모두 결과 5 · 파일 없음, 로그 'VerifyIntegrity: detected BufferStats patch fails.' — 작은 버퍼는 RING_BUFFER 로.
+ * - ⑧ 한도 켠 채(debug, maxMemory 512MB — debug 매니페스트만 largeHeap): 표식 32MB 로 49~50% → 3번 연속 → 덤프 성공(3,141ms · 119.8MB ·
+ *   표식 32 그대로). 30초 쿨다운 뒤 두 번째 요청은 32ms 만에 2 · 파일 없음 → 연속으로 넘을 때 먼저 막는 쪽은 시스템 한도.
+ * - ⑧ 한도 끄고(release, maxMemory 192MB): 표식 96MB 로 53% → 덤프 3,036~3,042ms · 20.8~21.3MB · 표식 96 그대로 · 파일 읽기 61~68ms.
+ *   덤프 파일을 읽은 직후 사용률 72% → GC 요청 뒤 53%(debug 는 120MB 덤프라 50% → 77% 로 튀었다 — 처음엔 GC 없이 다음 읽기가 77% 로
+ *   다시 연속 조건에 들어가 읽은 뒤 GC 를 넣었다). 쿨다운 30초는 24초 남음 → 요청 안 함 → 30초 뒤 다시 요청을 되풀이.
+ *   쿨다운 1시간은 감시를 다시 켜도 '앱 쿨다운 58분 남음 → 요청 안 함'(첫 코드는 감시를 켤 때마다 상태를 새로 만들어 다시 켜면
+ *   쿨다운이 풀리는 구조였다 — 측정 도중 코드에서 찾아 고친 뒤 잰 값).
+ * - debug 사용률은 HotSwan 객체 때문에 높다(⑤ 절 — debug 덤프 105~117MB) — release 가 기준이다.
+ * - 측정 주의: 감시를 켠 채로 두면 한도를 끈 상태에서 덤프가 계속 쌓인다(debug 120MB × 6 으로 에뮬 저장 공간 부족 → 설치 실패).
  */
