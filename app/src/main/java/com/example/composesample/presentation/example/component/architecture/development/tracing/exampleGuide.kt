@@ -135,7 +135,7 @@ package com.example.composesample.presentation.example.component.architecture.de
  *   레거시 카드(Debug.startMethodTracingSampling / Debug.startMethodTracing)는 줄인 부하(2,000명 × 4번)를 백그라운드 스레드에서 —
  *   추적은 프로세스 전체에 걸리고, 전수 추적은 오래된 기기에서 메인 스레드를 몇 분씩 막을 수 있어서다(아래 API 30 실측).
  * - 요청은 androidx.core 1.15+ 의 StackSamplingRequestBuilder + requestProfiling(context, request, executor, listener)
- *   (이 앱은 core 1.19.1 — 새 의존성 없음). Kotlin 에서는 androidx.core.os.Profiling 이 @JvmName 파사드라
+ *   (이 앱은 core 1.20.0 — 새 의존성 없음). Kotlin 에서는 androidx.core.os.Profiling 이 @JvmName 파사드라
  *   최상위 함수 requestProfiling · registerForAllProfilingResults 로 부른다.
  * - API 35 타입(ProfilingResult · 빌더)은 @RequiresApi(35) 객체(ProfilingApi35) 안에서만 다루고, 밖으로는 앱 데이터 클래스
  *   (ProfilingOutcome)만 내보낸다 — 버전 분기 밖에서 API 35 타입 상태를 읽으면 그 미만 기기 release 에서 클래스 해석 오류가 날 수 있다.

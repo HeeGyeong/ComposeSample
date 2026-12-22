@@ -89,7 +89,7 @@ private fun ConceptCard(apiLevel: Int) {
                 "끝나면 앱 몫으로 걸러진(redacted) 파일을 files/profiling 에 넣고 콜백으로 경로를 준다."
         )
         Code(
-            "// androidx.core 1.15+ 빌더 (이 앱은 core 1.19.1 — 새 의존성 없음)\n" +
+            "// androidx.core 1.15+ 빌더 (이 앱은 core 1.20.0 — 새 의존성 없음)\n" +
                 "val request = StackSamplingRequestBuilder()\n" +
                 "    .setDurationMs(4000)          // 끝나는 시점(취소 신호를 안 줘도 멈춘다)\n" +
                 "    .setSamplingFrequencyHz(100)\n" +
