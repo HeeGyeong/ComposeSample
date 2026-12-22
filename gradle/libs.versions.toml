@@ -34,7 +34,9 @@ kotlinVersion = "2.5.0"
 # 2.3.15(2026-12-08, 패치 — DEP-CURRENCY-47, 2026-12-03 발행): 최소 Gradle 8.13 · KGP 2.2.10 강제 · 변경 없는 증분 빌드에서 정리 · 클래스로더 생략 ·
 # Java backing field 지연 복원 수정. KSP · Kotlin 컴파일 24개 작업을 다시 돌려 생성 54개 · 클래스 9,468개 · APK dex 31개가 상향 전과 바이트 동일,
 # 해석 변화는 KSP 도구 구성의 symbol-processing-api 와 그것이 끄는 kotlin-stdlib(2.4.0 → 2.3.20)뿐 — 빌드 스크립트 클래스패스의 stdlib 도 2.4.0 → 2.3.21.
-ksp = "2.3.15"
+# 2.3.16(2026-12-23, 패치 — DEP-CURRENCY-56, 2026-12-16 발행): 프로세서 클래스로더 캐시 기본 켜짐 · 깨진 증분 스냅샷이면 전체 재빌드 · KSP 자체 coroutines 제거 ·
+# AGP 내장 Kotlin 의 암묵 의존 오류 수정. 생성 54개 · app/data 등 클래스 · 앱 APK dex 바이트 동일, 해석 변화는 KSP 도구 구성의 symbol-processing-api 뿐.
+ksp = "2.3.16"
 # AGP 9.4.1(2026-09-29 상향): Gradle 9.6.0+ 필요, 최대 API 37. AGP 8.x 는 Gradle 9.6+ 에서 제거된 내부 API 를 써서
 # Gradle 만 먼저 올릴 수 없다(실측) → wrapper 9.8.0 과 한 번에 올린다. 내장 Kotlin(android.builtInKotlin) 사용 —
 # Android 모듈은 org.jetbrains.kotlin.android 를 적용하지 않는다.
