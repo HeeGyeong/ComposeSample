@@ -1,6 +1,6 @@
 # Compose Hot Reload (HotSwan) Guide
 
-> ## Current Status — Enabled on `main` with HotSwan 2.4.1 (re-enabled 2026-09-15 on 2.0.0, patched 2026-09-22, 2.1.0 on 2026-10-01, 2.4.1 on 2026-12-10)
+> ## Current Status — Enabled on `main` with HotSwan 2.4.2 (re-enabled 2026-09-15 on 2.0.0, patched 2026-09-22, 2.1.0 on 2026-10-01, 2.4.1 on 2026-12-10, 2.4.2 on 2026-12-23)
 >
 > **History.** From 2026-06-16 to 2026-09-15 the plugin line in `app/build.gradle` was commented out, because
 > hotswan-compiler 1.2.1 broke the Kotlin 2.4.0 compiler:
@@ -56,6 +56,24 @@
 > The debug APK now also carries D8 API stubs for framework classes newer than minSdk (`SYNTHETIC`, `<clinit>` throws
 > `NoClassDefFoundError`); they are unrelated to HotSwan and the release APK is unchanged.
 >
+> **2.4.1 → 2.4.2 (2026-12-23, DEP-CURRENCY-59, approved by the user).** A fix-only release (2026-12-16). Checks run before
+> committing (Kotlin 2.5.0, Pixel 8 API 36 emulator; both sides on core 1.20.0):
+> - Resolution changes only the five HotSwan coordinates and the ASM they bring (9.7.1 → 9.11.1) in the debug configurations;
+>   release classes differ only by the version text edited for core 1.20.0
+> - The summary line is identical: `8149/15513 methods rewritten on 1468 user classes (7364 skipped); 1128/1877 _INTERP
+>   siblings emitted`
+> - **Baseline classes are now parsed when the app first runs them.** Right after a cold start (three runs each) the allocated
+>   Dalvik heap is 5 MB instead of 218 MB and total PSS 221–222 MB instead of 464–489 MB. The log line changed from
+>   `registered 3138 interpreter baseline class(es)` to `interpreter baseline: 3138 class(es) …, each registered when the app
+>   first runs it`; the server still listens on 127.0.0.1:8601
+> - Full render audit before/after: 230/230 screens, identical sizes, no crash
+> - **The exclusions are still needed.** With every `exclude(...)` commented out, `testDebugUnitTest` fails 9 of 551 tests, the
+>   same kinds as on 2.4.1 (reflection 5, wrapped checked exceptions 3, Power-Assert 1)
+> - The notes say `SwitchBootstraps.typeSwitch` is now evaluated. That was not measured here and the bytecode target stays at
+>   17 (see "What the interpreter cannot execute" below)
+>
+> No hot reload was performed: no HotSwan IDE plugin is installed in Android Studio on this machine. Install the 2.4.2 one first.
+>
 > **2.1.0 → 2.4.1 (2026-12-10, DEP-CURRENCY-49, approved by the user).** The Android-relevant notes since 2.1.0: 2.2.0 stops
 > putting HotSwan into release builds and profileable builds (this project only ever applied it to debug, so the release
 > classpath was already clean); 2.3.0 is Apache 2.0 with the licence check and all server contact removed; 2.4.0 adds Kotlin
@@ -83,7 +101,7 @@
 > - The value-class bridge failure below is fixed: a throwaway `internal fun …(): BackNavigationBehavior` now compiles in
 >   `:app:compileDebugKotlin`. The example keeps its lookup table
 >
-> No HotSwan IDE plugin is installed in Android Studio on this machine (2024.2, 2025.2.3, 2025.3.4). Install the 2.4.1 IDE
+> No HotSwan IDE plugin is installed in Android Studio on this machine (2024.2, 2025.2.3, 2025.3.4). Install the matching IDE
 > plugin before using hot reload — the IDE and Gradle plugin versions must match.
 >
 > **Kotlin 2.4.21 → 2.5.0 (2026-12-11, DEP-CURRENCY-42), HotSwan unchanged at 2.4.1.** On 2.5.0 with unchanged sources the summary
@@ -201,7 +219,8 @@ only runs on interaction (`SealedDomainErrorExampleUI`, `MVIExampleViewModel.onE
 **Fix applied:** `config.gradle` pins the Kotlin/Java bytecode target to 17 (`kotlin { compilerOptions { jvmTarget } }` since AGP 9 built-in Kotlin, formerly `kotlinOptions.jvmTarget = '17'` +
 `compileOptions` 17) while keeping the Java 21 toolchain. `SwitchBootstraps` is a JDK 21 API, so targeting 17 stops the
 lowering at the source — all 26 classes came back clean and the three screens render again. Raising the target back to 21
-reintroduces the problem for every type-checking `when` in the project, so it should wait for interpreter support.
+reintroduces the problem for every type-checking `when` in the project, so it should wait for interpreter support. HotSwan 2.4.2 lists that
+support in its release notes (2026-12-16); before raising the target, re-run the three screens above with it.
 
 ### Checked exceptions leaving a plain lambda are wrapped in `UndeclaredThrowableException`
 
@@ -803,11 +822,11 @@ Two consequences worth knowing:
 
 ## Version Requirements
 
-- **HotSwan 2.4.x (current: 2.4.1):** adds Kotlin 2.5.0 (2.3.21+ keep working, per the 2.3.0 notes), AGP 9.x, device API 28+ — runs here on Kotlin 2.5.0 (2.4.21 until 2026-12-11) / AGP 9.5.3 / Gradle 9.9.4 (see "Current Status")
+- **HotSwan 2.4.x (current: 2.4.2):** adds Kotlin 2.5.0 (2.3.21+ keep working, per the 2.3.0 notes), AGP 9.x, device API 28+ — runs here on Kotlin 2.5.0 (2.4.21 until 2026-12-11) / AGP 9.5.3 / Gradle 9.9.4 (see "Current Status")
 - **HotSwan 2.0.x–2.1.x:** Kotlin 2.3.x–2.4.x, AGP 9.x (official), IntelliJ IDEA / Android Studio 2025.1+, device API 28+ — fails on Kotlin 2.5.0 (`NoSuchMethodError` on `IrPluginContext.getMessageCollector()`)
 - **HotSwan 1.3.5–1.3.7:** Kotlin 2.4.0 or later (projects on Kotlin 2.2.x–2.3.x should stay on 1.3.4)
 - **HotSwan 1.2.1:** Kotlin 2.3.x — fails at compiler-extension registration on Kotlin 2.4.0
-- The Gradle plugin adds its runtime dependency and the required compiler flags itself — no extra dependency is needed. The only configuration block in this project is the `hotSwanCompiler { exclude(...) }` list (Power-Assert and the other cases above; still needed on 2.4.1)
+- The Gradle plugin adds its runtime dependency and the required compiler flags itself — no extra dependency is needed. The only configuration block in this project is the `hotSwanCompiler { exclude(...) }` list (Power-Assert and the other cases above; still needed on 2.4.2)
 
 ## Installation (Gradle setup already applied to the project)
 
@@ -819,7 +838,7 @@ Two consequences worth knowing:
 **libs.versions.toml:**
 ```toml
 [plugins]
-hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version = "2.4.1" }
+hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version = "2.4.2" }
 ```
 
 **root build.gradle:**
@@ -839,7 +858,7 @@ alias(libs.plugins.hotswan.compiler)
 
 ## Notes
 
-- **The IDE and Gradle plugin versions must match** (current Gradle plugin: 2.4.1)
+- **The IDE and Gradle plugin versions must match** (current Gradle plugin: 2.4.2)
 - When you update the IDE plugin, also change the version in `libs.versions.toml`
 - Structural changes (class hierarchy changes, adding interfaces, etc.) may require an app restart
 - Hot Reload is a development convenience tool and does not affect the final build — its tasks are absent from the release task graph

@@ -403,7 +403,9 @@ koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koinComp
 # 2026-12-10 2.1.0 → 2.4.1(DEP-CURRENCY-49 사용자 승인): 2.2.0 release 빌드에서 HotSwan 제거(이 프로젝트는 원래 debug 만) · 2.3.0 Apache 2.0
 #   (라이선스 검사 · 서버 접속 없음) · 2.4.0 Kotlin 2.5.0 지원(DEP-CURRENCY-42 의 선행 조건) · 2.4.1 크래시 수정. IDE 플러그인도 2.4.1 로 맞출 것.
 # 핫 리로드가 오동작하면 2.1.0 으로 IDE 플러그인과 함께 내릴 것 (상세: ComposeHotReloadGuide.md).
-hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version = "2.4.1" }
+# 2026-12-23 2.4.1 → 2.4.2(DEP-CURRENCY-59 사용자 승인, 2026-12-16 발행): 기준 클래스를 처음 실행할 때 읽어 시작 직후 debug Java 힙 218MB → 5MB ·
+#   JDK 21 typeSwitch 해석(노트 기준 — jvmTarget 17 고정은 유지) · 런타임 ASM 9.11.1. 제외 목록은 계속 필요. IDE 플러그인도 2.4.2 로 맞출 것.
+hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version = "2.4.2" }
 
 [libraries]
 # Core-dependencies
