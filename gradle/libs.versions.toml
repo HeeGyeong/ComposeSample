@@ -230,8 +230,8 @@ coil3 = "3.7.0"
 
 # Media
 lottieCompose = "6.7.1"
-# 1.11.1 — aar-metadata minCompileSdk=36 / minAGP=1.0.0.
-media3 = "1.11.1"
+# 1.11.2(2026-12-23, 패치 — DEP-CURRENCY-55, 2026-12-21 발행): 오프로드 재생이 이어질 때 AudioTrack 시각 폴링이 10초 간격에 머물던 문제 수정. aar-metadata minCompileSdk=36 / minAGP=1.0.0.
+media3 = "1.11.2"
 
 # WorkManager
 # 2.12.0 — aar-metadata minCompileSdk=35 / minAGP=8.6.0(실측). SystemForegroundService 매니페스트에 foregroundServiceType 이 없는 점은 2.9.1 과 같다(위치 예제 참고).
