@@ -56,7 +56,9 @@ libraryVersion = "9.5.3"
 # Compose BOM이 ui/animation/runtime/foundation/material 등의 개별 버전을 통합 관리한다.
 # 개별 라이브러리 선언에서는 version을 지정하지 않음 — BOM이 전파한 버전을 그대로 사용.
 # activity 1.13.0 — aar-metadata minCompileSdk=36 / minAGP=8.9.1. 이 버전부터 ComponentActivity 가 core 의 PictureInPictureProvider 를 구현한다(javap 확인).
-activityCompose = "1.13.0"
+# 1.13.1(2026-12-23, 패치 — DEP-CURRENCY-54, 2026-12-18 발행): reportFullyDrawn() 이 프레임워크가 던지는 SecurityException 을 잡고도 FullyDrawnReporter 를
+# 갱신한다. 바뀐 클래스는 activity 의 ComponentActivity 계열 6개뿐(activity-compose 0) — EdgeToEdge · 피커 계약 · BackHandler 설명은 그대로 맞다.
+activityCompose = "1.13.1"
 # androidx.navigationevent — back/forward 양방향 내비게이션 이벤트 디스패처.
 # 1.1.2 로 도입 → 2026-10-08 1.2.0 stable 로 상향(DEP-CURRENCY-06, 마이너 — 사용자 승인). aar-metadata minCompileSdk=36 / minAGP=8.9.1,
 # pom 요구(compose ui/runtime 1.11.2 · lifecycle 2.10.0 · coroutines 1.9.0)는 전부 프로젝트보다 낮다.
