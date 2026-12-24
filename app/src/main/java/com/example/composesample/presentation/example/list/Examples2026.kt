@@ -1123,5 +1123,12 @@ val examples2026 = listOf(
         description = "읽은 단계부터 다시 돈다 — 원문 5사례를 컴포지션 · 측정 · 그리기 횟수로",
         blogUrl = "",
         exampleType = ConstValue.PhaseReadsExample
+    ),
+    ExampleObject(
+        lastUpdate = "26. 12. 24",
+        title = "세로 쓰기 VerticalText",
+        description = "androidx.text 1.0.0 — 열 수 · 글자 방향 · 가로짜기 · 루비 · 권점을 재다",
+        blogUrl = "",
+        exampleType = ConstValue.VerticalTextExample
     )
 )

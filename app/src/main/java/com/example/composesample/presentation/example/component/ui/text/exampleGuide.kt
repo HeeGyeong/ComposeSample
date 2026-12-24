@@ -203,4 +203,45 @@ package com.example.composesample.presentation.example.component.ui.text
  *   ③ 상태를 LazyColumn 밖에서 만들어 넘김 — selectedTexts 만 1조각, 하이라이트 없음·단어 확장 무반응(레지스트라는 incrementId 만
  *      저장하고 subselections 는 조작 때만 갱신) ④ 재생성 없이 Lazy 항목을 화면 밖으로 보냈다 오면 유지(포커스 항목 고정)
  *   ⑤ 창 포커스만 잃는 것(알림 패널 내렸다 접기)으로는 선택이 풀리지 않는다
+ *
+ * ## VerticalTextExampleUI (#204 세로 쓰기 — androidx.text 1.0.0)
+ * - 릴리스: https://developer.android.com/jetpack/androidx/releases/text (text-vertical · text-vertical-compose 1.0.0, 2026-12-16)
+ * - API: https://developer.android.com/reference/kotlin/androidx/text/vertical/compose/package-summary ·
+ *   https://developer.android.com/reference/kotlin/androidx/text/vertical/package-summary
+ * - 글자 방향 규칙: https://www.unicode.org/reports/tr50/ (Vertical_Orientation) · https://www.w3.org/TR/css-writing-modes-3/ (text-orientation)
+ * - 의존성: 두 aar 모두 minCompileSdk 37 · minCompileMinorSdk 0 · minAGP 9.1.0 · minSdk 24. 전이(compose ui/runtime 1.12.1 ·
+ *   lifecycle-runtime 2.10.0 · annotation 1.6.0 · stdlib 2.2.20)는 모두 프로젝트보다 낮다 — debug/release 런타임 · 컴파일 ·
+ *   단위 테스트 · androidTest 7구성 해석을 넣기 전후로 대조해 새 좌표 2개(text-vertical · text-vertical-compose 1.0.0)만 붙었다.
+ * - 아래 규칙은 1.0.0 sources jar 판독이고, 화면의 기대값은 이 규칙을 플랫폼 Paint 로 다시 계산한 것(VerticalTextLab.VerticalMetrics).
+ *   ① 열 수는 받은 높이(constraints.maxHeight)로만 정해지고 폭은 열 폭의 합을 따른다. 폭 제약은 열 수를 바꾸지 않는다 →
+ *      좁으면 폭만 깎여 오른쪽 기준으로 그리고 왼쪽(글의 끝) 열은 clipToBounds 로 잘린다. 말줄임은 어떤 TextOverflow 에도 없다.
+ *   ② 글자 하나는 열 가운데 기준 ±0.5em. 권점은 +scale(0.5)em, 루비는 +루비 열 폭(textScale 0.5 → 0.5em), 가로짜기는
+ *      measureText 가 1em 을 넘으면 열을 1.1em 으로, 1.1em 도 넘으면 1.1em 에 scaleX 로 눌러 담는다(두 자리 숫자도 보통 1em 을 넘는다).
+ *   ③ 눕힌 덩어리(RotateLayoutRun)는 권점 폭을 더하지 않고 그리지도 않는다('TODO: Draw Emphasis for rotated text').
+ *      밑줄 · 취소선도 눕힌 글자에는 없다(b/571931500). 우회: withEmphasis { upright("Text") }.
+ *   ④ Mixed 판정: API 29+ UCharacter VERTICAL_ORIENTATION(R 만 눕힘), 그 아래는 블록 목록(CJK 한자 · 가나 · CJK 기호 · 전각 · 일반 문장부호)
+ *      — 한글 블록이 없어 API 24~28 에서는 한글이 눕는다. 이 프로젝트에 API 29 미만 AVD 가 없어 화면에서는 Sideways span 재현으로 보인다.
+ *   ⑤ 세운 글자 높이: API 36+ 는 Paint.VERTICAL_TEXT_FLAG 로 글꼴 세로 advance, 그 아래는 '폭 0 아닌 글자 수 × 1em'.
+ *      그리기도 36+ 는 플랫폼 세로 그리기, 그 아래는 "vert" 기능을 켜고 글자 묶음마다 1em 씩 내려 그린다.
+ *      가로짜기 칸 높이는 API 34+ 가 그 글자의 글꼴 메트릭(getFontMetricsInt(text, …)), 그 아래는 Paint 기본 메트릭.
+ *   ⑥ VerticalText 캐시는 직전 입력(text · 높이 · 방향 · 스타일 · 글꼴 · 밀도)을 equals 로 비교한다. Spanned 의 equals 는 span 을
+ *      equals 로 비교하는데 RubySpan · EmphasisSpan · withStyle 의 스타일 span 은 equals 가 없다 → remember 없이 만든 buildVerticalText 는
+ *      다시 그릴 때마다 새 배치. 기본 MeasurePolicy 라 고유 크기 질의가 측정 람다를 높이 무한으로 돌려 같은 캐시를 밀어낸다(TODO b/571750156).
+ *      그 앞에 호출 단계가 한 번 더 거른다(바이트코드 판독): VerticalText 는 호출 쪽 $changed 에 text 의 불안정 비트가 없으면
+ *      Composer.changed(= equals)로 비교한다. 이 앱의 호출 지점은 CharSequence · SpannableString 어느 타입 식으로 넘겨도 비트가 없었다
+ *      ($changed 384) → SpannableString(remembered) 처럼 새 문자열이어도 span 객체가 같으면 호출째 건너뛴다(측정 0).
+ *   ⑦ AnnotatedString 은 color · fontSize · fontWeight(W600 이상 굵게, 아니면 보통) · fontStyle · background · letterSpacing 만 옮기고
+ *      나머지 SpanStyle · 문단 스타일은 버린다.
+ *   ⑧ 1.0.0 의 @RestrictTo(LIBRARY_GROUP — 1.1.0-alpha01 에서 풀 예정): HorizontalText · FirstLineBottom · TextStyle.toVerticalTextStyle() ·
+ *      VerticalTextLayout.columnWidth · contentHeight · getLineWidth/Height/Start/End · 범위 draw. VerticalText 에는 onTextLayout 이 없어
+ *      열 수 · 넘침은 공개 생성자 VerticalTextLayout(text, start, end, paint, height, orientation).lineCount 로 직접 계산한다.
+ * - 실측(26-12-24, 기대값 31칸 — 문단 열 3 · 방향 3 · 장식 14 · 제약 7 · 다시 그리기 4):
+ *   Pixel_8_API_36 debug(HotSwan) · release(디버그 키 서명 + speed AOT) 31/31 일치, 두 빌드 값 같음.
+ *   Pixel_Tablet_API_35 debug 31/31 · release 31/31(저장 공간 부족으로 speed 컴파일 실패 → run-from-apk 실행).
+ *   · 18sp 1em = 47.25px(API 36, 420dpi) / 36px(API 35 태블릿, 320dpi).
+ *   · Upright 'Text 12?' 의 라틴: API 36 은 글꼴 세로 advance 로 글자당 ≈ 1.17em(열 높이 12.49em), API 35 는 백포트라 1em(11.00em).
+ *   · 가로짜기: '12월' 의 '12' 는 1.101em → 열 1.1em · scaleX 0.9995(1.1em 을 겨우 넘어 거의 안 눌림), '2026' 은 2.201em → 0.4998.
+ *   · 다시 그리기 30회: 기억한 Spanned 0/0, 매번 새로 만든 Spanned 측정 30 · 새 배치 30, 새 문자열 · 같은 span 0/0,
+ *     고유 높이 질의 60/60(실측 30 + 질의 30 이 같은 캐시를 서로 밀어냄) — 두 API · 두 빌드 같음.
+ *   · 폭 3em 상자에 문단: Clip · Visible · maxColumns 3 모두 폭 3em(제약에 맞춰 깎임). Visible 은 왼쪽 밖으로 그리고, maxColumns 는 3열만 남는다.
 */

@@ -176,6 +176,7 @@ import com.example.composesample.presentation.example.component.ui.text.Document
 import com.example.composesample.presentation.example.component.ui.text.SyntaxHighlightingExampleUI
 import com.example.composesample.presentation.example.component.ui.text.TextSelectionControlExampleUI
 import com.example.composesample.presentation.example.component.ui.text.TextStyleExampleUI
+import com.example.composesample.presentation.example.component.ui.text.VerticalTextExampleUI
 import com.example.composesample.presentation.example.component.ui.shapes.PolygonShapeExampleUI
 import com.example.composesample.presentation.example.component.ui.visibility.CapturedAnimatedVisibilityExampleUI
 import com.example.composesample.presentation.example.component.ui.visibility.VisibilityExampleUI
@@ -392,6 +393,7 @@ import com.example.composesample.util.ConstValue.TextOverflowExample
 import com.example.composesample.util.ConstValue.TextShimmerExample
 import com.example.composesample.util.ConstValue.TextSelectionControlExample
 import com.example.composesample.util.ConstValue.TextStyleExample
+import com.example.composesample.util.ConstValue.VerticalTextExample
 import com.example.composesample.util.ConstValue.TypeExample
 import com.example.composesample.util.ConstValue.UIShimmerExample
 import com.example.composesample.util.ConstValue.VisibilityExample
@@ -491,6 +493,7 @@ val exampleUiRegistry: Map<String, @Composable (onBackEvent: () -> Unit) -> Unit
     ComposeLoadersExample to { onBackEvent -> ComposeLoadersExampleUI(onBackEvent) },
     WebViewIssueExample to { onBackEvent -> WebViewIssueExampleUI(onBackEvent) },
     TextStyleExample to { onBackEvent -> TextStyleExampleUI(onBackEvent) },
+    VerticalTextExample to { onBackEvent -> VerticalTextExampleUI(onBackEvent) },
     AudioRecorderExample to { onBackEvent -> AudioRecorderExampleUI(onBackEvent) },
     Media3VideoPlayerExample to { onBackEvent -> Media3VideoPlayerExampleUI(onBackEvent) },
     WorkManagerExample to { onBackEvent -> WorkManagerExampleUI(onBackEvent) },

@@ -381,6 +381,11 @@ appfunctions = "1.0.0"
 # 실기기 WebView 158.0.8127.92(정식)의 기능 목록에는 'WEB_CONTENT' · 'WEB_SURFACE'(V1)만 있다(dex 바이트코드 대조 2026-12-10) → alpha02 는 미지원 판정.
 # web-compose(WebSurface)는 alpha02 전용이라 넣지 않았다. 런타임 요구(annotation 1.8.1 · stdlib 2.2.20 · coroutines 1.9.0 · jspecify 1.0.0)는 기존 이하.
 androidxWeb = "1.0.0-alpha01"
+# androidx.text 세로 쓰기(#204, 2026-12-24 신규 — 사용자 승인) — text-vertical(VerticalTextLayout · RubySpan · EmphasisSpan · TextOrientationSpan)
+# + text-vertical-compose(VerticalText · buildVerticalText · VerticalTextStyle · HorizontalText). 1.0.0 정식(2026-12-16). 두 aar 모두
+# minCompileSdk 37 · minCompileMinorSdk 0 · minAGP 9.1.0 · minSdk 24(충족). 전이 compose ui/runtime 1.12.1 · lifecycle-runtime 2.10.0 ·
+# annotation 1.6.0 · stdlib 2.2.20 은 모두 프로젝트보다 낮아 끌어올림 0(전후 해석 대조 — ui/text exampleGuide.kt).
+textVertical = "1.0.0"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "applicationVersion" }
@@ -575,6 +580,9 @@ appstateTransformTesting = { module = "androidx.appstate.transform:transform-tes
 appfunctions = { module = "androidx.appfunctions:appfunctions", version.ref = "appfunctions" }
 # androidx.web(#170) — WebContent · WebContentView · WebFeature
 androidxWeb = { module = "androidx.web:web", version.ref = "androidxWeb" }
+# androidx.text 세로 쓰기(#204) — 본체 + Compose(같은 version.ref)
+textVertical = { module = "androidx.text:text-vertical", version.ref = "textVertical" }
+textVerticalCompose = { module = "androidx.text:text-vertical-compose", version.ref = "textVertical" }
 appfunctionsCompiler = { module = "androidx.appfunctions:appfunctions-compiler", version.ref = "appfunctions" }
 
 [bundles]

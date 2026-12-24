@@ -306,6 +306,10 @@ dependencies {
     implementation(libs.androidxWeb)
     ksp(libs.appfunctionsCompiler)
 
+    // androidx.text 세로 쓰기 1.0.0 — VerticalText · buildVerticalText(루비 · 권점 · 가로짜기) · HorizontalText(#204 VerticalText 예제)
+    implementation(libs.textVertical)
+    implementation(libs.textVerticalCompose)
+
     // Unit Test
     testImplementation(libs.bundles.unitTest)
 
