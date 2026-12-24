@@ -13,7 +13,10 @@ package com.example.composesample.presentation.example.component.architecture.pa
  * 핵심 개념(실측: Pixel 8 API 36 에뮬레이터 debug + JVM 단위 테스트 AppStateLabTest — 두 곳 결과 같음):
  * - 버전: alpha03(2026-11-18)은 transform 이 compose runtime-saveable 1.14.0-alpha01 · savedstate 1.6.0-alpha05 를 요구해 넣는 순간 앱 전체가
  *   Compose runtime 묶음 9좌표 1.13.0 → 1.14.0-alpha01 · savedstate 5좌표 1.5.0 → 1.6.0-alpha06 · collection 1.6.0 → 1.7.0 으로 끌어올려졌다(해석 diff) →
- *   사용자 결정으로 alpha02. alpha02 의 추가 해석은 appstate 7좌표 + kotlin-reflect 2.3.20 뿐. alpha03 변경(노트): statestore-datastore 가 리플렉션을 버림
+ *   사용자 결정으로 alpha02. alpha02 의 추가 해석은 appstate 7좌표 + kotlin-reflect 2.3.20 뿐.
+ *   2026-12-24 #200 으로 앱 전체가 Compose 1.14.0-alpha02 · savedstate 1.6.0-alpha07 · collection 1.7.0 이 되어 그 이유는 사라졌다 —
+ *   alpha04 transform 은 runtime-saveable 1.14.0-alpha02 · savedstate 1.6.0-alpha05(지금 앱보다 같거나 낮음), alpha05(12-16)는 runtime-saveable
+ *   1.14.0-alpha03(.module 확인). 올리는 것은 API 변경(PersistToDataStore 등)이 있어 사용자 결정으로 남긴다. alpha03 변경(노트): statestore-datastore 가 리플렉션을 버림
  *   (PersistToDataStore<T> 가 저장 이름 · KSerializer 를 줌, datastore-core-okio), transform 람다 안 rememberSaveable 용 SavedStateContainer, RunnableTransformScope.run
  * - 키: StateStoreKey 는 @Serializable open class 이고 equals 를 고치지 않는다 → 저장소(SnapshotStateMap) 키는 인스턴스 동일성. object 키는 다시 읽으면 3,
  *   같은 class 의 새 인스턴스로 읽으면 기본값 0 · keys 3개

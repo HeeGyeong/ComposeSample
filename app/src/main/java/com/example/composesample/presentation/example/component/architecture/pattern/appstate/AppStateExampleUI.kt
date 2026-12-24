@@ -101,6 +101,9 @@ private fun VersionCard() {
             "alpha03(2026-11-18)의 transform 은 compose runtime-saveable 1.14.0-alpha01 · savedstate 1.6.0-alpha05 를 요구한다. 넣어 보니 앱 전체 해석이 " +
                 "Compose runtime 묶음 9좌표 1.13.0 → 1.14.0-alpha01 · savedstate 1.5.0 → 1.6.0-alpha06 · collection 1.6.0 → 1.7.0 으로 끌어올려졌다. " +
                 "이 예제는 그 대신 끌어올림이 없는 alpha02 를 쓴다(대신 kotlin-reflect 2.3.20 이 새로 들어온다). " +
+                "단 2026-12-24 부터 앱 전체가 이미 Compose 1.14.0-alpha02 · savedstate 1.6.0-alpha07 · collection 1.7.0 이다(material3 1.6.0-alpha02, #200) — " +
+                "이 이유는 지금 없다. alpha04 의 transform 은 runtime-saveable 1.14.0-alpha02 를 요구해 지금 앱과 맞고, alpha05 는 1.14.0-alpha03 을 요구한다. " +
+                "올릴지는 API 가 바뀌어 따로 정한다. " +
                 "alpha03 에서 바뀐 점 — PersistToDataStore<T> 가 이름 · KSerializer 를 직접 줘 리플렉션 제거, transform 안 rememberSaveable 용 SavedStateContainer, RunnableTransformScope.run — 은 가이드에 적었다."
         )
     }

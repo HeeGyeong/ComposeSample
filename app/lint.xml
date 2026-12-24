@@ -12,6 +12,8 @@
         GradleDependency(androidx.appstate 만): AppState 예제(#163)는 1.0.0-alpha02 에 일부러 묶어 두었다(사용자 결정 2026-11-27).
         alpha03 은 transform 이 compose runtime-saveable 1.14.0-alpha01 · savedstate 1.6.0-alpha05 를 요구해 앱 전체 Compose runtime 을
         1.14.0-alpha01 로 끌어올린다(해석 diff 실측, gradle/libs.versions.toml 주석). AppState 가 정식 Compose 를 따라오면 이 줄을 지우고 올린다.
+        2026-12-24 #200 으로 앱 Compose 가 이미 1.14.0-alpha02 라 끌어올림 이유는 사라졌다(alpha04 는 그대로 맞음 · alpha05 는 runtime-saveable
+        1.14.0-alpha03 요구) — 올릴지는 사용자 결정 대기(DEP-CURRENCY-60).
     -->
     <issue id="GradleDependency">
         <ignore regexp="androidx\.appstate" />
