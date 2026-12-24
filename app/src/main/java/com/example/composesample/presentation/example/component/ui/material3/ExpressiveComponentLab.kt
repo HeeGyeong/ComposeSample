@@ -74,6 +74,8 @@ fun expectedDraws(case: WavyCase): Rate = when {
  * - 선형(LinearWavyProgressModifiers.updateOffsetAnimation): waveSpeed · wavelength > 0 이면 파도 오프셋 무한 애니메이션을 띄운다.
  *   파도 높이는 보지 않는다 → 0% · 100% 처럼 그리지 않는 동안에도 매 프레임 오프셋을 쓴다(그리기는 높이 0 이면 오프셋을 안 읽는다)
  * - 원형(CircularWavyProgressModifiers.startOffsetAnimation): `!isDrawingWave()` 면 시작하지 않고, 높이 애니메이션이 0 에 닿으면 멈춘다
+ * 이 앱이 쓰는 1.6.0-alpha02(#200)는 진행값 없는 판을 InfiniteTransition 에서 Modifier 안의 AnimationState 루프로 다시 짰지만,
+ * 진행값 있는 판의 두 조건(선형은 높이를 보지 않음 · 원형은 높이 0 이면 시작 안 함)은 같다 — Pixel 8 API 36 에뮬 debug 7줄 모두 맞음
  */
 fun expectedClock(case: WavyCase): Rate = when (case.shape) {
     WavyShape.Classic -> Rate.None

@@ -117,7 +117,7 @@ private fun OverviewCard() {
                 "시간대에 따라 하루가 밀린다 — 서울(UTC+9)과 LA(UTC-8)에서 밀리는 방향이 반대다."
         )
         Spacer(modifier = Modifier.height(6.dp))
-        TableRow("API", "material3 1.5.0", isHeader = true)
+        TableRow("API", "material3 1.5.0(이 앱 1.6.0-alpha02 도 같음)", isHeader = true)
         TableRow("DatePicker · DatePickerDialog", "안정 — DisplayMode(달력 · 입력), SelectableDates")
         TableRow("DateRangePicker", "안정 — selectedStart/EndDateMillis")
         TableRow("TimePicker · TimeInput", "안정(1.4 대에는 @ExperimentalMaterial3Api) — TimePickerState(hour 0..23)")
