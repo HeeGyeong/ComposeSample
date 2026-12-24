@@ -1,6 +1,8 @@
 package com.example.composesample.example
 
 import com.example.composesample.presentation.example.component.ui.button.ButtonGroupLab
+import com.example.composesample.presentation.example.component.ui.button.ButtonGroupLab.IndicatorRule.V1_5_0
+import com.example.composesample.presentation.example.component.ui.button.ButtonGroupLab.IndicatorRule.V1_6_0
 import com.example.composesample.presentation.example.component.ui.button.ButtonGroupLab.Overflow
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -9,10 +11,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * ButtonGroup(material3 1.5.0) 측정 규칙 거울 검증 — 넘침 칸 수 · 표시기 제약 · 누름 확장.
+ * ButtonGroup(material3 1.5.0 ~ 1.6.0-alpha02) 측정 규칙 거울 검증 — 넘침 칸 수 · 표시기 제약(버전별) · 누름 확장.
  * given : 칸 폭(px) · 간격 12 · 표시기 48 / 80dp(=210px, 밀도 2.625) 세 칸 · 이웃 한계 24dp(=63px)
  * when : 넘침을 계산하거나 한 칸을 누른다
- * then : 앞에서부터 들어가는 데까지만 보이고, 고정 폭 그룹은 표시기 제약이 뒤집히며, 확장은 이웃 한계에서 멈춘다
+ * then : 앞에서부터 들어가는 데까지만 보이고, 고정 폭 그룹은 1.5.0 에서만 표시기 제약이 뒤집히며, 확장은 이웃 한계에서 멈춘다
  */
 class ButtonGroupLabTest {
 
@@ -37,11 +39,21 @@ class ButtonGroupLabTest {
 
     @Test
     fun `1점5점0 표시기 제약 — 고정 폭 그룹이 넘치면 max 가 min 보다 작아진다`() {
-        val overflow = ButtonGroupLab.overflow(intArrayOf(100, 100, 100), 12, 323, 48)
-        assertTrue(ButtonGroupLab.indicatorThrows(groupMinWidth = 323, overflow = overflow)) // fillMaxWidth
-        assertFalse(ButtonGroupLab.indicatorThrows(groupMinWidth = 0, overflow = overflow)) // 바깥 Box 가 최대 폭만
-        assertFalse(ButtonGroupLab.indicatorThrows(323, Overflow(3, null))) // 넘침 없음
-        assertFalse(ButtonGroupLab.indicatorThrows(300, Overflow(0, 300))) // 보이는 칸 0 이면 표시기 = 그룹 폭
+        val max = ButtonGroupLab.overflow(intArrayOf(100, 100, 100), 12, 323, 48).indicatorMaxWidth
+        assertEquals(99, max)
+        assertTrue(ButtonGroupLab.indicatorThrows(groupMinWidth = 323, indicatorMaxWidth = max, rule = V1_5_0)) // fillMaxWidth
+        assertFalse(ButtonGroupLab.indicatorThrows(groupMinWidth = 0, indicatorMaxWidth = max, rule = V1_5_0)) // 바깥 Box 가 최대 폭만
+        assertFalse(ButtonGroupLab.indicatorThrows(323, null, V1_5_0)) // 넘침 없음
+        assertFalse(ButtonGroupLab.indicatorThrows(300, 300, V1_5_0)) // 보이는 칸 0 이면 표시기 = 그룹 폭
+    }
+
+    @Test
+    fun `1점6점0 표시기 제약 — minWidth 0 이라 같은 고정 폭 그룹도 던지지 않는다`() {
+        val max = ButtonGroupLab.overflow(intArrayOf(100, 100, 100), 12, 323, 48).indicatorMaxWidth
+        assertFalse(ButtonGroupLab.indicatorThrows(groupMinWidth = 323, indicatorMaxWidth = max, rule = V1_6_0))
+        // 카드 1 C 그룹 실측 모양(200dp = 525px 그룹 · 표시기 최대 299px) — 1.5.0 은 던지고 1.6.0 은 아니다
+        assertTrue(ButtonGroupLab.indicatorThrows(525, 299, V1_5_0))
+        assertFalse(ButtonGroupLab.indicatorThrows(525, 299, V1_6_0))
     }
 
     @Test
