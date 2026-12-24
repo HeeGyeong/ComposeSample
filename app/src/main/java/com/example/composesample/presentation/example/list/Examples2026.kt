@@ -292,9 +292,9 @@ val examples2026 = listOf(
         exampleType = ConstValue.NameBasedDestructuringExample
     ),
     ExampleObject(
-        lastUpdate = "26. 08. 07",
-        title = "Foundation Style API (Compose 1.11)",
-        description = "Modifier.styleable + Style{} DSL로 상태별 스타일을 선언하는 실험 API",
+        lastUpdate = "26. 12. 24",
+        title = "Foundation Style API (Compose 1.11 → 1.14.0-alpha03)",
+        description = "stylePropertyOf + StyleResolver 상태별 스타일 · 상태 블록 레이어 규칙",
         blogUrl = "",
         exampleType = ConstValue.FoundationStyleApiExample
     ),
@@ -474,9 +474,9 @@ val examples2026 = listOf(
         exampleType = ConstValue.PerItemViewModelExample
     ),
     ExampleObject(
-        lastUpdate = "26. 05. 18",
-        title = "Shared Element Debug Tooling (Compose 1.11)",
-        description = "LookaheadAnimationVisualDebugging으로 SharedTransition 매칭 시각화",
+        lastUpdate = "26. 12. 24",
+        title = "Shared Element Debug Tooling (Compose 1.11 → 1.14)",
+        description = "디버그 설정 CompositionLocal 로 SharedTransition 매칭 시각화",
         blogUrl = "",
         exampleType = ConstValue.SharedElementDebugToolingExample
     ),

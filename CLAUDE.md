@@ -14,7 +14,7 @@ A guide that helps Claude Code write consistent code in this project.
 - **Local DB**: Room
 - **Async**: Coroutine + Flow
 - **Target SDK**: 35 / Min SDK: 24
-- **Kotlin**: 2.5.0 / **ComposeBom**: 2026.12.00 + **Material3** 1.6.0-alpha02 (pulls Compose to 1.14.0-alpha02 app-wide — #200; alpha03 blocked, see `KnownLimitations.md`)
+- **Kotlin**: 2.5.0 / **ComposeBom**: 2026.12.00 + **Material3** 1.6.0-alpha03 (pulls Compose to 1.14.0-alpha03 app-wide — #200 → DEP-CURRENCY-61; see `KnownLimitations.md`)
 
 ---
 
@@ -172,7 +172,7 @@ val exampleUiRegistry: Map<String, @Composable (onBackEvent: () -> Unit) -> Unit
 
 - Both `gradlew` (Unix) and `gradlew.bat` (Windows) exist
 - Uses the Java 21 toolchain (`javaVersion = "21"` in `gradle/libs.versions.toml`)
-- AGP 9.5.3 + Gradle 9.9.4 with **built-in Kotlin**: Android modules do not apply `org.jetbrains.kotlin.android` (applying it fails under AGP 9). compileSdk 37.2 (`compileSdk` 37 + `compileSdkMinor` 2 in `config.gradle` — Material3 1.6.0-alpha02 / Compose 1.14.0-alpha02 require it) / targetSdk 35
+- AGP 9.5.3 + Gradle 9.9.4 with **built-in Kotlin**: Android modules do not apply `org.jetbrains.kotlin.android` (applying it fails under AGP 9). compileSdk 37.2 (`compileSdk` 37 + `compileSdkMinor` 2 in `config.gradle` — Material3 1.6.0-alpha03 / Compose 1.14.0-alpha03 require it) / targetSdk 35
 - **Bytecode target is pinned to 17** in `config.gradle` (`kotlin { compilerOptions { jvmTarget } }` + `compileOptions` 17; `config.gradle` is an `apply from` script, so it cannot import KGP's `JvmTarget` and uses `jvmTarget.get().valueOf('JVM_17')`). Do not raise it back to 21: at target 21 Kotlin lowers type-checking `when` to a JDK 21 `SwitchBootstraps.typeSwitch` invokedynamic that the debug-build HotSwan interpreter cannot execute, and the affected screens render blank with no crash (see `docs/devtools/ComposeHotReloadGuide.md`)
 - Android SDK path: see `sdk.dir` in `local.properties`
 - CLI build command: `./gradlew assembleDebug`

@@ -31,14 +31,14 @@ A human-readable collection of **intentional deferrals, version constraints, and
 - **Revisit**: when a stable WebView advertises the V2 names; then move to the newest alpha (and consider `WebSurface`).
 - **Measured limit**: a session detached while hidden keeps the last activity it was attached to until the next `attach()` or `close()` (2 activities alive after GC across `recreate()`, with or without `detach()`).
 
-### Material3 1.6.0-alpha02 / Compose 1.14.0-alpha02 — kept below alpha03 on purpose (2026-12-24, #200)
-- **Current**: `material3` and `material3-window-size-class` 1.6.0-alpha02 (alpha approved by the user on 2026-12-24 "if there is no problem"), which lifts Compose animation / foundation / runtime / ui to 1.14.0-alpha02 app-wide while the BOM stays 2026.12.00, and needs compileSdk 37.2 (`compileSdkMinor = 2`). Used for the ButtonGroup menu-state `Saver` and the fixed-width overflow crash fix (#200).
-- **Why not alpha03 (2026-12-16)**: its Compose 1.14.0-alpha03 removes the Foundation Style API (`styleable`, `Style`, …, deprecated since 1.14.0-alpha01 in favour of the `styleResolver` API) and `LookaheadAnimationVisualDebugging` (now `LocalLookaheadAnimationVisualDebugConfig provides LookaheadAnimationVisualDebugConfig(…)`), so `FoundationStyleApiExampleUI` and `SharedElementDebugToolingExampleUI` stop compiling. `app/lint.xml` ignores only the "newer than 1.6.0-alpha02" `GradleDependency` notice for material3.
-- **New deprecations kept for now** (58 compiler warnings, was 2): value-based `TextField` / `OutlinedTextField` (29 in 18 files), the Foundation Style API (26, in its own example) and `derivedMediaQuery` (1, the subject of MediaQuery card 4). Whether to migrate them is a scope decision tracked as DEPRECATION-114-01.
-- **Revisit**: move the two examples to the new APIs, then take the newest 1.6.0 alpha / beta and delete the lint ignore; or follow the stable 1.6.0 / Compose 1.14.0 BOM when it ships.
+### Material3 1.6.0-alpha03 / Compose 1.14.0-alpha03 (2026-12-24, #200 → DEP-CURRENCY-61)
+- **Current**: `material3` and `material3-window-size-class` 1.6.0-alpha03 (alpha02 approved by the user on 2026-12-24 "if there is no problem" for #200, alpha03 approved the same day with "개선 리스트 전체 적용"), which lifts Compose animation / foundation / runtime / ui to 1.14.0-alpha03 app-wide while the BOM stays 2026.12.00, and needs compileSdk 37.2 (`compileSdkMinor = 2`, same aar-metadata for alpha02 and alpha03). Used for the ButtonGroup menu-state `Saver` and the fixed-width overflow crash fix (#200). Besides the Compose family the only resolved change from alpha02 is `androidx.savedstate` 1.6.0-alpha07 → 1.6.0-rc01.
+- **Why alpha03 took a second step**: Compose 1.14.0-alpha03 removes the Foundation Style API (`styleable`, `Style`, the predefined properties; deprecated since 1.14.0-alpha01 in favour of `styleResolver`) and `LookaheadAnimationVisualDebugging` (now `LocalLookaheadAnimationVisualDebugConfig provides LookaheadAnimationVisualDebugConfig(…)`). `FoundationStyleApiExampleUI` was rewritten on `stylePropertyOf` + `rememberStyleResolver` / `Modifier.styleResolver` (the state blocks now follow the layer rule — card 3 shows where that differs from the old declaration order), and `SharedElementDebugToolingExampleUI` moved to the CompositionLocal; the overlay / multiple-match / unmatched colours are fixed internal values there, so its colour presets now change `activeElementColor` only.
+- **New deprecations from alpha02**: value-based `TextField` / `OutlinedTextField` (29 in 18 files) and `derivedMediaQuery` (1, MediaQuery card 4) — migration tracked as DEPRECATION-114-01; the 26 Style API warnings went away with the rewrite.
+- **Revisit**: the next 1.6.0 alpha / beta, or the stable 1.6.0 / Compose 1.14.0 BOM when it ships.
 
 ### runtime-tracing — debug builds only, startup initializer removed (2026-12-10, #190)
-- **Current**: `androidx.compose.runtime:runtime-tracing` (BOM 1.13.1, resolved to 1.14.0-alpha02 since #200 — same manifest and class names, so the initializer removal below still applies) is a `debugImplementation` (dependency approved by the user on 2026-12-10). Its `RecompositionTracingReceiver` is exported without a permission, so any app on the device could switch recomposition tracing on; release builds do not contain it, and the recomposition-cause card in the Perfetto example says so instead of running.
+- **Current**: `androidx.compose.runtime:runtime-tracing` (BOM 1.13.1, resolved to 1.14.0-alpha02 since #200 and 1.14.0-alpha03 since DEP-CURRENCY-61 — same manifest and class names, so the initializer removal below still applies) is a `debugImplementation` (dependency approved by the user on 2026-12-10). Its `RecompositionTracingReceiver` is exported without a permission, so any app on the device could switch recomposition tracing on; release builds do not contain it, and the recomposition-cause card in the Perfetto example says so instead of running.
 - **Startup initializer removed (debug manifest)**: `ComposeTracingInitializer.dependencies()` pulls in `ConnectedProfilerTracingInitializer` by `Class.forName`, which brings back the empty trace file per process start that #124 removed (3 launches -> 3 files; with the removal -> 0). The card runs the same initializer through `AppInitializer` when the user prepares it, or when the card opens with tracing already switched on. **Trade-off**: the documented adb-only flow (`START_RECOMPOSE_TRACING`) records nothing in this app until the card has been opened in that process.
 - **Measured limit**: in debug, a state write made from a function HotSwan interprets has no app frame in the recorded stack (83 frames, 17 of them interpreter frames); the card's excluded writer shows `file:line`. Reading cost with both switches on is tens of times higher (2.86-4.46 ms vs 0.03-0.10 ms for 51 reads), so turn both off before measuring performance.
 
@@ -133,6 +133,9 @@ in release builds"), which made `assembleRelease` fail with three errors in
 `SharedElementDebugToolingExampleUI`. That screen exists to demonstrate the tool itself, so the calls cannot be removed;
 the check is suppressed on that one composable with a comment stating why. Found by the 2026-09-16 pre-work run —
 `assembleDebug` never surfaced it because lint-vital only runs on release.
+Since Compose 1.14.0-alpha03 (DEP-CURRENCY-61) the tool is `LocalLookaheadAnimationVisualDebugConfig provides …`, and the
+same issue id now reports that provider (animation 1.14.0-alpha03 `lint.jar`: "LocalLookaheadAnimationVisualDebugConfig is
+disallowed in production code"), so the suppression stays on the rewritten composable.
 
 ### LINT-KOTLIN25-NOTICE-01 — `NewerVersionAvailable` for Kotlin 2.5.0 only (2026-12-03, removed 2026-12-11)
 
@@ -171,7 +174,7 @@ None.
   There is no Java exception, so nothing in the app can catch it.
 - Cause: a use-after-free in Android 14's hwui. A recorded `DrawMesh` keeps a `const Mesh&` and `SkiaDisplayList::mMeshes`
   keeps raw pointers, so a display list does not keep its meshes alive. The native mesh is freed by `NativeAllocationRegistry`
-  once the Java `android.graphics.Mesh` has been collected. Compose 1.13.1's `MeshGradientRendererV34Impl` (unchanged in 1.14.0-alpha02) creates one `Mesh`
+  once the Java `android.graphics.Mesh` has been collected. Compose 1.13.1's `MeshGradientRendererV34Impl` (unchanged in 1.14.0-alpha02 and alpha03) creates one `Mesh`
   per patch and replaces the whole array whenever the subdivision count, size or patch count changes (5–11 times per second
   for the animated 3×3 grid), dropping the old meshes. If a GC frees them before the next sync, a RenderThread-only frame
   (`CanvasContext::prepareAndDraw` runs with `TreeInfo::MODE_RT_ONLY`; RenderThread animations such as the platform
@@ -188,7 +191,7 @@ None.
   Cost: two painters (two shader compilations, about 1.3 ms each on this device), twice the vertex and mesh memory, and both
   painters rebuilding their meshes when the subdivision count changes (release 3×3 frame 317–371 µs → 378–473 µs, still
   57–60 frames per second).
-  Compose 1.14.0-alpha02 leaves `MeshGradientRendererV34Impl` unchanged, so the workaround is still needed there.
+  Compose 1.14.0-alpha02 and alpha03 leave `MeshGradientRendererV34Impl` unchanged, so the workaround is still needed there.
 - Sibling check: the Canvas.drawMesh ribbon example (#179) drops a drawn `Mesh` only when trap 4 rebuilds it, when "되돌리기"
   recreates the ribbon, or when the size changes - one mesh per tap instead of a mesh per patch several times a second. On the
   same device (debug), 196 rebuild taps every 0.25 s plus 9 resets in 180.5 s did not crash, so its code is unchanged; its guide

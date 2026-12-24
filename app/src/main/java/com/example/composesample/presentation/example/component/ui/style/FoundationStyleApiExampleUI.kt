@@ -4,10 +4,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,23 +21,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.style.CommonStyle
+import androidx.compose.foundation.style.CommonStyleScope
 import androidx.compose.foundation.style.ExperimentalFoundationStyleApi
-import androidx.compose.foundation.style.Style
+import androidx.compose.foundation.style.Fill
 import androidx.compose.foundation.style.StyleState
 import androidx.compose.foundation.style.StyleStateKey
 import androidx.compose.foundation.style.animate
-import androidx.compose.foundation.style.border
-import androidx.compose.foundation.style.contentPadding
-import androidx.compose.foundation.style.scale
+import androidx.compose.foundation.style.appearance
 import androidx.compose.foundation.style.checked
 import androidx.compose.foundation.style.disabled
-import androidx.compose.foundation.style.fillWidth
 import androidx.compose.foundation.style.focused
 import androidx.compose.foundation.style.hovered
 import androidx.compose.foundation.style.pressed
+import androidx.compose.foundation.style.rememberStyleResolver
 import androidx.compose.foundation.style.rememberUpdatedStyleState
 import androidx.compose.foundation.style.selected
-import androidx.compose.foundation.style.styleable
+import androidx.compose.foundation.style.state
+import androidx.compose.foundation.style.stylePropertyOf
+import androidx.compose.foundation.style.styleResolver
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -59,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -71,16 +76,18 @@ import com.example.composesample.presentation.MainHeader
 /**
  * Foundation Style API Example
  *
- * Compose 1.11 에서 들어온 실험 API `androidx.compose.foundation.style` 를 시연한다(1.12 에서 DSL 이 한 번 바뀌었다 — exampleGuide.kt).
+ * Compose 1.11 에서 들어온 실험 API `androidx.compose.foundation.style` 를 시연한다. 1.12 에서 DSL 이 한 번 바뀌었고,
+ * 1.14.0-alpha03 에서 구조가 다시 짜였다(exampleGuide.kt) — `Modifier.styleable` · `Style { }` · 미리 정의된 속성
+ * (background · contentPadding …)이 지워지고, **속성은 디자인 시스템이 `stylePropertyOf` 로 정의**하며
+ * `StyleResolver` 가 상태와 함께 해석한 값을 그리기 · 배치 단계에서 읽어 쓴다.
  *
  * 이 API 의 핵심은 "디자인 토큰을 CompositionLocal 로 전파하는 것"이 아니라
  * **컴포넌트 하나의 상태별 스타일을 선언적으로 기술하는 것**이다 —
- * CSS 의 `:hover` / `:active` / `:focus` / `:checked` 에 대응하는 구조로,
- * `Modifier.styleable(state, style)` 한 줄이 상태에 따라 스스로 다시 그린다.
+ * CSS 의 `:hover` / `:active` / `:focus` / `:checked` 에 대응하는 구조다.
  *
  * 구성
- * - 1~6 카드: 실제 `androidx.compose.foundation.style` API (styleable / Style{} /
- *   상태 변형 / animate / 커스텀 StyleStateKey / 리컴포지션 대조)
+ * - 1~6 카드: 실제 `androidx.compose.foundation.style` API (StyleResolver / CommonStyle{} /
+ *   상태 블록 + 레이어 / animate / 커스텀 StyleStateKey / 리컴포지션 대조)
  * - 7 카드: 디자인 토큰 전파 패턴 — **별개 주제**. 이전 버전의 이 예제가
  *   Style API 라고 잘못 설명하던 부분이며, 자체 구현 패턴으로 서술을 정정해 유지한다.
  */
@@ -102,7 +109,7 @@ fun FoundationStyleApiExampleUI(onBackEvent: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item { RealApiOverviewCard() }
-            item { StyleableLiveCard() }
+            item { ResolverLiveCard() }
             item { AppDrivenStateCard() }
             item { AnimateTransitionCard() }
             item { CustomStateKeyCard() }
@@ -113,16 +120,102 @@ fun FoundationStyleApiExampleUI(onBackEvent: () -> Unit) {
     }
 }
 
+// ==================== 0. 이 예제가 정의하는 스타일 속성 (1.14.0-alpha03) ====================
+// alpha03 의 foundation 은 background · contentPadding 같은 기본 속성을 주지 않는다. 디자인 시스템(여기서는 이 예제)이
+// stylePropertyOf 로 속성을 정의하고, CommonStyleScope 확장 함수로 값을 넣는다(provide). 기본값 람다는 아무도 안 넣었을 때의 값이다.
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+private val BackgroundProperty = stylePropertyOf("background") { Color.Transparent }
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+private val CornerProperty = stylePropertyOf("corner") { 0.dp }
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+private val BorderWidthProperty = stylePropertyOf("borderWidth") { 0.dp }
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+private val BorderColorProperty = stylePropertyOf("borderColor") { Color.Transparent }
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+private val ScaleProperty = stylePropertyOf("scale") { 1f }
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+private val AlphaProperty = stylePropertyOf("alpha") { 1f }
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+private fun CommonStyleScope.background(color: Color) = BackgroundProperty.provide(color)
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+private fun CommonStyleScope.corner(radius: Dp) = CornerProperty.provide(radius)
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+private fun CommonStyleScope.border(width: Dp, color: Color) {
+    BorderWidthProperty.provide(width)
+    BorderColorProperty.provide(color)
+}
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+private fun CommonStyleScope.scale(value: Float) = ScaleProperty.provide(value)
+
+@OptIn(ExperimentalFoundationStyleApi::class)
+private fun CommonStyleScope.alpha(value: Float) = AlphaProperty.provide(value)
+
+/**
+ * 스타일을 상태와 함께 해석해 그리는 상자.
+ *
+ * - `rememberStyleResolver` 는 style · styleState 가 바뀌어도 같은 해석기를 두고 값만 갈아 끼운다.
+ * - `Modifier.styleResolver` 가 해석기를 이 레이아웃 노드에 묶는다(해석기 하나는 모디파이어 하나에만).
+ * - 해석된 값은 `resolver.resolve { }` 로 **그리기 · 배치 단계에서만** 읽는다. 컴포지션에서 읽으면
+ *   "Unresolved style properties" 예외 — 그래서 상태가 바뀌어도 컴포지션은 깨지지 않는다(6번 카드).
+ */
+@OptIn(ExperimentalFoundationStyleApi::class)
+@Composable
+private fun StyledBox(
+    style: CommonStyle,
+    styleState: StyleState,
+    modifier: Modifier = Modifier,
+    contentPadding: Dp = 20.dp,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val resolver = rememberStyleResolver(style, styleState)
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .styleResolver(resolver)
+            .graphicsLayer {
+                resolver.resolve {
+                    val s = ScaleProperty.value
+                    scaleX = s
+                    scaleY = s
+                    alpha = AlphaProperty.value
+                }
+            }
+            .appearance {
+                resolver.resolve {
+                    background = Fill(BackgroundProperty.value)
+                    shape = RoundedCornerShape(CornerProperty.value)
+                    val width = BorderWidthProperty.value
+                    // appearance 의 0.dp 는 '1픽셀 테두리'라서 테두리가 없을 때는 Unspecified 로 둔다
+                    borderWidth = if (width > 0.dp) width else Dp.Unspecified
+                    border = Fill(BorderColorProperty.value)
+                }
+            }
+            .padding(contentPadding),
+        contentAlignment = Alignment.Center,
+        content = content
+    )
+}
+
 // ==================== 1. 실제 API 개요 ====================
 
 @Composable
 private fun RealApiOverviewCard() {
     ExampleCard(title = "Foundation Style API 란?", titleColor = Color(0xFF6750A4)) {
         Text(
-            text = "androidx.compose.foundation.style 는 한 컴포넌트의 상태별 모양을 하나의 Style 객체에 " +
-                    "모아 선언하고, Modifier.styleable(state, style) 로 붙이는 API 입니다. " +
-                    "상태가 바뀌면 Modifier.Node 가 스타일을 다시 해석해 그리므로, " +
-                    "if (isPressed) 같은 분기를 컴포지션에 두지 않아도 됩니다.",
+            text = "androidx.compose.foundation.style 는 한 컴포넌트의 상태별 모양을 하나의 스타일 객체에 모아 선언하는 " +
+                    "API 입니다. 1.14.0-alpha03 부터는 속성 자체를 앱(디자인 시스템)이 정의하고, StyleResolver 가 " +
+                    "상태와 함께 해석한 값을 그리기 · 배치 단계에서 읽습니다. 상태가 바뀌어도 컴포지션에 " +
+                    "if (isPressed) 같은 분기를 두지 않아도 됩니다.",
             fontSize = 14.sp,
             color = Color(0xFF424242),
             lineHeight = 20.sp
@@ -130,12 +223,15 @@ private fun RealApiOverviewCard() {
         Spacer(modifier = Modifier.height(12.dp))
 
         val surfaces = listOf(
-            "Modifier.styleable" to "state + style 을 노드에 연결하는 진입점",
-            "Style { }" to "StyleScope 리시버 람다. 배경·테두리·패딩·변형·텍스트 속성 선언",
-            "상태 변형" to "pressed / hovered / focused / checked / selected / disabled",
-            "animate(spec) { }" to "그 블록의 진입·이탈을 애니메이션으로 전이",
-            "StyleStateKey<T>" to "앱이 정의하는 커스텀 상태 키",
-            "rememberUpdatedStyleState" to "InteractionSource → StyleState 로 연결"
+            "stylePropertyOf" to "속성 정의(이름 · 기본값 · 보간). foundation 기본 속성 없음",
+            "CommonStyle { }" to "속성 값을 provide 하는 리시버 람다",
+            "rememberStyleResolver" to "style + StyleState 를 해석하는 객체",
+            "Modifier.styleResolver" to "해석기를 레이아웃 노드에 묶는 진입점",
+            "resolver.resolve { }" to "해석된 값 읽기 — 그리기 · 배치 단계 전용",
+            "Modifier.appearance" to "배경 · 테두리 · 그림자 · 모양을 한 모디파이어로",
+            "상태 블록" to "pressed / hovered / focused / checked / selected / disabled — 레이어 +1",
+            "animate(spec) { }" to "그 블록에서 넣은 속성의 진입 · 이탈을 보간",
+            "StyleStateKey<T>" to "앱이 정의하는 커스텀 상태 키"
         )
         surfaces.forEach { (api, desc) ->
             Row(
@@ -160,26 +256,39 @@ private fun RealApiOverviewCard() {
         Spacer(modifier = Modifier.height(12.dp))
         CodeBlock(
             code = """
-                @OptIn(ExperimentalFoundationStyleApi::class)
-                val interaction = remember { MutableInteractionSource() }
-                val state = rememberUpdatedStyleState(interaction)
+                // 1) 속성 정의 — 디자인 시스템이 한 번
+                val Background = stylePropertyOf("background") { Color.Transparent }
+                fun CommonStyleScope.background(c: Color) = Background.provide(c)
+
+                // 2) 스타일 선언
                 val style = remember {
-                    Style {
-                        fillWidth()
-                        contentPadding(16.dp)          // 내부 여백 (CSS padding)
+                    CommonStyle {
                         background(Color(0xFF6750A4))
-                        shape(RoundedCornerShape(12.dp))
                         pressed { background(Color(0xFFD32F2F)) }
                     }
                 }
 
+                // 3) 해석 + 그리기
+                val state = rememberUpdatedStyleState(interaction)
+                val resolver = rememberStyleResolver(style, state)
                 Box(
                     Modifier
                         .clickable(interaction, indication = null) { }
-                        .styleable(state, style)
+                        .styleResolver(resolver)
+                        .appearance {
+                            resolver.resolve { background = Fill(Background.value) }
+                        }
                 )
             """.trimIndent(),
             borderColor = Color(0xFF6750A4)
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+        NoticeBox(
+            text = "1.14.0-alpha03 에서 바뀐 것: Modifier.styleable · Style { } · background · contentPadding 같은 " +
+                    "미리 정의된 속성이 지워졌습니다. 같은 모양을 내려면 위처럼 속성을 직접 정의하고 해석된 값을 " +
+                    "appearance · graphicsLayer · placement 에서 읽습니다. 상태 블록의 우선순위 규칙도 바뀌었습니다(3번 카드).",
+            color = Color(0xFF4527A0)
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -192,23 +301,21 @@ private fun RealApiOverviewCard() {
     }
 }
 
-// ==================== 2. styleable 실동작 (포인터 상태) ====================
+// ==================== 2. StyleResolver 실동작 (포인터 상태) ====================
 
 @OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
-private fun StyleableLiveCard() {
+private fun ResolverLiveCard() {
     val interaction = remember { MutableInteractionSource() }
     val styleState = rememberUpdatedStyleState(interaction)
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
 
-    // Style 은 값 객체다. 매 컴포지션마다 새로 만들면 노드가 매번 다시 해석하므로 remember 로 유지한다.
+    // 스타일은 값 객체다. 매 컴포지션마다 새로 만들면 해석기가 매번 다시 해석하므로 remember 로 유지한다.
     val boxStyle = remember {
-        Style {
-            fillWidth()
-            contentPadding(20.dp)
+        CommonStyle {
             background(Color(0xFF6750A4))
-            shape(RoundedCornerShape(14.dp))
+            corner(14.dp)
             border(2.dp, Color(0xFF4A3880))
 
             // 눌린 동안
@@ -223,27 +330,30 @@ private fun StyleableLiveCard() {
         }
     }
 
-    ExampleCard(title = "styleable + Style{} 실동작", titleColor = Color(0xFF6750A4)) {
+    ExampleCard(title = "StyleResolver + CommonStyle{} 실동작", titleColor = Color(0xFF6750A4)) {
         Text(
             text = "아래 상자를 길게 눌러 보세요. 눌린 동안 배경색과 크기가 바뀝니다. " +
                     "포인터 상태(pressed/hovered/focused)는 clickable 에 넘긴 InteractionSource 를 " +
-                    "styleable 노드가 직접 수집해 반영합니다.",
+                    "styleResolver 노드가 직접 수집해 반영합니다.",
             fontSize = 13.sp,
             color = Color(0xFF616161),
             lineHeight = 19.sp
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        Box(
+        StyledBox(
+            style = boxStyle,
+            styleState = styleState,
+            // clickable 의 포커스는 터치 모드에서 꺼져 있어(키보드 탐색 때만) requestFocus() 가 먹지 않는다 →
+            // 터치 모드에서도 포커스를 받는 focusable 을 요청자 바로 뒤에 두고, 같은 InteractionSource 로 focused 를 흘려 보낸다
             modifier = Modifier
                 .focusRequester(focusRequester)
+                .focusable(interactionSource = interaction)
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
                     onClick = {}
                 )
-                .styleable(styleState, boxStyle),
-            contentAlignment = Alignment.Center
         ) {
             Text(
                 text = "누르고 있어 보세요",
@@ -269,7 +379,7 @@ private fun StyleableLiveCard() {
         Spacer(modifier = Modifier.height(10.dp))
         TipBox(
             text = "위 배지는 상태를 컴포지션에서 읽으므로 이 카드가 리컴포지션됩니다. " +
-                    "styleable 자체는 컴포지션을 깨우지 않습니다 — 6번 카드에서 그 차이를 셉니다."
+                    "styleResolver 자체는 컴포지션을 깨우지 않습니다 — 6번 카드에서 그 차이를 셉니다."
         )
     }
 }
@@ -307,7 +417,27 @@ private fun StateBadgeRow(state: StyleState) {
     }
 }
 
-// ==================== 3. 앱이 제어하는 상태 + 선언 순서 함정 ====================
+// ==================== 3. 앱이 제어하는 상태 + 우선순위(레이어) ====================
+
+private val PriorityGray = Color(0xFF455A64)
+private val PriorityOrange = Color(0xFFEF6C00)
+private val PriorityBlue = Color(0xFF1565C0)
+
+/** StyleLayerLab.priorityCardWrites 와 같은 순서로 background 를 넣는 스타일. */
+@OptIn(ExperimentalFoundationStyleApi::class)
+private fun priorityStyle(checkedDeclaredLast: Boolean, baseDeclaredLast: Boolean): CommonStyle = CommonStyle {
+    corner(14.dp)
+    if (!baseDeclaredLast) background(PriorityGray)
+    if (checkedDeclaredLast) {
+        selected { background(PriorityOrange) }
+        checked { background(PriorityBlue) }
+    } else {
+        checked { background(PriorityBlue) }
+        selected { background(PriorityOrange) }
+    }
+    if (baseDeclaredLast) background(PriorityGray)
+    disabled { alpha(0.35f) }
+}
 
 @OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
@@ -316,40 +446,22 @@ private fun AppDrivenStateCard() {
     var isSelected by remember { mutableStateOf(false) }
     var isEnabled by remember { mutableStateOf(true) }
     var checkedDeclaredLast by remember { mutableStateOf(true) }
+    var baseDeclaredLast by remember { mutableStateOf(false) }
 
-    val interaction = remember { MutableInteractionSource() }
     // 블록은 컴포지션마다 실행되므로 앱 상태를 StyleState 로 밀어 넣는 통로가 된다.
-    val styleState = rememberUpdatedStyleState(interaction) {
+    val styleState = rememberUpdatedStyleState(null) {
         it.isChecked = isChecked
         it.isSelected = isSelected
         it.isEnabled = isEnabled
     }
-
-    // 같은 속성(background)을 두 상태가 동시에 요구할 때, 나중에 선언된 쪽이 이긴다.
-    val checkedLastStyle = remember {
-        Style {
-            fillWidth()
-            contentPadding(20.dp)
-            background(Color(0xFF455A64))
-            shape(RoundedCornerShape(14.dp))
-            selected { background(Color(0xFFEF6C00)) }
-            checked { background(Color(0xFF1565C0)) }
-            disabled { alpha(0.35f) }
-        }
+    val style = remember(checkedDeclaredLast, baseDeclaredLast) {
+        priorityStyle(checkedDeclaredLast, baseDeclaredLast)
     }
-    val selectedLastStyle = remember {
-        Style {
-            fillWidth()
-            contentPadding(20.dp)
-            background(Color(0xFF455A64))
-            shape(RoundedCornerShape(14.dp))
-            checked { background(Color(0xFF1565C0)) }
-            selected { background(Color(0xFFEF6C00)) }
-            disabled { alpha(0.35f) }
-        }
-    }
+    val writes = StyleLayerLab.priorityCardWrites(isChecked, isSelected, checkedDeclaredLast, baseDeclaredLast)
+    val now = StyleLayerLab.winner(writes, StyleLayerLab.Rule.LAYER_THEN_ORDER)
+    val styleableEra = StyleLayerLab.winner(writes, StyleLayerLab.Rule.DECLARATION_ORDER)
 
-    ExampleCard(title = "앱이 제어하는 상태 + 선언 순서 = 우선순위", titleColor = Color(0xFF00695C)) {
+    ExampleCard(title = "앱이 제어하는 상태 + 우선순위(레이어)", titleColor = Color(0xFF00695C)) {
         Text(
             text = "checked / selected / enabled 는 InteractionSource 가 아니라 앱이 정합니다. " +
                     "rememberUpdatedStyleState 의 블록에서 MutableStyleState 에 대입하면 됩니다.",
@@ -363,57 +475,54 @@ private fun AppDrivenStateCard() {
         ToggleRow(label = "isSelected (주황)", value = isSelected) { isSelected = it }
         ToggleRow(label = "isEnabled", value = isEnabled) { isEnabled = it }
         ToggleRow(
-            label = if (checkedDeclaredLast) "선언 순서: selected → checked" else "선언 순서: checked → selected",
+            label = if (checkedDeclaredLast) "상태 순서: selected → checked" else "상태 순서: checked → selected",
             value = checkedDeclaredLast
         ) { checkedDeclaredLast = it }
+        ToggleRow(
+            label = if (baseDeclaredLast) "기본 회색: 상태 블록 뒤에 선언" else "기본 회색: 상태 블록 앞에 선언",
+            value = baseDeclaredLast
+        ) { baseDeclaredLast = it }
 
         Spacer(modifier = Modifier.height(12.dp))
-        Box(
-            modifier = Modifier
-                .clickable(
-                    interactionSource = interaction,
-                    indication = null,
-                    onClick = {}
-                )
-                .styleable(
-                    styleState,
-                    if (checkedDeclaredLast) checkedLastStyle else selectedLastStyle
-                ),
-            contentAlignment = Alignment.Center
-        ) {
+        StyledBox(style = style, styleState = styleState) {
             Text(
-                text = if (isChecked && isSelected) {
-                    if (checkedDeclaredLast) "둘 다 켜짐 → checked 승 (파랑)" else "둘 다 켜짐 → selected 승 (주황)"
-                } else {
-                    "checked / selected 를 켜 보세요"
-                },
+                text = "지금(레이어 규칙) 예상: ${now?.label ?: "-"}",
                 color = Color.White,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold
             )
         }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = "styleable 시절(선언 순서)이었다면: ${styleableEra?.label ?: "-"}" +
+                    if (now != styleableEra) "  ← 결과가 다름" else "",
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (now != styleableEra) Color(0xFFC62828) else Color(0xFF616161)
+        )
 
         Spacer(modifier = Modifier.height(12.dp))
         WarningBox(
-            text = "함정: 상태 변형은 CSS 처럼 특이도(specificity)로 겨루지 않습니다. " +
-                    "조건이 맞는 블록을 선언된 순서대로 그 자리에서 적용하므로 같은 속성은 " +
-                    "마지막에 선언한 쪽이 최종값입니다. 두 상태를 모두 켠 채 위 순서 스위치를 뒤집어 보세요."
+            text = "1.14.0-alpha03 규칙: 상태 블록은 레이어를 하나 올리고, 같은 속성은 '가장 높은 레이어 안에서 " +
+                    "마지막 선언'이 이깁니다. 그래서 checked · selected 끼리는 여전히 나중 선언이 이기지만, 기본 회색을 " +
+                    "상태 블록 뒤에 선언해도 켜진 상태의 색을 덮지 못합니다. 1.12 ~ 1.14.0-alpha02 의 styleable 은 레이어 " +
+                    "없이 선언 순서만 봐서 이 경우 회색이 이겼습니다 — isChecked 만 켜고 기본 회색 위치를 뒤집어 보세요."
         )
 
         Spacer(modifier = Modifier.height(10.dp))
         CodeBlock(
             code = """
-                val state = rememberUpdatedStyleState(interaction) {
+                val state = rememberUpdatedStyleState(null) {
                     it.isChecked = isChecked      // 블록은 @Composable — 리시버가 아니라 it 로 받는다
                     it.isSelected = isSelected
                     it.isEnabled = isEnabled
                 }
 
-                Style {
-                    background(Gray)
-                    selected { background(Orange) }
-                    checked { background(Blue) }   // 나중 선언 → 둘 다 켜지면 이쪽이 최종
-                    disabled { alpha(0.35f) }      // isEnabled == false 일 때
+                CommonStyle {
+                    selected { background(Orange) }   // 레이어 1
+                    checked { background(Blue) }      // 레이어 1, 나중 선언 → 둘 다 켜지면 이쪽
+                    background(Gray)                  // 레이어 0 — 뒤에 있어도 켜진 상태를 못 덮음
+                    disabled { alpha(0.35f) }
                 }
             """.trimIndent(),
             borderColor = Color(0xFF00695C)
@@ -428,18 +537,14 @@ private fun AppDrivenStateCard() {
 private fun AnimateTransitionCard() {
     var toggled by remember { mutableStateOf(false) }
 
-    val animatedInteraction = remember { MutableInteractionSource() }
-    val instantInteraction = remember { MutableInteractionSource() }
-    val animatedState = rememberUpdatedStyleState(animatedInteraction) { it.isChecked = toggled }
-    val instantState = rememberUpdatedStyleState(instantInteraction) { it.isChecked = toggled }
+    val animatedState = rememberUpdatedStyleState(null) { it.isChecked = toggled }
+    val instantState = rememberUpdatedStyleState(null) { it.isChecked = toggled }
 
     val animatedStyle = remember {
-        Style {
-            fillWidth()
-            contentPadding(18.dp)
+        CommonStyle {
             background(Color(0xFF546E7A))
-            shape(RoundedCornerShape(12.dp))
-            // 이 블록 안의 상태 전환은 spec 을 따라 보간된다
+            corner(12.dp)
+            // 이 블록 안에서 넣은 속성은 spec 을 따라 보간된다
             animate(tween(700)) {
                 checked {
                     background(Color(0xFF2E7D32))
@@ -449,11 +554,9 @@ private fun AnimateTransitionCard() {
         }
     }
     val instantStyle = remember {
-        Style {
-            fillWidth()
-            contentPadding(18.dp)
+        CommonStyle {
             background(Color(0xFF546E7A))
-            shape(RoundedCornerShape(12.dp))
+            corner(12.dp)
             checked {
                 background(Color(0xFF2E7D32))
                 scale(1.05f)
@@ -465,7 +568,8 @@ private fun AnimateTransitionCard() {
         Text(
             text = "같은 상태 전환을 두 상자에 동시에 겁니다. 위쪽은 animate 블록 안에 있어 700ms 로 " +
                     "보간되고, 아래쪽은 즉시 스냅됩니다. animateColorAsState 를 따로 붙이지 않아도 " +
-                    "스타일 선언 안에서 전이가 끝납니다.",
+                    "스타일 선언 안에서 전이가 끝납니다. 보간 방법은 속성을 정의할 때 정합니다" +
+                    "(Color · Dp · Float 는 기본 보간, 그 밖의 타입은 중간에서 뚝 바뀜).",
             fontSize = 13.sp,
             color = Color(0xFF616161),
             lineHeight = 19.sp
@@ -475,10 +579,7 @@ private fun AnimateTransitionCard() {
         ToggleRow(label = "isChecked", value = toggled) { toggled = it }
         Spacer(modifier = Modifier.height(12.dp))
 
-        Box(
-            modifier = Modifier.styleable(animatedState, animatedStyle),
-            contentAlignment = Alignment.Center
-        ) {
+        StyledBox(style = animatedStyle, styleState = animatedState, contentPadding = 18.dp) {
             Text(
                 text = "animate(tween(700))",
                 color = Color.White,
@@ -487,10 +588,7 @@ private fun AnimateTransitionCard() {
             )
         }
         Spacer(modifier = Modifier.height(10.dp))
-        Box(
-            modifier = Modifier.styleable(instantState, instantStyle),
-            contentAlignment = Alignment.Center
-        ) {
+        StyledBox(style = instantStyle, styleState = instantState, contentPadding = 18.dp) {
             Text(
                 text = "전이 없음 (즉시 반영)",
                 color = Color.White,
@@ -501,7 +599,7 @@ private fun AnimateTransitionCard() {
 
         Spacer(modifier = Modifier.height(12.dp))
         TipBox(
-            text = "animate(enterSpec, exitSpec) { } 오버로드로 진입/이탈 스펙을 따로 줄 수 있습니다. " +
+            text = "animate(toSpec, fromSpec) { } 로 블록이 들어갈 때 · 빠질 때 스펙을 따로 줄 수 있습니다. " +
                     "인자를 하나만 주면 양쪽에 같은 스펙이 쓰입니다."
         )
     }
@@ -518,28 +616,25 @@ private val UrgentKey = StyleStateKey(false)
 private fun CustomStateKeyCard() {
     var urgent by remember { mutableStateOf(false) }
 
-    val interaction = remember { MutableInteractionSource() }
-    val styleState = rememberUpdatedStyleState(interaction) { it.set(UrgentKey, urgent) }
+    val styleState = rememberUpdatedStyleState(null) { it[UrgentKey] = urgent }
 
     val style = remember {
-        Style {
-            fillWidth()
-            contentPadding(18.dp)
+        CommonStyle {
             background(Color(0xFF37474F))
-            shape(RoundedCornerShape(12.dp))
-            // predefined 상태가 아닌 앱 정의 상태 — 판정 람다를 직접 넘긴다
-            state(UrgentKey, {
+            corner(12.dp)
+            // predefined 상태가 아닌 앱 정의 상태 — Boolean 키는 state(key) { } 로 충분하다
+            state(UrgentKey) {
                 background(Color(0xFFC62828))
                 border(3.dp, Color(0xFFFFD54F))
-            }) { key, state -> state.get(key) }
+            }
         }
     }
 
     ExampleCard(title = "커스텀 StyleStateKey", titleColor = Color(0xFFB71C1C)) {
         Text(
             text = "pressed/checked 같은 미리 정의된 상태로 부족하면 StyleStateKey<T> 를 만들어 " +
-                    "앱 고유의 상태축을 추가할 수 있습니다. state(key, { 스타일 }) { key, state -> 판정 } 형태로 " +
-                    "언제 적용할지도 직접 정합니다.",
+                    "앱 고유의 상태축을 추가할 수 있습니다. Boolean 키는 state(key) { 스타일 }, 그 밖의 타입은 " +
+                    "state(key, { 스타일 }) { key, state -> 판정 } 으로 언제 적용할지 직접 정합니다.",
             fontSize = 13.sp,
             color = Color(0xFF616161),
             lineHeight = 19.sp
@@ -549,10 +644,7 @@ private fun CustomStateKeyCard() {
         ToggleRow(label = "urgent", value = urgent) { urgent = it }
         Spacer(modifier = Modifier.height(12.dp))
 
-        Box(
-            modifier = Modifier.styleable(styleState, style),
-            contentAlignment = Alignment.Center
-        ) {
+        StyledBox(style = style, styleState = styleState, contentPadding = 18.dp) {
             Text(
                 text = if (urgent) "URGENT" else "평상시",
                 color = Color.White,
@@ -566,15 +658,14 @@ private fun CustomStateKeyCard() {
             code = """
                 private val UrgentKey = StyleStateKey(false)   // 기본값 false
 
-                val state = rememberUpdatedStyleState(interaction) {
-                    it.set(UrgentKey, urgent)
+                val state = rememberUpdatedStyleState(null) {
+                    it[UrgentKey] = urgent
                 }
 
-                Style {
+                CommonStyle {
                     background(Gray)
-                    state(UrgentKey, { background(Red) }) { key, state ->
-                        state.get(key)          // 판정 람다
-                    }
+                    state(UrgentKey) { background(Red) }      // Boolean 키 도우미
+                    // 다른 타입: state(key, { … }) { key, state -> state[key] == 값 }
                 }
             """.trimIndent(),
             borderColor = Color(0xFFB71C1C)
@@ -586,34 +677,35 @@ private fun CustomStateKeyCard() {
 
 @Composable
 private fun RecompositionCompareCard() {
-    val styleableCounter = remember { CompositionCounter() }
+    val resolverCounter = remember { CompositionCounter() }
     val chainCounter = remember { CompositionCounter() }
 
-    ExampleCard(title = "styleable vs 조건부 Modifier 체이닝 (실측)", titleColor = Color(0xFF4527A0)) {
+    ExampleCard(title = "styleResolver vs 조건부 Modifier 체이닝 (실측)", titleColor = Color(0xFF4527A0)) {
         Text(
             text = "두 상자는 눌렀을 때 같은 모양이 되지만 상태를 읽는 위치가 다릅니다. " +
-                    "왼쪽은 styleable 노드가 상태를 읽고, 오른쪽은 collectIsPressedAsState() 로 " +
-                    "컴포지션에서 읽습니다. 각각을 눌러 보며 카운터가 어떻게 움직이는지 직접 확인해 보세요.",
+                    "왼쪽은 styleResolver 노드가 상태를 읽고 appearance 가 그리기 단계에서 값을 읽으며, 오른쪽은 " +
+                    "collectIsPressedAsState() 로 컴포지션에서 읽습니다. 각각을 눌러 보며 카운터가 어떻게 움직이는지 " +
+                    "직접 확인해 보세요.",
             fontSize = 13.sp,
             color = Color(0xFF616161),
             lineHeight = 19.sp
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        StyleableProbe(counter = styleableCounter)
+        ResolverProbe(counter = resolverCounter)
         Spacer(modifier = Modifier.height(10.dp))
         ModifierChainProbe(counter = chainCounter)
 
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = "styleable 컴포지션 ${styleableCounter.count}회 / 조건부 체이닝 ${chainCounter.count}회",
+            text = "styleResolver 컴포지션 ${resolverCounter.count}회 / 조건부 체이닝 ${chainCounter.count}회",
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF4527A0)
         )
         Spacer(modifier = Modifier.height(6.dp))
         OutlinedButton(onClick = {
-            styleableCounter.reset()
+            resolverCounter.reset()
             chainCounter.reset()
         }) {
             Text(text = "카운터 초기화", fontSize = 12.sp)
@@ -621,9 +713,9 @@ private fun RecompositionCompareCard() {
 
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "styleable 은 상태를 Modifier.Node 안에서 읽으므로 누르는 동안에도 컴포지션이 깨지지 않습니다. " +
-                    "반면 collectIsPressedAsState() 는 State<Boolean> 을 컴포지션에서 읽어 Modifier 를 새로 " +
-                    "만들기 때문에 누를 때마다 그 컴포저블이 다시 컴포즈됩니다.",
+            text = "styleResolver 는 상태를 Modifier.Node 안에서 읽고 해석된 값도 그리기 단계에서만 읽으므로 " +
+                    "누르는 동안에도 컴포지션이 깨지지 않습니다. 반면 collectIsPressedAsState() 는 State<Boolean> 을 " +
+                    "컴포지션에서 읽어 Modifier 를 새로 만들기 때문에 누를 때마다 그 컴포저블이 다시 컴포즈됩니다.",
             fontSize = 12.sp,
             color = Color(0xFF616161),
             lineHeight = 17.sp
@@ -631,18 +723,16 @@ private fun RecompositionCompareCard() {
     }
 }
 
-/** styleable 방식 — 상태를 노드가 읽는다. */
+/** StyleResolver 방식 — 상태를 노드가 읽는다. */
 @OptIn(ExperimentalFoundationStyleApi::class)
 @Composable
-private fun StyleableProbe(counter: CompositionCounter) {
+private fun ResolverProbe(counter: CompositionCounter) {
     val interaction = remember { MutableInteractionSource() }
     val styleState = rememberUpdatedStyleState(interaction)
     val style = remember {
-        Style {
-            fillWidth()
-            contentPadding(16.dp)
+        CommonStyle {
             background(Color(0xFF5E35B1))
-            shape(RoundedCornerShape(10.dp))
+            corner(10.dp)
             pressed { background(Color(0xFFD32F2F)) }
         }
     }
@@ -650,14 +740,14 @@ private fun StyleableProbe(counter: CompositionCounter) {
     // 컴포지션이 성공한 뒤에 세야 컴포지션 도중 상태 쓰기가 되지 않는다
     SideEffect { counter.increment() }
 
-    Box(
-        modifier = Modifier
-            .clickable(interactionSource = interaction, indication = null, onClick = {})
-            .styleable(styleState, style),
-        contentAlignment = Alignment.Center
+    StyledBox(
+        style = style,
+        styleState = styleState,
+        modifier = Modifier.clickable(interactionSource = interaction, indication = null, onClick = {}),
+        contentPadding = 16.dp
     ) {
         Text(
-            text = "styleable (노드에서 읽음)",
+            text = "styleResolver (노드에서 읽음)",
             color = Color.White,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold
@@ -890,14 +980,15 @@ private fun TokenSwatch(label: String) {
 private fun SummaryCard() {
     ExampleCard(title = "정리", titleColor = Color(0xFF311B92)) {
         val rows = listOf(
-            "상태 반영 위치" to "조건부 체이닝: 컴포지션 / styleable: Modifier.Node",
-            "상태 소스" to "InteractionSource 를 styleable 노드가 직접 수집",
+            "상태 반영 위치" to "조건부 체이닝: 컴포지션 / StyleResolver: Modifier.Node + 그리기 · 배치 단계",
+            "속성" to "1.14.0-alpha03 부터 앱이 stylePropertyOf 로 정의 (foundation 기본 속성 없음)",
+            "상태 소스" to "InteractionSource 를 styleResolver 노드가 직접 수집",
             "앱 상태 주입" to "rememberUpdatedStyleState 의 블록에서 MutableStyleState 에 대입",
-            "우선순위" to "특이도 없음 — 선언 순서대로 적용, 같은 속성은 마지막 선언이 승",
-            "전이" to "animate(spec) { } 로 블록 단위 진입·이탈 보간",
-            "확장" to "StyleStateKey<T> + state(key, { 스타일 }) { 판정 } 으로 커스텀 상태축",
-            "합성" to "Style(a, b) 또는 a then b 로 스타일 객체를 값처럼 조합",
-            "주의" to "Style 은 remember 로 유지 / styleable(state) 단독 호출은 deprecated"
+            "우선순위" to "상태 블록 = 레이어 +1. 가장 높은 레이어 안에서 마지막 선언이 승",
+            "전이" to "animate(spec) { } 로 블록 단위 진입 · 이탈 보간",
+            "확장" to "StyleStateKey<T> + state(key) { 스타일 } 으로 커스텀 상태축",
+            "합성" to "CommonStyle(a, b) 또는 a then b 로 스타일 객체를 값처럼 조합",
+            "주의" to "스타일은 remember 로 유지 / 해석된 값은 컴포지션에서 읽을 수 없음"
         )
         rows.forEach { (k, v) ->
             Row(modifier = Modifier.padding(vertical = 4.dp)) {
@@ -919,7 +1010,8 @@ private fun SummaryCard() {
         Spacer(modifier = Modifier.height(10.dp))
         WarningBox(
             text = "전부 @OptIn(ExperimentalFoundationStyleApi::class) 가 필요한 실험 API 입니다. " +
-                    "1.12 에서 DSL 이 한 번 바뀌었고(state(key, Style { }) → state(key, { })) 안정화 전까지 또 바뀔 수 있습니다."
+                    "1.12 에서 DSL 이 한 번 바뀌었고(state(key, Style { }) → state(key, { })), 1.14.0-alpha03 에서는 " +
+                    "styleable · Style · 기본 속성이 지워지고 StyleResolver 구조로 다시 짜였습니다. 안정화 전까지 또 바뀔 수 있습니다."
         )
     }
 }

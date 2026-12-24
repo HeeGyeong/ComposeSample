@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * ButtonGroup(material3 1.5.0 ~ 1.6.0-alpha02) 측정 규칙 거울 검증 — 넘침 칸 수 · 표시기 제약(버전별) · 누름 확장.
+ * ButtonGroup(material3 1.5.0 ~ 1.6.0-alpha03) 측정 규칙 거울 검증 — 넘침 칸 수 · 표시기 제약(버전별) · 누름 확장.
  * given : 칸 폭(px) · 간격 12 · 표시기 48 / 80dp(=210px, 밀도 2.625) 세 칸 · 이웃 한계 24dp(=63px)
  * when : 넘침을 계산하거나 한 칸을 누른다
  * then : 앞에서부터 들어가는 데까지만 보이고, 고정 폭 그룹은 1.5.0 에서만 표시기 제약이 뒤집히며, 확장은 이웃 한계에서 멈춘다

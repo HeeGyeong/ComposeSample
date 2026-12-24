@@ -36,14 +36,27 @@ package com.example.composesample.presentation.example.component.ui.layout.anima
  *     key = 목록 + 글 id → 탭 전환 0개, 자기 목록 ↔ 상세만 2개, 최신 상세 → 인기 탭 0개. 원문의 '목록마다 범위' 를 key 이름 공간으로 구현했다
  *     (목록마다 SharedTransitionLayout 을 두는 방법은 상세도 그 안에 있어야 한다).
  *
- * ## SharedElementDebugToolingExampleUI (Compose 1.11 Shared Element 디버그 오버레이)
+ * ## SharedElementDebugToolingExampleUI (Compose 1.11 → 1.14.0-alpha03 Shared Element 디버그 오버레이)
  * - 출처:
  *   - 공식 공지: https://android-developers.googleblog.com/2026/04/jetpack-compose-april-2026-updates.html
  *   - Compose 1.11 릴리스 노트: https://developer.android.com/jetpack/androidx/releases/compose-animation
  * 핵심 개념:
- * - LookaheadAnimationVisualDebugging(Experimental)으로 SharedTransitionLayout의 key 매칭 상태를 화면 위에 오버레이 시각화
- * - 색상 3종: overlayColor(정상 매칭)·multipleMatchesColor(같은 key 중복 충돌)·unmatchedElementColor(짝 없는 요소)
- * - isShowKeyLabelEnabled로 매칭 key 라벨 표시, runComposeUiTest의 mainClock.advanceTimeBy/awaitFrame으로 결정론적 프레임 검증 가능
+ * - SharedTransitionLayout 의 key 매칭 상태를 화면 위에 오버레이로 시각화(animateBounds 도 대상)
+ * - 1.11 ~ 1.14.0-alpha02: `LookaheadAnimationVisualDebugging(isEnabled, overlayColor, multipleMatchesColor, unmatchedElementColor,
+ *   inactiveElementColor, isShowKeyLabelEnabled) { }` + `@ExperimentalLookaheadAnimationVisualDebugApi`
+ * - 1.14.0-alpha03(2026-12-24 DEP-CURRENCY-61 로 옮김, animation 1.14.0-alpha03 소스 확인): 그 컴포저블 · 요소별 색 컴포저블
+ *   (CustomizedLookaheadAnimationVisualDebugging) · opt-in 주석이 지워졌다. `LocalLookaheadAnimationVisualDebugConfig provides
+ *   LookaheadAnimationVisualDebugConfig(showKeyLabels, activeElementColor)` 로 켜고 `null`(기본)이면 꺼진다. 하위 트리만 색을 바꾸려면
+ *   `LocalLookaheadAnimationVisualDebugConfig.current?.copy(activeElementColor = …)`(꺼진 곳을 다시 켜지 않음).
+ *   오버레이 0x8034A853 · 다중 매칭 0xFFEA4335 · 미매칭 0xFF9AA0A6 · 멈춘 요소 검정은 internal 고정값이라 바꿀 수 없다 —
+ *   예제의 색 프리셋을 activeElementColor 셋(기본 Unspecified · 파랑 · 자홍)으로 바꿨다
+ * - R8 로 줄인 빌드에서는 isLookaheadAnimationVisualDebuggingEnabled 를 false 로 가정해 내부 시각화 코드를 지운다(1.14.0-alpha02 도 같은
+ *   플래그 — 이 앱 release 는 minify 를 켜지 않아 해당 없음). DisallowLookaheadAnimationVisualDebug lint 는 그대로 남아 억제를 유지한다
+ * - 실측(Pixel 8 API 36 에뮬 debug, 탭 직후 연속 스크린숏): 1번 카드 전환 중 Default 는 key 마다 고르는 팔레트(주황 0xFFF29027 등),
+ *   Magenta 프리셋은 0xFFD81B60 픽셀 3,000 ~ 5,300 개 · 주황 0 — activeElementColor 가 팔레트를 대신한다. 2번 데모의 빨강 0xFFEA4335 는
+ *   탭해 전환하는 두 프레임에만 8,500 ~ 9,100 개이고 멈춰 있을 때는 0(검정 테두리) — 다중 매칭 빨강은 같은 key 항목이 셋 이상일 때만 그린다
+ *   (SharedContentNode `enabledEntries.size > 2`, 1.13.1 부터 같음). AnimatedContent 의 전환 중엔 옛 · 새 내용이 함께라 넷이 된다
+ * - 키 라벨(showKeyLabels), runComposeUiTest 의 mainClock.advanceTimeBy/awaitFrame 으로 결정론적 프레임 검증 가능
  * - ⚠️ 같은 key 의 sharedElement 가 동시에 둘 이상 보이면 매칭이 확정되지 않아 SharedTransitionLayout 이 '전환 중'
  *   (foundMatch && isAnimating)에서 벗어나지 못한다 → 화면이 멈춰 있어도 매 프레임 다시 그린다(실측 2초 124프레임,
  *   key 를 다르게 하면 0). 디버그 오버레이와 무관한 동작이다. 참고로 1.11.4 의 디버그 헬퍼는 전환이 진행 중일 때

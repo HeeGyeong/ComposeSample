@@ -214,7 +214,7 @@ val examples2025 = listOf(
     ),
     ExampleObject(
         lastUpdate = "26. 12. 24",
-        title = "ButtonGroup (M3 Expressive · 1.6.0-alpha02 실물)",
+        title = "ButtonGroup (M3 Expressive · 1.6.0-alpha03 실물)",
         description = "넘침 메뉴 · 고정 폭 · expandedRatio · 재생성 뒤 메뉴 실물 + 시뮬레이션 6장",
         exampleType = ConstValue.ButtonGroupExample
     ),

@@ -104,7 +104,7 @@ import androidx.compose.ui.graphics.Canvas as ComposeCanvas
  * 1.13 렌더러: 하드웨어 가속 캔버스는 API 34+ 에서 Mesh 셰이더(픽셀마다 OkLab, BlendMode.DST 라 Paint 색 무시),
  * API 33 이하에서 Canvas.drawVertices. 소프트웨어 캔버스(Canvas(bitmap))는 API 와 무관하게 drawVertices.
  * 1.13.1 의 drawVertices 렌더러는 기본 Paint(검정)를 넘겨, 꼭짓점 색에 Paint 색을 곱하는 기기에서는 그 경로의 메시가 전부 검었다.
- * 이 앱이 쓰는 1.14.0-alpha02(#200 — material3 1.6.0-alpha02 가 끌어옴)는 흰 Paint 를 넘긴다(b/531056914) → 렌더러 경로는
+ * 이 앱이 쓰는 1.14.0-alpha03(material3 1.6.0-alpha03 이 끌어옴 — 흰 Paint 는 1.14.0-alpha02 부터)은 흰 Paint 를 넘긴다(b/531056914) → 렌더러 경로는
  * 더 이상 검지 않고 아래 자동 판정도 켜지지 않는다. 판정 · 호환 모드는 1.13.1 이하 앱의 재현 · 우회로 남겨 둔다.
  * 화면이 뜰 때 화면 경로(GPU 오프스크린)와 비트맵 경로를 각각 그려 판정하고, 화면 경로가 검을 때만 호환 모드를 자동으로 켠다.
  * 참고 자료와 핵심 개념은 같은 폴더의 exampleGuide.kt 참고.
@@ -301,7 +301,7 @@ private class GpuResult(
 private data class ColorSupport(
     val blackPaintVertices: Color,
     val whitePaintVertices: Color,
-    /** 소프트웨어 비트맵에 그린 메시(렌더러가 넘기는 Paint 그대로 — 1.13.1 검정 · 이 앱의 1.14.0-alpha02 흰색) */
+    /** 소프트웨어 비트맵에 그린 메시(렌더러가 넘기는 Paint 그대로 — 1.13.1 검정 · 1.14.0-alpha02 부터(이 앱 alpha03) 흰색) */
     val meshDefault: Color,
     val meshWhitePaint: Color,
     /** 24px 띠를 흰 Paint 소프트웨어 캔버스에 그렸을 때 OkLab 기대값과의 최대 차이 — drawVertices 서명 */
@@ -495,11 +495,11 @@ private fun CompatibilityCard(
         // ui-graphics 1.13.1 소스: MeshGradientRenderer() 가 API 34+ 면 MeshGradientRendererV34Impl 을 고르고, 그 렌더러는
         // drawFallbackIfNeeded 에서 nativeCanvas.isHardwareAccelerated 가 false 면 MeshGradientRendererImpl(drawVertices)로 그린다.
         // 1.12.1 은 API · 캔버스와 무관하게 drawVertices 였다 → 그때는 비트맵에 그려 판정해도 화면과 같은 렌더러였다.
-        // 1.14.0-alpha02 소스: 선택 · 대체 경로는 같고 MeshGradientRendererImpl 의 Paint 만 color = WHITE(b/531056914)
+        // 1.14.0-alpha02 소스: 선택 · 대체 경로는 같고 MeshGradientRendererImpl 의 Paint 만 color = WHITE(b/531056914). alpha03 은 Mesh 파일 모두 alpha02 와 같다
         description = "Compose 1.13 렌더러는 캔버스에 따라 갈린다. 화면(하드웨어 가속 캔버스)은 API 34+ 에서 Mesh 셰이더 — " +
             "BlendMode.DST 라 Paint 색을 쓰지 않는다 — 이고 API 33 이하는 drawVertices 다. 소프트웨어 캔버스(Canvas(bitmap))는 " +
             "API 와 무관하게 drawVertices 다. 1.13.1 렌더러는 색을 지정하지 않은 기본 Paint(검정)를 넘겨, 기기의 drawVertices 가 " +
-            "꼭짓점 색에 Paint 색을 곱하면(MODULATE) 그 경로의 메시가 전부 검었다. 이 앱이 쓰는 1.14.0-alpha02 는 흰 Paint 를 넘겨" +
+            "꼭짓점 색에 Paint 색을 곱하면(MODULATE) 그 경로의 메시가 전부 검었다. 1.14.0-alpha02 부터(이 앱 alpha03)는 흰 Paint 를 넘겨" +
             "(b/531056914) 곱하는 기기에서도 렌더러 경로는 검지 않다 — 그런 기기는 맨 아래 '플랫폼 drawVertices + 검정 Paint' 줄만 " +
             "검다. 아래는 화면이 뜰 때 두 경로를 각각 그려 읽은 실측이다 — " +
             "화면 경로는 RenderNode 에 기록해 HardwareRenderer 로 GPU 렌더(창 없이), 비트맵 경로는 소프트웨어 캔버스.",
@@ -1540,7 +1540,7 @@ private fun PitfallCard(compat: Boolean, support: ColorSupport) {
         PitfallBody(
             "Mesh 셰이더는 하드웨어 가속 캔버스에서만 쓴다. Canvas(bitmap) 으로 썸네일 · 공유 이미지를 만들거나 소프트웨어 레이어에 그리면 " +
                 "렌더러가 drawVertices 로 되돌아가, 1.13.1 에서는 화면에서 멀쩡한 메시가 비트맵에서는 검게 나올 수 있었다(기본 Paint 검정 × " +
-                "Paint 색을 곱하는 기기 — 이 앱의 1.14.0-alpha02 는 흰 Paint 라 색은 같고, 다른 렌더러라는 차이만 남는다). " +
+                "Paint 색을 곱하는 기기 — 이 앱의 1.14.0-alpha03 은 흰 Paint 라 색은 같고, 다른 렌더러라는 차이만 남는다). " +
                 "1.12.1 까지는 두 경로가 같은 렌더러라 비트맵 판정이 화면 판정을 대신할 수 있었지만, 1.13 의 API 34+ 에서는 따로 재야 한다. " +
                 "이 기기: 화면 경로 ${support.gpu?.meshDefault?.toHex() ?: "측정 없음"} · 비트맵 경로 ${support.meshDefault.toHex()} " +
                 "(가운데 픽셀) — 비트맵 쪽이 #000000 이면 이 함정에 걸린 기기다."

@@ -5,14 +5,14 @@ import kotlin.math.roundToInt
 
 /**
  * material3 `ButtonGroup` 측정 규칙(ButtonGroupMeasurePolicy)의 거울 — 순수 Kotlin.
- * 화면의 '예측' 줄과 단위 테스트가 같이 쓴다. 폭은 모두 px. 넘침 · 누름 확장은 1.5.0 ~ 1.6.0-alpha02 소스가 같다.
+ * 화면의 '예측' 줄과 단위 테스트가 같이 쓴다. 폭은 모두 px. 넘침 · 누름 확장은 1.5.0 ~ 1.6.0-alpha03 소스가 같다.
  *
  * - 넘침: 칸 폭 합 + 간격이 그룹 최대 폭 안이면 전부 보이고, 아니면 넘침 표시기 폭을 먼저 빼고
  *   **앞에서부터 들어가는 데까지** 놓는다. 들어가지 않는 칸을 만나면 멈추므로 뒤의 작은 칸도 메뉴로 간다.
  * - 표시기 제약만 버전마다 다르다([IndicatorRule]). 1.5.0 은 표시기를 `constraints.copy(maxWidth = 남은 폭 + 표시기 폭)` 으로
  *   재며 minWidth 를 그대로 두므로, 그룹 폭이 고정(fillMaxWidth · width)이면 max < min 이 되어 `Constraints.copy` 의
  *   requirePrecondition 이 IllegalArgumentException 을 던진다. 1.6.0-alpha01 부터는 `minWidth = 0` ·
- *   `maxWidth = (남은 폭 + 표시기 폭).coerceAtLeast(0)` 이라 던지지 않는다(이 앱은 1.6.0-alpha02 — 카드 1 의 C 그룹, #200).
+ *   `maxWidth = (남은 폭 + 표시기 폭).coerceAtLeast(0)` 이라 던지지 않는다(이 앱은 1.6.0-alpha03 — 카드 1 의 C 그룹, #200 · DEP-CURRENCY-61).
  * - 누름 확장: 가운데 칸은 양쪽 이웃에서 각각 min(비율 × 폭 / 2, 왼쪽 이웃 한계, 오른쪽 이웃 한계)만큼,
  *   첫 칸 · 마지막 보이는 칸은 한쪽 이웃에서 min(비율 × 폭, 이웃 한계)만큼 가져온다(이웃 폭을 넘지 않게).
  *   한계 = 이웃 칸의 compressionLimit — clickableItem · toggleableItem 은 버튼 끝 여백(ContentPadding 24dp).

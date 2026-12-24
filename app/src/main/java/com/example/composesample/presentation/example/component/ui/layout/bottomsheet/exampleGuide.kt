@@ -11,7 +11,7 @@ package com.example.composesample.presentation.example.component.ui.layout.botto
  *   rememberBottomSheetState(initialValue, enabledValues). 옛 함수는 '반만 펼침' 위치를 예전 방식(화면 50%)으로 고정해 만들고,
  *   새 함수는 ComposeMaterial3Flags.isBottomSheetPartiallyExpandedDeterministicEnabled(기본 true — 작은 시트는 자기 높이까지만)를 따른다.
  *   enabledValues 에 PartiallyExpanded 가 없거나 BottomSheetScaffold(peek 높이)면 차이 없음(material3 1.5.0 소스 — 이 앱의
- *   1.6.0-alpha02 도 ModalBottomSheet.kt · 플래그 같음. SheetDefaults 는 애니메이션 중 목표가 바뀌면 따라가고, 플링을 시트 축만
+ *   1.6.0-alpha02 · alpha03 도 ModalBottomSheet.kt · 플래그 같음 — alpha03 은 주석만 바뀜. SheetDefaults 는 애니메이션 중 목표가 바뀌면 따라가고, 플링을 시트 축만
  *   소비 · 이미 앵커에 멈춘 시트는 가로 플링에 끌기를 시작하지 않게 고쳐졌다)
  * - sheetState.show()/hide()는 suspend → rememberCoroutineScope().launch 에서 호출
  * - SheetValue(Hidden/PartiallyExpanded/Expanded) 상태 전이 + skipPartiallyExpanded 옵션

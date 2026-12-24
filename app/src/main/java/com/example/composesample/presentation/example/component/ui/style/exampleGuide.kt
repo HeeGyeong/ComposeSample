@@ -34,6 +34,39 @@ package com.example.composesample.presentation.example.component.ui.style
  * - 검증: 컴파일 경고 0, 실기기 전 화면 감사에서 이 화면의 삼켜진 컴포지션 오류 0. 상태별 모양 변화(눌림 등)의
  *   상호작용은 다시 재지 않았다.
  *
+ * ## 1.14.0-alpha03 에서 바뀐 것 (2026-12-24 DEP-CURRENCY-61 — material3 1.6.0-alpha03 이 끌어옴, foundation 1.14.0-alpha03 소스로 확인)
+ * 구조가 다시 짜여 `Modifier.styleable` · `Style { }` 와 미리 정의된 속성(contentPadding · background · border · scale ·
+ * alpha · textStyle …, StyleableModifier.kt · StyleableProperties.kt · ResolvedStyle.kt 등)이 지워졌다(1.14.0-alpha01 부터
+ * deprecated). 이 예제의 컴파일 오류 · 경고 26건이 그 때문이었다. 옮긴 규칙:
+ * - **속성은 디자인 시스템이 정의한다**: `stylePropertyOf(name, interpolate = 기본) { 기본값 }` → `ProvidableStyleProperty<T>`.
+ *   값은 `CustomStyleScope`(= `StylePropertyProviderScope`) 안에서 `Property.provide(value)` 로 넣는다. 이 예제는
+ *   `CommonStyleScope.background(color)` 같은 확장 함수를 만들어 예전 DSL 과 같은 모양으로 쓴다.
+ *   기본 보간은 Color · Dp · Float · Int · Long · TextUnit 과 `Interpolatable` 만 하고, 나머지는 반에서 뚝 바뀐다.
+ *   `styleLocalOf` 는 레이아웃 트리 아래로 물려 내려가는 속성(CSS 상속).
+ * - **스타일**: `CommonStyle { }`(`fun interface CommonStyle : CustomStyle<CommonStyleScope>`). `CommonStyleScope` 는
+ *   상태(StyleStateScope) · animate · styleLayer · 중첩 스타일을 합친 것. 합성은 `CommonStyle(a, b)` / `a then b`.
+ * - **해석**: `rememberStyleResolver(style, styleState)` + `Modifier.styleResolver(resolver)`. 해석기 하나는 모디파이어 하나에만
+ *   묶인다(두 번 묶으면 예외). 해석된 값은 `resolver.resolve { Property.value }` 로 읽는데, **붙고 해석된 뒤에만** 읽을 수 있어
+ *   컴포지션에서 읽으면 "Unresolved style properties" 예외 — 그래서 `appearance { }`(그리기) · `graphicsLayer { }` ·
+ *   `placement { }`(배치)처럼 나중 단계 람다에서 읽는다. 상태가 바뀌면 노드가 스타일을 다시 모으고(observeReads) 그 값을 읽은
+ *   그리기 · 배치만 다시 돈다 → 컴포지션은 깨지지 않는다(6번 카드).
+ * - **그리기 도우미**: `Modifier.appearance { background · foreground · border(Fill) · borderWidth · shape · dropShadow ·
+ *   innerShadow }` · `Modifier.placement { left/right/top/bottom(오프셋) · min/max 폭 높이 · width/height(Breadth) }`.
+ *   appearance 의 `borderWidth = 0.dp` 는 '1픽셀 테두리'라 테두리가 없을 때는 `Dp.Unspecified` 로 둔다.
+ * - **우선순위가 바뀌었다(3번 카드 · StyleLayerLab)**: 옛 styleable 경로(ResolvedStyle)는 상태 블록을 `if (active) block()` 로
+ *   그 자리에서 실행해 '마지막 선언이 승'이었다. 새 경로(StylePropertyCollector)는 상태 블록이 `styleLayer` 로 레이어를 하나
+ *   올리고, 쓰기는 그 속성에 기록된 가장 높은 레이어 이상일 때만 반영된다 → '가장 높은 레이어 안에서 마지막 선언이 승'.
+ *   상태 블록끼리는 결과가 같지만, 기본값을 상태 블록 뒤에 선언하면 옛날엔 기본값이, 지금은 켜진 상태가 이긴다.
+ *   (StyleResolver 경로는 1.14.0-alpha02 에도 이미 있었고 이 규칙이었다 — 지워진 것은 styleable 경로다.)
+ * - 상태 블록 도우미(pressed · hovered · focused · checked · selected · disabled · triStateToggle*) · `animate(spec) { }` ·
+ *   `StyleStateKey<T>(기본값)` · `rememberUpdatedStyleState(interactionSource) { it… }` 는 이름과 모양이 그대로다.
+ *   Boolean 키는 `state(key) { }` 도우미가 생겼고, 그 밖의 타입은 `state(key, { … }) { key, state -> 판정 }`.
+ * - 검증(Pixel 8 API 36 에뮬 debug, 스크린숏 픽셀): 2번 길게 누름 #6750A4 → #D32F2F → 놓으면 복귀 · 3번 6가지 조합 모두 거울 예측과
+ *   같은 색(checked 만 켜고 기본 회색을 뒤에 두면 파랑 #1565C0 — styleable 시절이면 회색) · 4번 animate 상자는 0.74초에 중간색
+ *   #407855(즉시 상자는 이미 #2E7D32) · 5번 urgent #C62828 + 왼쪽 테두리 #FFD54F · 6번 길게 누름 styleResolver 0회 / 조건부 체이닝 2회.
+ * - 2번 카드 '포커스 주기'는 옛 판(1.14.0-alpha02 styleable)에서도 먹지 않았다(같은 조작으로 테두리 2dp 그대로 실측) — clickable 의
+ *   포커스는 터치 모드에서 꺼져 있다. 이번에 요청자 바로 뒤에 focusable(interactionSource) 를 두어 고쳤다.
+ *
  * ## API 표면 (1.11.1 기준 — 위 1.12.1 변경 이전의 형태, AAR javap + 실제 컴파일로 확인)
  * - 진입점: `Modifier.styleable(state: StyleState, style: Style)` /
  *   `styleable(state, vararg styles)`.
@@ -76,15 +109,14 @@ package com.example.composesample.presentation.example.component.ui.style
  *   https://simtop.medium.com/compose-styling-is-changing-heres-what-google-s-new-style-api-gets-right-9cb52f5065ef
  *
  * ## 본 예제의 검증 범위
- * - 빌드 · 경고 · 단위테스트까지 확인. **실기기/에뮬레이터 미실행.**
- * - 특히 6번 카드(리컴포지션 대조)는 "styleable 은 컴포지션을 깨우지 않는다"는 가설을
- *   화면의 카운터로 직접 재도록 만든 것이며, 저자가 런타임으로 확인한 결과는 아니다.
- * - 텍스트 계열 속성(textStyle/contentColor 등)이 Material3 `Text` 까지
- *   전파되는지도 런타임 미검증이라 실동작 데모에서는 사용하지 않았다.
+ * - 1.14.0-alpha03 판은 Pixel 8 API 36 에뮬에서 2 ~ 6번 카드를 실행해 확인했다(위 "1.14.0-alpha03 에서 바뀐 것"의 검증 줄).
+ *   그 전 판(styleable)은 빌드 · 경고 · 단위테스트까지만 확인했었다.
+ * - 텍스트 계열 속성(textStyle/contentColor 등)은 옛 판에서 Material3 `Text` 까지 전파되는지 런타임 미검증이라 쓰지 않았고,
+ *   1.14.0-alpha03 의 foundation 에는 아예 없다(필요하면 `styleLocalOf` 로 정의해 그리는 쪽에서 직접 읽는다).
  *
  * ## 프로덕션 적용 시 주의
- * - 전부 `@OptIn(ExperimentalFoundationStyleApi::class)` 가 필요하다. 실제로 1.12 에서 DSL 형태가 바뀌었으므로
- *   (위 "1.12.1 에서 바뀐 것") 버전을 올릴 때마다 다시 확인한다.
- * - `Style` 객체는 값 객체이므로 `remember` 로 유지한다. 매 컴포지션마다 새로 만들면
- *   노드가 매번 스타일을 다시 해석한다.
+ * - 전부 `@OptIn(ExperimentalFoundationStyleApi::class)` 가 필요하다. 실제로 1.12 에서 DSL 형태가, 1.14.0-alpha03 에서 구조가
+ *   바뀌었으므로(위 두 절) 버전을 올릴 때마다 다시 확인한다.
+ * - 스타일 객체(지금은 `CommonStyle`)는 값 객체이므로 `remember` 로 유지한다. 매 컴포지션마다 새로 만들면
+ *   해석기가 매번 스타일을 다시 해석한다.
  */

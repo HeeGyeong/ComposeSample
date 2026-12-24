@@ -2,8 +2,8 @@ package com.example.composesample.presentation.example.component.ui.layout.anima
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentScope
-import androidx.compose.animation.ExperimentalLookaheadAnimationVisualDebugApi
-import androidx.compose.animation.LookaheadAnimationVisualDebugging
+import androidx.compose.animation.LocalLookaheadAnimationVisualDebugConfig
+import androidx.compose.animation.LookaheadAnimationVisualDebugConfig
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Spring
@@ -41,6 +41,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -58,9 +59,13 @@ import androidx.compose.ui.unit.sp
 /**
  * Shared Element Debug Tooling 예제 UI
  *
- * Compose 1.11 신규 API: `LookaheadAnimationVisualDebugging` Composable 와
- * `@ExperimentalLookaheadAnimationVisualDebugApi` opt-in 으로 SharedTransition 의
- * (1) 매칭된 공유 요소 오버레이 (2) 동일 key 다중 매칭 (3) 미매칭 요소 를 화면에서 직접 시각화한다.
+ * SharedTransition 의 (1) 매칭된 공유 요소 오버레이 (2) 동일 key 다중 매칭 (3) 미매칭 요소 를 화면에서 직접 시각화한다.
+ *
+ * Compose 1.11 에서 `LookaheadAnimationVisualDebugging(isEnabled, overlayColor, …) { }` 컴포저블 +
+ * `@ExperimentalLookaheadAnimationVisualDebugApi` opt-in 으로 들어왔고, 1.14.0-alpha03 에서 그 컴포저블과 opt-in 주석이
+ * 지워졌다. 지금은 `LocalLookaheadAnimationVisualDebugConfig` 에 `LookaheadAnimationVisualDebugConfig` 를 넣으면 켜지고
+ * `null`(기본값)이면 꺼진다. 공개 설정은 `showKeyLabels` · `activeElementColor` 둘뿐이고
+ * 오버레이 · 다중 매칭 · 미매칭 색은 라이브러리 고정값이다(exampleGuide.kt).
  *
  * 의도적으로 만든 3가지 상황을 디버그 모드 on/off 로 비교하여, 잘못된 key 사용·중복 정의·
  * 한쪽 화면에만 존재하는 sharedElement 를 런타임에서 즉시 발견할 수 있는 사용법을 보여준다.
@@ -69,7 +74,6 @@ import androidx.compose.ui.unit.sp
 // 말라"는 규칙이다. 이 화면은 그 도구 자체가 주제인 예제라 호출을 없앨 수 없으므로 여기서만 억제한다
 // (억제하지 않으면 assembleRelease 가 lint fatal 3건으로 실패한다).
 @Suppress("DisallowLookaheadAnimationVisualDebug")
-@OptIn(ExperimentalLookaheadAnimationVisualDebugApi::class)
 @Composable
 fun SharedElementDebugToolingExampleUI(
     onBackEvent: () -> Unit
@@ -101,40 +105,31 @@ fun SharedElementDebugToolingExampleUI(
                 )
             }
 
-            // LookaheadAnimationVisualDebugging 은 자식 SharedTransitionLayout 의
-            // 매칭 정보를 가로채서 오버레이를 그린다. content 람다 안에서만 디버그가 활성화됨.
+            // 설정 객체 하나를 CompositionLocal 로 내려 보낸다. 그 아래 SharedTransitionLayout · animateBounds 가 모두 대상이고,
+            // null 이면 꺼진다(1.14.0-alpha03 — 예전 isEnabled 파라미터 자리).
+            val debugConfig = if (debugEnabled) {
+                LookaheadAnimationVisualDebugConfig(
+                    showKeyLabels = showKeyLabel,
+                    activeElementColor = colorPreset.activeElementColor
+                )
+            } else {
+                null
+            }
+
             item {
-                LookaheadAnimationVisualDebugging(
-                    isEnabled = debugEnabled,
-                    overlayColor = colorPreset.overlayColor,
-                    multipleMatchesColor = colorPreset.multipleMatchesColor,
-                    unmatchedElementColor = colorPreset.unmatchedElementColor,
-                    isShowKeyLabelEnabled = showKeyLabel
-                ) {
+                CompositionLocalProvider(LocalLookaheadAnimationVisualDebugConfig provides debugConfig) {
                     NormalMatchSection()
                 }
             }
 
             item {
-                LookaheadAnimationVisualDebugging(
-                    isEnabled = debugEnabled,
-                    overlayColor = colorPreset.overlayColor,
-                    multipleMatchesColor = colorPreset.multipleMatchesColor,
-                    unmatchedElementColor = colorPreset.unmatchedElementColor,
-                    isShowKeyLabelEnabled = showKeyLabel
-                ) {
+                CompositionLocalProvider(LocalLookaheadAnimationVisualDebugConfig provides debugConfig) {
                     MultipleMatchesSection()
                 }
             }
 
             item {
-                LookaheadAnimationVisualDebugging(
-                    isEnabled = debugEnabled,
-                    overlayColor = colorPreset.overlayColor,
-                    multipleMatchesColor = colorPreset.multipleMatchesColor,
-                    unmatchedElementColor = colorPreset.unmatchedElementColor,
-                    isShowKeyLabelEnabled = showKeyLabel
-                ) {
+                CompositionLocalProvider(LocalLookaheadAnimationVisualDebugConfig provides debugConfig) {
                     UnmatchedSection()
                 }
             }
@@ -174,7 +169,7 @@ private fun HeaderCard(onBackEvent: () -> Unit) {
                     color = Color(0xFF212121)
                 )
                 Text(
-                    text = "Compose 1.11 LookaheadAnimationVisualDebugging",
+                    text = "LocalLookaheadAnimationVisualDebugConfig (1.14.0-alpha03)",
                     fontSize = 13.sp,
                     color = Color(0xFF757575)
                 )
@@ -222,7 +217,7 @@ private fun ControlsCard(
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "색상 프리셋",
+                text = "activeElementColor — 움직이는 요소의 테두리 · 경로 · 라벨 색",
                 fontSize = 13.sp,
                 color = Color(0xFF616161)
             )
@@ -242,18 +237,27 @@ private fun ControlsCard(
                     )
                 }
             }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "1.14.0-alpha03 부터 바꿀 수 있는 색은 이것 하나입니다. 오버레이(초록 반투명 0x8034A853) · " +
+                        "다중 매칭(빨강 0xFFEA4335) · 미매칭(회색 0xFF9AA0A6) · 멈춘 요소(검정)는 라이브러리 고정값입니다. " +
+                        "1.14.0-alpha02 까지는 overlayColor · multipleMatchesColor · unmatchedElementColor 도 바꿀 수 있었습니다.",
+                fontSize = 12.sp,
+                color = Color(0xFF757575),
+                lineHeight = 17.sp
+            )
         }
     }
 }
 
-// 1. 정상 매칭 — 같은 key 가 양쪽 상태에 정확히 하나씩 존재한다. 디버그 오버레이는 overlayColor 로 표시.
+// 1. 정상 매칭 — 같은 key 가 양쪽 상태에 정확히 하나씩 존재한다. 전환 중에는 오버레이(고정 초록 반투명) 위로 요소가 떠오른다.
 @Composable
 private fun NormalMatchSection() {
     var expanded by remember { mutableStateOf(false) }
 
     SectionCard(
         title = "1. 정상 매칭 (Matched)",
-        description = "동일 key 를 가진 sharedElement 가 양쪽에 정확히 하나씩 존재. 오버레이는 overlayColor 로 표시됨."
+        description = "동일 key 를 가진 sharedElement 가 양쪽에 정확히 하나씩 존재. 전환 중 오버레이(고정 초록 반투명) + activeElementColor 테두리."
     ) {
         SharedTransitionLayout {
             AnimatedContent(
@@ -371,7 +375,8 @@ private fun NormalExpanded(
 }
 
 // 2. 동일 key 다중 매칭 — 같은 key 의 sharedElement 를 한 상태에 두 개 두는 안티패턴.
-// multipleMatchesColor 로 강조되어 어떤 요소가 충돌 중인지 즉시 확인 가능.
+// 다중 매칭 색(고정 빨강)으로 강조되어 어떤 요소가 충돌 중인지 즉시 확인 가능. 빨강은 같은 key 항목이 셋 이상일 때만 그린다
+// (SharedContentNode: enabledEntries.size > 2) — AnimatedContent 가 옛 · 새 내용을 함께 두는 전환 중(넷)에만 해당하고, 멈춰 있을 때(둘)는 검정 테두리.
 @Composable
 private fun MultipleMatchesSection() {
     var swapped by remember { mutableStateOf(false) }
@@ -382,7 +387,7 @@ private fun MultipleMatchesSection() {
 
     SectionCard(
         title = "2. 동일 key 다중 매칭 (Multiple Matches)",
-        description = "같은 key 의 sharedElement 가 한 화면에 둘 이상. multipleMatchesColor 로 강조됨."
+        description = "같은 key 의 sharedElement 가 한 화면에 둘 이상. 탭해 전환하는 동안 다중 매칭 색(고정 빨강)으로 강조되고, 멈춰 있을 땐 검정 테두리."
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -447,14 +452,14 @@ private fun MultipleMatchesSection() {
     }
 }
 
-// 3. 미매칭 요소 — 한쪽 상태에만 key 가 존재. unmatchedElementColor 로 표시되어 누락 발견 용이.
+// 3. 미매칭 요소 — 한쪽 상태에만 key 가 존재. 미매칭 색(고정 회색)으로 표시되어 누락 발견 용이.
 @Composable
 private fun UnmatchedSection() {
     var showRight by remember { mutableStateOf(false) }
 
     SectionCard(
         title = "3. 미매칭 요소 (Unmatched)",
-        description = "한쪽 상태에만 sharedElement 가 존재. unmatchedElementColor 로 표시됨."
+        description = "한쪽 상태에만 sharedElement 가 존재. 미매칭 색(고정 회색)으로 표시됨."
     ) {
         SharedTransitionLayout {
             AnimatedContent(
@@ -580,30 +585,14 @@ fun sharedElement_animatesBoundsAcrossFrames() = runComposeUiTest {
     mainClock.autoAdvance = true
 }"""
 
+// activeElementColor 프리셋. Color.Unspecified 면 라이브러리가 요소마다 색을 고른다(기본값).
 private enum class ColorPreset(
     val label: String,
-    val overlayColor: Color,
-    val multipleMatchesColor: Color,
-    val unmatchedElementColor: Color
+    val activeElementColor: Color
 ) {
-    DEFAULT(
-        label = "Default",
-        overlayColor = Color(0x4D2196F3),
-        multipleMatchesColor = Color(0x80F44336),
-        unmatchedElementColor = Color(0x80FF9800)
-    ),
-    HIGH_CONTRAST(
-        label = "High Contrast",
-        overlayColor = Color(0x80000000),
-        multipleMatchesColor = Color(0xFFFF1744),
-        unmatchedElementColor = Color(0xFFFFEA00)
-    ),
-    PASTEL(
-        label = "Pastel",
-        overlayColor = Color(0x66B39DDB),
-        multipleMatchesColor = Color(0x80EF9A9A),
-        unmatchedElementColor = Color(0x80FFCC80)
-    );
+    DEFAULT(label = "Default", activeElementColor = Color.Unspecified),
+    BLUE(label = "Blue", activeElementColor = Color(0xFF1E88E5)),
+    MAGENTA(label = "Magenta", activeElementColor = Color(0xFFD81B60));
 }
 
 @Preview(showBackground = true)

@@ -113,7 +113,7 @@ private fun OverviewCard() {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = "Material3 Expressive — 무엇이 정식인가 (M3 1.5.0 기준 · 이 앱은 1.6.0-alpha02)",
+                text = "Material3 Expressive — 무엇이 정식인가 (M3 1.5.0 기준 · 이 앱은 1.6.0-alpha03)",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color(0xFF6750A4)
@@ -443,7 +443,7 @@ private fun SummaryCard() {
             val bullets = listOf(
                 "SecureTextField는 TextFieldState 기반 — 기존 onValueChange가 아닌 상태 객체로 관리",
                 "사용자의 '비밀번호 표시' 설정을 따르려면 TextObfuscationMode.System(foundation 1.12) — RevealLastTyped 는 1.12 부터 설정과 무관하게 노출",
-                "M3 1.5.0 부터 SecureTextField 기본값이 System(이 앱의 1.6.0-alpha02 도 같음) — 1.4.0 은 RevealLastTyped 여서 foundation 1.12 와 함께 쓰면 설정을 꺼도 마지막 글자가 보였다",
+                "M3 1.5.0 부터 SecureTextField 기본값이 System(이 앱의 1.6.0-alpha03 도 같음) — 1.4.0 은 RevealLastTyped 여서 foundation 1.12 와 함께 쓰면 설정을 꺼도 마지막 글자가 보였다",
                 "textObfuscationCharacter 파라미터로 난독화 문자를 커스터마이징 가능 (기본 '•')",
                 "Filled(SecureTextField)와 Outlined(OutlinedSecureTextField) 두 가지 스타일 제공",
                 "Wavy 진행 표시는 진행값을 람다로 받아 그리기 캐시 단계에서 읽는다 — 값이 바뀌어도 부르는 쪽은 리컴포즈되지 않는다",
@@ -653,7 +653,7 @@ private class ShowPasswordSetting(private val context: Context) {
         override fun onChange(selfChange: Boolean) = refresh()
     }
 
-    // 플랫폼 37.2 에서 Settings.System.TEXT_SHOW_PASSWORD 가 deprecated 지만 foundation 1.14.0-alpha02 의
+    // 플랫폼 37.2 에서 Settings.System.TEXT_SHOW_PASSWORD 가 deprecated 지만 foundation 1.14.0-alpha03 의
     // BasicSecureTextField 도 같은 값을 읽는다(같은 @Suppress). 이 홀더는 그 해석을 그대로 보여 주려는 것이라 바꾸지 않는다
     @Suppress("DEPRECATION")
     fun startObserving() {

@@ -147,6 +147,7 @@ package com.example.composesample.presentation.example.component.ui.graphics
  *   V34 렌더러(MeshGradientRendererV34Impl)는 1.13.1 과 같다 — 아래 Android 14 크래시도 그대로.
  *   이 앱은 #200(2026-12-24)부터 1.14.0-alpha02 를 쓴다 — 카드 문구를 맞추고, Pixel 8 API 36 에뮬(Paint 색 무시)에서 색 6줄 · 판정 ·
  *   서명 차이가 올리기 전과 같음을 확인(DOC-114-DRIFT-01). 곱하는 기기에서는 자동 판정이 켜지지 않는 것이 정상
+ * - 1.14.0-alpha03(DEP-CURRENCY-61, 2026-12-24): ui-graphics 의 MeshGradient* 파일 10개가 alpha02 와 같다(소스 diff) — 위 두 줄 그대로
  *
  * ### ⚠️ Android 14 — 움직이는 메시 + ripple 이면 RenderThread 가 죽는다 (#199 — SM-A725F debug 재현 · 기기 libhwui 디스어셈블)
  * - android14 hwui 소스: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android14-release/libs/hwui/Mesh.h

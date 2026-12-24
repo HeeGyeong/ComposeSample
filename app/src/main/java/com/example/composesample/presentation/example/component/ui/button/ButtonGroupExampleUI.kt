@@ -112,7 +112,7 @@ fun ButtonGroupExampleUI(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item { SectionLabel("실물 — material3 1.6.0-alpha02 ButtonGroup") }
+            item { SectionLabel("실물 — material3 1.6.0-alpha03 ButtonGroup") }
             item { RealOverflowCard() }
             item { RealExpandedRatioCard() }
             item { RecreateMenuCard() }
@@ -127,7 +127,7 @@ fun ButtonGroupExampleUI(
     }
 }
 
-// ==================== 실물 카드 (material3 1.6.0-alpha02 ButtonGroup) ====================
+// ==================== 실물 카드 (material3 1.6.0-alpha03 ButtonGroup) ====================
 
 @Composable
 private fun SectionLabel(text: String) {
@@ -192,7 +192,7 @@ private fun ratioText(ratio: Float): String = if (ratio.isNaN()) "—" else "%.2
 
 /**
  * 실물 ① 넘침 메뉴 — 같은 상태를 두 그룹이 보여 주고, C 가 고정 폭 그룹을 보여 준다.
- * - A: toggleableItem 그대로. 메뉴로 넘어가면 DropdownMenuItem(라벨 · 아이콘만)이라 켜졌는지 보이지 않는다(1.6.0-alpha02 도 같음)
+ * - A: toggleableItem 그대로. 메뉴로 넘어가면 DropdownMenuItem(라벨 · 아이콘만)이라 켜졌는지 보이지 않는다(1.6.0-alpha02 · alpha03 도 같음)
  * - B: customItem. menuContent 에서 ✓ 와 상태 설명을 직접 그리고, 누른 뒤 state.dismiss() 도 직접 부른다
  * - A · B 는 1.5.0 시절 우회 그대로 그룹 자신에는 폭을 주지 않고 바깥 Box 로 최대 폭만 준다
  * - C: 그룹 자신에 width(…) — 1.5.0 은 넘치면 크래시였고 1.6.0-alpha01 부터 표시기를 minWidth 0 으로 재서 그려진다(#200).
@@ -339,7 +339,7 @@ private fun RealOverflowCard() {
         NoteBox(
             "A 의 메뉴 줄은 DropdownMenuItem(라벨 · 아이콘만) — 켜진 '공유' 와 꺼진 '알림' 이 접근성 트리까지 똑같다(checkable " +
                 "false · 설명 없음, 2026-12 Pixel 8 API 36 에뮬). 누르면 onCheckedChange(!checked) 뒤 메뉴가 닫힌다. " +
-                "이 앱을 1.6.0-alpha02 로 올린 뒤(2026-12-24)에도 같다. B 는 customItem 의 menuContent 로 ✓ 와 상태 설명을 그리고 dismiss() 를 직접 부른다. " +
+                "이 앱을 1.6.0-alpha02 · alpha03 으로 올린 뒤(2026-12-24)에도 같다. B 는 customItem 의 menuContent 로 ✓ 와 상태 설명을 그리고 dismiss() 를 직접 부른다. " +
                 "버튼 쪽은 ToggleButton + Modifier.animateWidth 로 A 와 같은 여백 · 같은 누름 확장이라 두 그룹이 같은 폭에서 같은 칸을 넘긴다"
         )
         Spacer(modifier = Modifier.height(8.dp))
@@ -353,7 +353,7 @@ private fun RealOverflowCard() {
                 "constraints.copy(maxWidth = 남은 폭 + 표시기 폭) 으로 재면서 minWidth(= 그룹 폭)를 그대로 둔다. 실측(1.5.0): 200dp " +
                 "그룹에 칸 다섯 → IllegalArgumentException 'maxWidth(299) must be >= than minWidth(525)' (거울 식 예측과 같은 " +
                 "299px), 칸 둘(넘침 없음)은 정상. 1.6.0-alpha01 부터 표시기를 minWidth = 0 으로 재서 C 처럼 그룹 자신에 폭을 줘도 " +
-                "된다 — 이 앱(1.6.0-alpha02) 실측: 140 · 200 · 240dp · 카드 끝(347dp)에서 크래시 없이 보이는 칸 1 · 1 · 2 · 3, " +
+                "된다 — 1.6.0-alpha02 · 이 앱(alpha03) 실측: 140 · 200 · 240dp · 카드 끝(347dp)에서 크래시 없이 보이는 칸 1 · 1 · 2 · 3, " +
                 "표시기는 받은 최대 폭(142 · 298 · 112 · 168px)과 상관없이 제 크기 48dp(126px). A · B 는 1.5.0 시절 우회 " +
                 "(그룹 자신에는 폭을 주지 않고 바깥 Box 로 최대 폭만)를 그대로 둔다"
         )
@@ -361,7 +361,7 @@ private fun RealOverflowCard() {
         NoteBox(
             "넘칠 때는 보이는 칸마다 '칸 폭 + 간격(12dp)' 을 빼므로 마지막 칸 뒤 간격 때문에 남은 폭이 음수가 될 수 있다 — " +
                 "240dp(630px)에서 남은 폭 −14px → 그룹이 잰 내용 644px 가 고정 폭보다 14px 넓고(바깥이 가운데에 놓아 양쪽 7px 씩 " +
-                "삐져나옴), 표시기도 받은 최대 폭 112px 보다 큰 126px(최소 터치 크기)로 그려진다. 1.5.0 · 1.6.0-alpha02 의 같은 " +
+                "삐져나옴), 표시기도 받은 최대 폭 112px 보다 큰 126px(최소 터치 크기)로 그려진다. 1.5.0 ~ 1.6.0-alpha03 의 같은 " +
                 "계산이라 바깥 Box 로 최대 폭만 주는 A · B 도 같은 폭에서 같다(소스)"
         )
     }
@@ -440,7 +440,7 @@ private fun RealExpandedRatioCard() {
 
     RealCard(
         title = "📏 실물 expandedRatio — 누르면 얼마나 넓어지나",
-        description = "가운데 칸을 코드로 눌러 칸 폭을 잰다(80dp 세 칸). 예측은 측정 규칙(1.5.0 · 1.6.0-alpha02 같음)을 옮긴 식",
+        description = "가운데 칸을 코드로 눌러 칸 폭을 잰다(80dp 세 칸). 예측은 측정 규칙(1.5.0 ~ 1.6.0-alpha03 같음)을 옮긴 식",
         accent = Color(0xFFC2185B),
         container = Color(0xFFFCE4EC)
     ) {
@@ -505,14 +505,14 @@ private fun RealExpandedRatioCard() {
 
         Spacer(modifier = Modifier.height(8.dp))
         NoteBox(
-            "ButtonGroup 은 측정 규칙을 remember(horizontalArrangement, overflowState) 로 만든다(1.5.0 · 1.6.0-alpha02 같음) — " +
+            "ButtonGroup 은 측정 규칙을 remember(horizontalArrangement, overflowState) 로 만든다(1.5.0 ~ 1.6.0-alpha03 같음) — " +
                 "expandedRatio 는 키에 없어서 그룹이 만들어질 때 값이 굳는다. 실행 중 바꾸려면 key(비율) 로 그룹을 다시 만든다. " +
                 "누름 확장은 '비율 × 폭' 이 아니라 이웃이 내줄 수 있는 만큼(compressionLimit)까지 — clickableItem 과 " +
                 "animateWidth(src) 의 기본 한계는 ButtonDefaults.ContentPadding 끝 여백 24dp 다"
         )
         Spacer(modifier = Modifier.height(8.dp))
         NoteBox(
-            "실측(80dp 세 칸 · 가운데, Pixel 8 API 36 에뮬 — 1.5.0 과 이 앱 1.6.0-alpha02 의 7조건이 모두 같음): " +
+            "실측(80dp 세 칸 · 가운데, Pixel 8 API 36 에뮬 — 1.5.0 · 1.6.0-alpha02 · 이 앱 alpha03 의 7조건이 모두 같음): " +
                 "0.15 → 92dp(+15%). 1.00 을 골라도 92dp 그대로(키 없음). " +
                 "key 로 다시 만들면 1.00 → 128dp(+60% — 양쪽 24dp 한계에서 멈춤, 문서의 200% 가 아님), 한계 200dp 면 " +
                 "160dp(+100% = 200%), 0.50 → 120dp. 키 없이 0.00 을 골라도 만들어질 때 0.50 그대로 넓어진다. " +
@@ -619,7 +619,7 @@ private val RecreateLabels = listOf("복사", "붙여넣기", "잘라내기", "�
 /**
  * 실물 ③ 다시 만들어지면 넘침 메뉴는 — 1.6.0-alpha02 부터 ButtonGroup 이 메뉴 상태를 rememberSaveable(ButtonGroupMenuState.Saver)
  * 로 저장한다(1.5.0 은 안에서 remember — 바깥에서 넘길 매개변수가 없어 닫혔다).
- * - 기본: 다시 만들어져도 열린 채로 돌아온다(이 앱 1.6.0-alpha02)
+ * - 기본: 다시 만들어져도 열린 채로 돌아온다(1.6.0-alpha02 · 이 앱 alpha03)
  * - 1.5.0 시절 우회: overflowIndicator 가 받은 상태의 isShowing 을 rememberSaveable 깃발에 따라 적고, 다시 만들어지면
  *   닫혀 있을 때만 show() — 지금은 복원된 상태가 이미 열림이라 아무 일도 하지 않는다(팝업이 두 번 뜨지 않음)
  */
@@ -682,16 +682,16 @@ private fun RecreateMenuCard() {
 
         Spacer(modifier = Modifier.height(8.dp))
         NoteBox(
-            "1.6.0-alpha02 소스: 메뉴 열림은 ButtonGroup 안의 rememberSaveable(saver = ButtonGroupMenuState.Saver) — 저장하는 " +
+            "1.6.0-alpha02 · alpha03 소스: 메뉴 열림은 ButtonGroup 안의 rememberSaveable(saver = ButtonGroupMenuState.Saver) — 저장하는 " +
                 "값은 isShowing 하나. 1.5.0 은 remember { ButtonGroupMenuState() }(넘침 칸 수만 rememberSaveable)이고 메뉴 상태를 " +
                 "바깥에서 넘길 매개변수가 없어 다시 만들어지면 닫혔다. 그때의 우회가 overflowIndicator 로 받은 상태를 snapshotFlow " +
-                "로 따라 적는 rememberSaveable 깃발 + 다시 시작될 때 show(). 이 앱은 2026-12-24 에 1.6.0-alpha02 로 올렸다" +
-                "(compileSdk 37.2 · 앱 전체 Compose 1.14.0-alpha02 가 따라옴)"
+                "로 따라 적는 rememberSaveable 깃발 + 다시 시작될 때 show(). 이 앱은 2026-12-24 에 1.6.0-alpha02 로, 같은 날 alpha03 으로 " +
+                "올렸다(compileSdk 37.2 · 앱 전체 Compose 1.14.0-alpha03 이 따라옴)"
         )
         Spacer(modifier = Modifier.height(8.dp))
         NoteBox(
             "실측(Pixel 8 API 36 에뮬 debug, 2026-12-24 같은 조작을 올리기 전후로): 메뉴를 연 채 recreate · 다크 모드 켜기 — " +
-                "1.5.0 은 기본이 두 경로 모두 팝업 창 0(닫힘), 우회만 팝업 1 · 넘친 칸 다섯(붙여넣기 ~ 인쇄). 1.6.0-alpha02 는 " +
+                "1.5.0 은 기본이 두 경로 모두 팝업 창 0(닫힘), 우회만 팝업 1 · 넘친 칸 다섯(붙여넣기 ~ 인쇄). 1.6.0-alpha02 · alpha03 은 " +
                 "기본도 두 경로 모두 팝업 1 · 같은 다섯 칸이고, 우회를 켜도 팝업 1 — 복원된 isShowing 이 이미 true 라 우회의 " +
                 "'닫혀 있으면 show()' 조건이 거짓이 된다"
         )
