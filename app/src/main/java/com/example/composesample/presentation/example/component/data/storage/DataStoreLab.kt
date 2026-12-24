@@ -1,9 +1,13 @@
 package com.example.composesample.presentation.example.component.data.storage
 
 import androidx.datastore.core.CorruptionException
+import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.io.InputStream
 import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * DataStore 예제의 순수 부분 — 타입 DataStore 가 쓸 값·직렬화기와 결과 표현. 화면·ViewModel·단위 테스트가 함께 쓴다.
@@ -110,3 +114,70 @@ fun describeFailure(throwable: Throwable): String =
         val message = e.message?.takeUnless { it == e.cause?.toString() }
         if (message.isNullOrEmpty()) e.javaClass.simpleName else "${e.javaClass.simpleName}: ${escapeControl(message)}"
     }
+
+// ==================== 9번 카드 — 한 번 읽기(1.4.0-alpha01 fetchCurrentData) ====================
+
+/** 9번 카드 한 줄 — ok 는 소스로 정해지는 값만(시간 줄은 null) */
+data class OneShotRow(val key: String, val label: String, val value: String, val ok: Boolean? = null)
+
+/** 래퍼가 data 를 바꾸는 규칙 — 라벨 앞에 표식을 붙인다(복호화 · 기본값 채우기 같은 변환의 자리) */
+const val MASK_PREFIX = "[래퍼] "
+
+fun DemoSettings.masked(): DemoSettings = copy(label = MASK_PREFIX + label)
+
+/** data 를 읽은 횟수를 세는 래퍼 — fetchCurrentData 가 data 를 거쳤는지(기본 구현 data.first()) 가린다 */
+interface CountsDataReads {
+    val dataReads: Int
+}
+
+/**
+ * `by` 위임 래퍼 — data 만 map 으로 바꾸고 나머지는 위임한다.
+ * fetchCurrentData 는 인터페이스에 기본 구현이 있는 멤버인데도 Kotlin 위임이 delegate 로 넘긴다
+ * (1.4.0-alpha01 의 PreferenceDataStore 가 같은 모양 — 바이트코드에 delegate.fetchCurrentData 호출) → map 을 건너뛴 값이 나온다.
+ */
+class DelegatingMaskStore(private val delegate: DataStore<DemoSettings>) : DataStore<DemoSettings> by delegate, CountsDataReads {
+    private val reads = AtomicInteger()
+    override val dataReads: Int get() = reads.get()
+    override val data: Flow<DemoSettings>
+        get() {
+            reads.incrementAndGet()
+            return delegate.data.map { it.masked() }
+        }
+}
+
+/** 손으로 쓴 래퍼 — data · updateData 만 구현한다. fetchCurrentData 는 인터페이스 기본 구현(android: data.first()) */
+class HandMaskStore(private val delegate: DataStore<DemoSettings>) : DataStore<DemoSettings>, CountsDataReads {
+    private val reads = AtomicInteger()
+    override val dataReads: Int get() = reads.get()
+    override val data: Flow<DemoSettings>
+        get() {
+            reads.incrementAndGet()
+            return delegate.data.map { it.masked() }
+        }
+
+    override suspend fun updateData(transform: suspend (t: DemoSettings) -> DemoSettings): DemoSettings = delegate.updateData(transform)
+}
+
+/** 래퍼 한 종류에 fetchCurrentData 를 한 번 부른 결과 — 값의 라벨 · 그동안 data 를 읽은 횟수 */
+data class WrapperRead(val label: String, val dataReads: Int)
+
+/**
+ * 기대값(1.4.0-alpha01 소스 · 이 앱 Kotlin 2.5.0 위임) — by 위임은 delegate 의 fetchCurrentData 로 가서 map 을 건너뛰고(data 0회),
+ * 손 래퍼는 기본 구현이 data.first() 라 map 을 거친다(data 1회).
+ */
+fun expectedWrapperRead(delegating: Boolean, stored: DemoSettings): WrapperRead =
+    if (delegating) WrapperRead(stored.label, 0) else WrapperRead(stored.masked().label, 1)
+
+/** 회차별 시간(나노초)의 가운데 값 — 짝수 개면 가운데 둘의 평균 */
+fun medianNanos(values: List<Long>): Long {
+    require(values.isNotEmpty()) { "빈 목록" }
+    val sorted = values.sorted()
+    val mid = sorted.size / 2
+    return if (sorted.size % 2 == 1) sorted[mid] else (sorted[mid - 1] + sorted[mid]) / 2
+}
+
+/** 한 번 읽기 평균 — 회차 시간(나노초) / 회차당 읽기 수를 마이크로초로 */
+fun perCallMicros(roundNanos: Long, reads: Int): Double = roundNanos / 1_000.0 / reads
+
+/** 취소 예외 문구의 객체 주소(@1a2b3c)를 지운다 — 실행마다 바뀌는 값이라 비교 · 표시에서 뺀다 */
+fun stripIdentity(text: String): String = text.replace(Regex("""@[0-9a-f]{4,}"""), "")

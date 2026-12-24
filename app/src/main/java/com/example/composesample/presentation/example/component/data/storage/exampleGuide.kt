@@ -3,11 +3,12 @@ package com.example.composesample.presentation.example.component.data.storage
 /**
  * DataStore 예제 참고 자료
  *
- * ## DataStoreExampleUI (DataStore 1.3.0 ↔ SharedPreferences)
+ * ## DataStoreExampleUI (DataStore 1.4.0-alpha01 ↔ SharedPreferences — 1~8번은 1.3.0 시절 측정)
  * - 공식 문서: https://developer.android.com/topic/libraries/architecture/datastore
  * - 릴리스 노트: https://developer.android.com/jetpack/androidx/releases/datastore
  * - SharedPreferences.Editor apply/commit: https://developer.android.com/reference/android/content/SharedPreferences.Editor
  * - MultiProcessDataStoreFactory: https://developer.android.com/reference/kotlin/androidx/datastore/core/MultiProcessDataStoreFactory
+ * - fetchCurrentData API: https://developer.android.com/reference/kotlin/androidx/datastore/core/DataStore#fetchCurrentData()
  * - AOSP QueuedWork(Android 13): https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android13-release/core/java/android/app/QueuedWork.java
  *
  * ### 핵심 개념 (1.3.0 소스 jar 기준)
@@ -38,4 +39,21 @@ package com.example.composesample.presentation.example.component.data.storage
  *   끝나기를 기다린다 — ActivityThread 가 handleStopActivity(onStop·상태 저장 뒤) · handleServiceArgs(onStartCommand 뒤) ·
  *   handleStopService 에서 메인 스레드로 부른다(handlePauseActivity 는 Honeycomb 이전 앱만). 같은 파일의 중간 apply 는 건너뛰고 마지막 것만 쓴다
  * - 떠난 화면의 stop 은 ActivityTaskSupervisor 의 stopping 목록에 들어갔다가 다음 화면이 idle 을 알릴 때(또는 IDLE_TIMEOUT 10초) 처리된다
+ *
+ * ### 한 번 읽기 fetchCurrentData (9번 카드, #206 — 1.4.0-alpha01 소스 jar · 바이트코드 기준)
+ * - 출처: Android Weekly #758 'DataStore fetchCurrentData() vs data.first() in Android'(Arda Kazancı) · 위 릴리스 노트 1.4.0-alpha01(2026-12-16, Id5f50)
+ * - `DataStore.fetchCurrentData()` 는 기본 구현이 있는 인터페이스 멤버 — android 는 `data.first()`(JVM default 메서드, DefaultImpls 없음).
+ *   DataStoreImpl 은 1.3.0 의 internal `currentData()` 를 이름만 바꿔 공개: `scope.coroutineContext.ensureActive()` → `readState(requireLock = false)` →
+ *   Data 면 값, ReadException 이면 그 예외. Flow · 수집기 · first() 의 중단 예외가 없다. CurrentDataProviderStore.currentData() 는 deprecated
+ * - data 쪽도 첫 줄이 같은 ensureActive — scope 를 끝낸 store 는 두 길 모두 JobCancellationException(대기 목록에 적어 둔
+ *   'data.first() 는 NoSuchElementException' 예상은 소스와 실측 모두 아니었다. Final 상태는 scope 의 Job 이 끝날 때 붙어 ensureActive 가 먼저 막는다).
+ *   호출한 코루틴은 취소되지 않았어도 CancellationException 이라, 잡지 않으면 launch 가 예외 처리기 없이 '취소'로 끝난다
+ * - Kotlin `by` 위임은 기본 구현이 있는 멤버도 delegate 로 넘긴다 — PreferenceDataStore(`DataStore<Preferences> by delegate`)의 바이트코드에
+ *   `delegate.fetchCurrentData` 호출이 있고, 이 앱(Kotlin 2.5.0)의 DelegatingMaskStore 도 같다(실측 data 읽기 0회). 그래서 data 만 map 으로 바꾼
+ *   by 위임 래퍼에서 fetchCurrentData 는 변환 전 값을 준다. 손으로 쓴 래퍼(data · updateData 만 구현)는 기본 구현이라 값은 맞고 빨라지지 않는다
+ * - 실측(Pixel 8 API 36 에뮬, 2,000번 × 7회차 번갈아 가운데 값): release AOT data.first() 3.7~8.3µs · fetchCurrentData 0.24~0.40µs(0.04~0.09배),
+ *   debug 는 둘 다 50~70µs(0.79~0.86배). 래퍼 · 취소 줄은 debug(DataStoreLab 은 HotSwan 재작성 대상) · release 같음
+ * - 1.4.0-alpha01 의 다른 변경: OkioStorage(Preferences DataStore) 가 버퍼 sink 를 닫은 뒤 FileHandle.flush(fsync) — 1.3.0 은 닫기 전에 fsync 해
+ *   버퍼에 남은 끝 8KiB 이하가 fsync 밖이었다(정전 시 0 채움 · 꼬리 잘림 → CorruptionException, b/346197747). FileStorage(타입 DataStore)는 변경 없음.
+ *   정전은 에뮬로 흉내 내지 않았다(AVD 이미지 손상 위험) — 업그레이드 전후 2 · 4 · 5 · 6 · 7번 카드와 AppState ④ 결과는 같았다
  */

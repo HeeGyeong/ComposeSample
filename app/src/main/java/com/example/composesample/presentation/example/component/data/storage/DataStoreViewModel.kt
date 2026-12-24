@@ -15,6 +15,7 @@ import android.os.Looper
 import android.os.Message
 import android.os.Messenger
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.content.edit
 import androidx.datastore.core.CorruptionHandler
 import androidx.datastore.core.DataStore
@@ -23,10 +24,13 @@ import androidx.datastore.core.Serializer
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.SharedPreferencesMigration
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +39,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,6 +54,7 @@ import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Collections
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -63,6 +70,7 @@ import java.util.concurrent.atomic.AtomicInteger
  *    MultiProcessDataStoreFactory. 이어서 원격만 몇 번 더 쓰는 동안 기본 프로세스가 그 쓰기를 받는지
  * ⑦ 밀린 apply: 큰 값을 apply 로 쌓고 서비스를 시작하거나 화면을 떠나면, ActivityThread 가 QueuedWork.waitToFinish 로
  *    메인 스레드에서 쓰기를 마저 한다 — 그 메시지가 끝나기까지의 시간을 잰다
+ * ⑧ 한 번 읽기(1.4.0-alpha01): data.first() 와 fetchCurrentData() 의 비용 · 래퍼(by 위임 / 손 구현)에서 가는 길 · scope 취소 뒤 실패 모양
  *
  * 실험마다 DataStore 를 새로 만들고 scope 를 끝내 파일을 놓는다(⑤의 규칙 때문). 실제 앱은 파일당 하나를 싱글턴으로 둔다.
  * 모든 파일은 이 앱의 filesDir/datastore_demo 와 datastore_demo_* SharedPreferences 뿐이다(⑥·⑦ 은 끝나면 지운다).
@@ -77,6 +85,7 @@ class DataStoreViewModel(application: Application) : AndroidViewModel(applicatio
         val twin: List<Pair<String, String>>? = null,
         val boundary: List<BoundaryResult>? = null,
         val waits: List<WaitResult> = emptyList(),
+        val oneShot: List<OneShotRow>? = null,
         val busy: String? = null
     )
 
@@ -503,6 +512,117 @@ class DataStoreViewModel(application: Application) : AndroidViewModel(applicatio
         pending.values.forEach { it.cancel() }
     }
 
+    // ==================== ⑧ 한 번 읽기 ====================
+
+    fun runOneShot() = experiment("한 번 읽기") {
+        val rows = mutableListOf<OneShotRow>()
+        _uiState.update { it.copy(oneShot = emptyList()) }
+        fun add(row: OneShotRow) {
+            rows += row
+            Log.i(ONE_SHOT_TAG, "key=${row.key} value=${row.value} ok=${row.ok}")
+            _uiState.update { it.copy(oneShot = rows.toList()) }
+        }
+        val stored = DemoSettings(5, "저장한 값")
+        val file = demoFile("oneshot.settings").also { it.delete() }
+
+        // a) 같은 값 · 한 번 읽기 비용 — 타입 DataStore(DataStoreImpl) 와 Preferences DataStore(PreferenceDataStore 가 by 위임)
+        withStore(file) { store ->
+            store.updateData { stored }
+            val viaFlow = store.data.first()
+            val viaFetch = store.fetchCurrentData()
+            add(OneShotRow("same", "두 길의 값", "data.first() = $viaFlow · fetchCurrentData() = $viaFetch", viaFlow == stored && viaFetch == stored))
+            val (flowNanos, fetchNanos) = compareReads({ store.data.first() }, { store.fetchCurrentData() })
+            addTiming(::add, "typed", "타입 DataStore", flowNanos, fetchNanos)
+
+            // b) 래퍼 — 같은 store 를 감싼다(새 파일 연결 없음)
+            val delegating = DelegatingMaskStore(store)
+            add(OneShotRow("by_first", "by 위임 래퍼 · data.first()", delegating.data.first().label, delegating.data.first().label == stored.masked().label))
+            add(wrapperRow("by_fetch", "by 위임 래퍼 · fetchCurrentData()", delegating, expectedWrapperRead(delegating = true, stored)))
+            add(wrapperRow("hand_fetch", "손 래퍼 · fetchCurrentData()", HandMaskStore(store), expectedWrapperRead(delegating = false, stored)))
+        }
+        val prefsFile = demoFile("oneshot.preferences_pb").also { it.delete() }
+        withScope { scope ->
+            val prefs = PreferenceDataStoreFactory.create(scope = scope) { prefsFile }
+            prefs.edit { it[ONE_SHOT_KEY] = stored.count }
+            val (flowNanos, fetchNanos) = compareReads({ prefs.data.first() }, { prefs.fetchCurrentData() })
+            addTiming(::add, "prefs", "Preferences DataStore", flowNanos, fetchNanos)
+        }
+
+        // c) scope 를 끝낸 store — 두 길 모두 먼저 scope.coroutineContext.ensureActive() 를 부른다
+        val deadJob = SupervisorJob()
+        val dead = DataStore.Builder(FileStorage(DemoSettingsSerializer) { file }, Dispatchers.IO + deadJob).build()
+        try {
+            dead.fetchCurrentData() // 파일을 열어 둔 뒤 끝낸다
+        } finally {
+            withContext(NonCancellable) { deadJob.cancelAndJoin() }
+        }
+        for ((key, label, read) in listOf(
+            Triple("cancel_first", "scope 취소 뒤 data.first()", suspend { dead.data.first() }),
+            Triple("cancel_fetch", "scope 취소 뒤 fetchCurrentData()", suspend { dead.fetchCurrentData() }),
+        )) {
+            val (error, text) = failureOf(read)
+            add(OneShotRow(key, label, text, error is CancellationException))
+        }
+        // 잡지 않고 새 코루틴에서 — 우리 코루틴은 취소되지 않았는데 CancellationException 이 와서 '취소'로 조용히 끝난다
+        val handled = AtomicInteger()
+        var reached = false
+        val probeJob = SupervisorJob()
+        val probe = CoroutineScope(Dispatchers.IO + probeJob + CoroutineExceptionHandler { _, _ -> handled.incrementAndGet() })
+        val child = probe.launch {
+            dead.fetchCurrentData()
+            reached = true
+        }
+        child.join()
+        probeJob.cancel()
+        add(
+            OneShotRow(
+                "cancel_launch", "잡지 않고 launch 안에서",
+                "예외 처리기 ${handled.get()}회 · 코루틴 취소됨 ${child.isCancelled} · 다음 줄 실행 $reached",
+                handled.get() == 0 && child.isCancelled && !reached
+            )
+        )
+    }
+
+    /** 번갈아 ONE_SHOT_ROUNDS 회 — 회차마다 ONE_SHOT_READS 번 읽고 회차 시간의 가운데 값(나노초)을 돌려준다 */
+    private suspend fun compareReads(viaFlow: suspend () -> Any, viaFetch: suspend () -> Any): Pair<Long, Long> {
+        repeat(ONE_SHOT_WARMUP) {
+            val _ = viaFlow()
+            val _ = viaFetch()
+        }
+        val flowTimes = mutableListOf<Long>()
+        val fetchTimes = mutableListOf<Long>()
+        repeat(ONE_SHOT_ROUNDS) { round ->
+            // 먼저 재는 쪽을 회차마다 바꾼다 — JIT · GC 시점이 한쪽에만 몰리지 않게
+            for (fetch in if (round % 2 == 0) listOf(false, true) else listOf(true, false)) {
+                val started = System.nanoTime()
+                repeat(ONE_SHOT_READS) { val _ = if (fetch) viaFetch() else viaFlow() }
+                (if (fetch) fetchTimes else flowTimes) += System.nanoTime() - started
+            }
+        }
+        return medianNanos(flowTimes) to medianNanos(fetchTimes)
+    }
+
+    private fun addTiming(add: (OneShotRow) -> Unit, key: String, name: String, flowNanos: Long, fetchNanos: Long) {
+        val flow = perCallMicros(flowNanos, ONE_SHOT_READS)
+        val fetch = perCallMicros(fetchNanos, ONE_SHOT_READS)
+        add(OneShotRow("${key}_first", "$name · data.first()", String.format(Locale.US, "%.2fµs/회", flow)))
+        add(OneShotRow("${key}_fetch", "$name · fetchCurrentData()", String.format(Locale.US, "%.2fµs/회 (data.first() 의 %.2f배)", fetch, fetch / flow)))
+    }
+
+    private suspend fun wrapperRow(key: String, label: String, store: DataStore<DemoSettings>, expected: WrapperRead): OneShotRow {
+        val before = (store as CountsDataReads).dataReads
+        val read = WrapperRead(store.fetchCurrentData().label, store.dataReads - before)
+        return OneShotRow(key, label, "'${read.label}' · data 읽기 ${read.dataReads}회", read == expected)
+    }
+
+    /** 블록이 던진 것을 한 줄로 — 우리 코루틴이 정말 취소된 경우는 그대로 올린다 */
+    private suspend fun failureOf(block: suspend () -> Any): Pair<Exception?, String> = try {
+        null to "값 ${block()}"
+    } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
+        e to stripIdentity(describeFailure(e))
+    }
+
     // ==================== 내부 ====================
 
     /** 실험 하나를 IO 에서 — 실패는 busy 줄에 남긴다 */
@@ -594,6 +714,12 @@ class DataStoreViewModel(application: Application) : AndroidViewModel(applicatio
         private const val SEQUENCE_INTERVAL_MILLIS = 100L
         private const val OBSERVE_TAIL_MILLIS = 500L
         private const val REMOTE_TIMEOUT_MILLIS = 60_000L
+
+        private const val ONE_SHOT_TAG = "DataStoreOneShot"
+        private const val ONE_SHOT_READS = 2_000
+        private const val ONE_SHOT_ROUNDS = 7
+        private const val ONE_SHOT_WARMUP = 200
+        private val ONE_SHOT_KEY = intPreferencesKey("count")
 
         private const val WAIT_FILES = 20
         private const val WAIT_VALUE_CHARS = 50_000

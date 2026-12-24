@@ -36,7 +36,8 @@ import org.koin.androidx.compose.koinViewModel
 
 /**
  * DataStore ↔ SharedPreferences — 동시 갱신·쓰기 비용·손상 파일·이관·파일당 인스턴스 하나 규칙을
- * 같은 기기에서 직접 돌려 대조한다. 7·8번은 프로세스 경계(두 프로세스가 같은 파일 · 밀린 apply 를 치르는 메인 스레드).
+ * 같은 기기에서 직접 돌려 대조한다. 7·8번은 프로세스 경계(두 프로세스가 같은 파일 · 밀린 apply 를 치르는 메인 스레드),
+ * 9번은 1.4.0-alpha01 의 한 번 읽기 fetchCurrentData() 를 data.first() 와 대조한다.
  */
 @Composable
 fun DataStoreExampleUI(onBackEvent: () -> Unit) {
@@ -66,6 +67,7 @@ fun DataStoreExampleUI(onBackEvent: () -> Unit) {
                     onLeave = { activity?.let { a -> viewModel.queueAppliesThenLeave { a.moveTaskToBack(true) } } }
                 )
             }
+            item { OneShotCard(uiState.oneShot) { viewModel.runOneShot() } }
             item { CodeCard() }
             item { ReadingCard() }
         }
@@ -246,11 +248,39 @@ private fun ApplyWaitCard(waits: List<WaitResult>, onService: () -> Unit, onLeav
     }
 }
 
-// ==================== 9. 코드 ====================
+// ==================== 9. 한 번 읽기 ====================
+
+@Composable
+private fun OneShotCard(rows: List<OneShotRow>?, onRun: () -> Unit) {
+    StoreCard(title = "9. 한 번 읽기 — fetchCurrentData() vs data.first()") {
+        BodyText(
+            "1.4.0-alpha01 이 DataStore 에 fetchCurrentData() 를 더했다. 기본 구현(android)은 data.first() 그대로이고, " +
+                "DataStore.Builder · Factory 가 만드는 DataStoreImpl 만 Flow · 수집기 없이 상태를 바로 읽도록 재정의한다. " +
+                "같은 값을 두 길로 2,000번씩 7회차 번갈아 읽고, 래퍼 두 종류와 scope 를 끝낸 store 에서 무엇이 오는지 본다."
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        ActionButton("실행", onRun)
+        rows?.forEach { row ->
+            val mark = when (row.ok) {
+                true -> " ✓"
+                false -> " ✗ 기대와 다름"
+                null -> ""
+            }
+            LabeledText(row.label, row.value + mark)
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        CaptionText(
+            "by 위임 래퍼는 기본 구현이 있는 fetchCurrentData 까지 delegate 로 넘긴다 — data 를 map 으로 바꿔 둔 래퍼라면 그 변환을 건너뛴 값이 나온다. " +
+                "손으로 쓴 래퍼는 기본 구현(data.first())을 타서 값은 맞지만 빨라지지 않는다. KDoc: 변화를 지켜볼 때는 반복 호출이 아니라 data.collect."
+        )
+    }
+}
+
+// ==================== 10. 코드 ====================
 
 @Composable
 private fun CodeCard() {
-    StoreCard(title = "9. 코드") {
+    StoreCard(title = "10. 코드") {
         CodeBlock(
             "// 파일당 하나 — 최상위 delegate 또는 Koin single\n" +
                 "val Context.settings by dataStore(\"settings.json\", SettingsSerializer,\n" +
@@ -258,7 +288,9 @@ private fun CodeCard() {
                 "val Context.prefs by preferencesDataStore(\"prefs\",\n" +
                 "    produceMigrations = { listOf(SharedPreferencesMigration(it, \"legacy\")) })\n\n" +
                 "// 읽기는 Flow — 기본(ReThrow)이면 손상 시 예외가 Flow 로 온다\n" +
-                "context.settings.data.catch { e -> if (e is IOException) emit(Settings()) else throw e }\n\n" +
+                "context.settings.data.catch { e -> if (e is IOException) emit(Settings()) else throw e }\n" +
+                "// 한 번만 읽을 때(1.4.0-alpha01+) — 손상이면 같은 예외를 던진다\n" +
+                "val now = context.settings.fetchCurrentData()\n\n" +
                 "// 쓰기는 transform — 여러 값은 한 번에 묶는다\n" +
                 "context.settings.updateData { it.copy(count = it.count + 1) }\n\n" +
                 "// 두 프로세스가 같은 파일을 쓰면 — 양쪽 모두 이것으로(파일당 하나 규칙은 프로세스마다 그대로)\n" +
@@ -269,11 +301,11 @@ private fun CodeCard() {
     }
 }
 
-// ==================== 10. 읽는 법 ====================
+// ==================== 11. 읽는 법 ====================
 
 @Composable
 private fun ReadingCard() {
-    StoreCard(title = "10. 읽는 법") {
+    StoreCard(title = "11. 읽는 법") {
         CaptionText("release 빌드 실측 — Galaxy A72(API 33) / Pixel Tablet API 35 에뮬레이터, 각 2~3회")
         Spacer(modifier = Modifier.height(4.dp))
         BulletText(
@@ -309,6 +341,12 @@ private fun ReadingCard() {
         BulletText(
             "밀린 apply(8번, 같은 에뮬레이터 release): 20개를 쌓고 236~600ms 뒤 서비스를 시작하자 메인 스레드가 468~1507ms 멈췄다(쌓지 않으면 0ms). " +
                 "홈으로 나갈 때는 onStop 이 2.6~3.6초 뒤에야 와서 쓰기가 끝나 있었다 — 1~21ms(대조 1ms). 대기는 쓰기 양과 'apply 에서 생명주기 이벤트까지의 간격'에 달렸다."
+        )
+        BulletText(
+            "한 번 읽기(9번, 1.4.0-alpha01 · Pixel 8 API 36 에뮬 release AOT 2회): data.first() 회당 4.7~8.3µs(타입) · 3.7~4.7µs(Preferences), " +
+                "fetchCurrentData() 0.31~0.40µs · 0.24~0.26µs — 0.04~0.09배. debug 는 둘 다 50~70µs 라 0.8배로 묻혔다. " +
+                "by 위임 래퍼는 fetchCurrentData 가 delegate 로 가서 '[래퍼]' 없는 원래 값(data 읽기 0회), 손 래퍼는 '[래퍼]' 붙은 값(1회). " +
+                "scope 를 끝낸 store 는 두 길 모두 JobCancellationException — 잡지 않은 launch 는 예외 처리기 0회로 '취소'되어 조용히 끝났다."
         )
         BulletText("시간은 debug 빌드가 3~8배 느리다(HotSwan 에서 빼도 같다 — 디버깅 가능 빌드의 차이). 위 값은 release 기준이다.")
     }

@@ -1,11 +1,20 @@
 package com.example.composesample.example
 
 import androidx.datastore.core.CorruptionException
+import androidx.datastore.core.DataStore
 import com.example.composesample.presentation.example.component.data.storage.BoundaryMode
 import com.example.composesample.presentation.example.component.data.storage.BoundaryResult
 import com.example.composesample.presentation.example.component.data.storage.BoundarySide
 import com.example.composesample.presentation.example.component.data.storage.DemoSettings
+import com.example.composesample.presentation.example.component.data.storage.DelegatingMaskStore
 import com.example.composesample.presentation.example.component.data.storage.DemoSettingsSerializer
+import com.example.composesample.presentation.example.component.data.storage.HandMaskStore
+import com.example.composesample.presentation.example.component.data.storage.MASK_PREFIX
+import com.example.composesample.presentation.example.component.data.storage.WrapperRead
+import com.example.composesample.presentation.example.component.data.storage.expectedWrapperRead
+import com.example.composesample.presentation.example.component.data.storage.medianNanos
+import com.example.composesample.presentation.example.component.data.storage.perCallMicros
+import com.example.composesample.presentation.example.component.data.storage.stripIdentity
 import com.example.composesample.presentation.example.component.data.storage.RaceResult
 import com.example.composesample.presentation.example.component.data.storage.describeFailure
 import com.example.composesample.presentation.example.component.data.storage.escapeControl
@@ -13,6 +22,9 @@ import com.example.composesample.presentation.example.component.data.storage.for
 import com.example.composesample.presentation.example.component.data.storage.parseSettings
 import com.example.composesample.presentation.example.component.data.storage.readPrefsInt
 import com.example.composesample.presentation.example.component.data.storage.shortenPaths
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -93,5 +105,56 @@ class DataStoreLabTest {
                 "boundary.settings.tmp -> boundary.settings",
             shortenPaths(message)
         )
+    }
+
+    /** 9번 카드의 래퍼 검증용 — fetchCurrentData 를 재정의해 불린 횟수를 센다(DataStoreImpl 의 빠른 길 자리) */
+    private class FakeStore(private val value: DemoSettings) : DataStore<DemoSettings> {
+        var fetches = 0
+        override val data: Flow<DemoSettings> = flowOf(value)
+        override suspend fun fetchCurrentData(): DemoSettings {
+            fetches++
+            return value
+        }
+
+        override suspend fun updateData(transform: suspend (t: DemoSettings) -> DemoSettings): DemoSettings = transform(value)
+    }
+
+    @Test
+    fun `by 위임 래퍼의 fetchCurrentData 는 delegate 로 가서 data 변환을 건너뛴다`() = runBlocking {
+        val stored = DemoSettings(5, "저장한 값")
+        val fake = FakeStore(stored)
+        val wrapper = DelegatingMaskStore(fake)
+        val read = WrapperRead(wrapper.fetchCurrentData().label, wrapper.dataReads)
+        assertEquals(expectedWrapperRead(delegating = true, stored), read)
+        assertEquals(1, fake.fetches)
+        // data 로 읽으면 변환된 값
+        assertEquals(MASK_PREFIX + stored.label, wrapper.data.first().label)
+    }
+
+    @Test
+    fun `손 래퍼의 fetchCurrentData 는 기본 구현 data first 라 변환을 거친다`() = runBlocking {
+        val stored = DemoSettings(5, "저장한 값")
+        val fake = FakeStore(stored)
+        val wrapper = HandMaskStore(fake)
+        val read = WrapperRead(wrapper.fetchCurrentData().label, wrapper.dataReads)
+        assertEquals(expectedWrapperRead(delegating = false, stored), read)
+        assertEquals(0, fake.fetches)
+    }
+
+    @Test
+    fun `가운데 값 · 회당 시간 · 주소 지우기`() {
+        assertEquals(3L, medianNanos(listOf(5, 1, 3)))
+        assertEquals(25L, medianNanos(listOf(40, 10, 20, 30)))
+        assertEquals(1.5, perCallMicros(3_000_000, 2_000), 1e-9)
+        assertEquals(
+            "JobCancellationException: Job was cancelled; job=SupervisorJobImpl{Cancelled}",
+            stripIdentity("JobCancellationException: Job was cancelled; job=SupervisorJobImpl{Cancelled}@5d1f3a2")
+        )
+        try {
+            medianNanos(emptyList())
+            fail("빈 목록은 예외")
+        } catch (expected: IllegalArgumentException) {
+            assertEquals("빈 목록", expected.message)
+        }
     }
 }

@@ -964,9 +964,9 @@ val examples2026 = listOf(
         exampleType = ConstValue.AdaptivePaneScaffoldExample
     ),
     ExampleObject(
-        lastUpdate = "26. 10. 27",
+        lastUpdate = "26. 12. 24",
         title = "DataStore Example",
-        description = "SharedPreferences 와 대조한 동시 갱신·손상·이관·프로세스 경계·apply 대기",
+        description = "SharedPreferences 대조 — 동시 갱신·손상·이관·프로세스 경계·apply·한 번 읽기",
         blogUrl = "",
         exampleType = ConstValue.DataStoreExample
     ),
