@@ -56,4 +56,32 @@ package com.example.composesample.presentation.example.component.architecture.de
  * - build.gradle 에 composeCompiler { reportsDestination = ...; metricsDestination = ... } 추가 후 빌드
  * - composables.txt: 함수별 restartable/skippable 여부와 파라미터별 stable 표시
  * - classes.txt: 클래스별 stable/runtime 판정과 <runtime stability> 근거
+ *
+ * ---
+ *
+ * ## Compose 단계 읽기 · 역방향 쓰기 (PhaseReadsExampleUI, #202)
+ * - 원문: https://developer.android.com/blog/posts/jetpack-compose-performance-skill-ai-agent
+ *   (Android 블로그 2026-12-15 "Catching Jetpack Compose performance gotchas with your AI coding agent")
+ * - 스킬: https://github.com/android/skills/tree/main/jetpack-compose/jetpack-compose-performance
+ * - 공식 문서:
+ *   - https://developer.android.com/develop/ui/compose/phases
+ *   - https://developer.android.com/develop/ui/compose/performance/backwards-write
+ *   - https://developer.android.com/develop/ui/compose/performance/modifier-phases
+ *   - https://developer.android.com/develop/ui/compose/performance/bestpractices#defer-reads
+ *   - https://developer.android.com/develop/ui/compose/performance/stability/strongskipping
+ *
+ * 핵심 개념:
+ * - 상태를 읽은 단계가 그 상태가 바뀔 때 다시 도는 단계를 정한다 — 컴포지션 읽기는 컴포지션 · 레이아웃 · 그리기 모두,
+ *   Modifier.layout 람다 안은 레이아웃 · 그리기, drawBehind · graphicsLayer 블록 안은 그리기(레이어 속성)만
+ * - 역방향 쓰기: 앞 단계가 이미 읽은 상태를 뒤 단계(측정 중 onTextLayout · 위치 콜백)에서 쓰면, 이번 프레임은 옛 값으로 그리고 다음 프레임에 다시 돈다
+ * - 원문 다섯 사례(Androidify #220 · #226 · #227, Google Photos, Google Health)를 같은 코드로 무대에 놓고 단계마다 센다
+ *
+ * 실측으로 원문에 보탠 것 (Pixel 8 API 36 에뮬, debug · release AOT):
+ * - ① onTextLayout 쓰기는 '자리 → 글자 크기' 되먹임이다. 긴 글(줄 수가 글자 크기를 정함)은 한두 번 더 돌고 멈추지만(원문의 상황),
+ *   짧은 글(봇 자리가 글자 크기를 정함)은 40 ↔ 8sp 를 오가며 바꾸기를 멈춰도 프레임마다 다시 배치된다
+ * - ⑤ onPlaced 도 부모가 다시 배치할 때마다 불린다(MeasurePassDelegate "on each placement"). 스크롤 내용의 직접 자식이면 스크롤 프레임마다 —
+ *   줄어드는 것은 콜백 수가 아니라 상태 쓰기와 그 뒤의 컴포지션 · 어긋난 프레임이다
+ * - 무한 전환은 애니메이션이 하나도 없으면 첫 프레임 뒤 루프를 떠난다(InfiniteTransition.run) → 쉬는 5초 프레임 콜백 300 → 0
+ * - 계측 함정: 한 카드의 높이가 바뀌면 LazyColumn 이웃 카드가 화면에 들어오며 처음 컴포즈된다 — 공유 카운터로 세면 '후' 에도 컴포지션이 찍혀
+ *   지금 재는 무대에서 온 것만 센다. 코루틴 재개(AndroidUiDispatcher)도 프레임 콜백을 하나 걸므로 쉬는 창은 0.1초 늦게 연다
  */

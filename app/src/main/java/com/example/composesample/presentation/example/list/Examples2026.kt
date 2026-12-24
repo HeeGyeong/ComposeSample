@@ -1116,5 +1116,12 @@ val examples2026 = listOf(
         description = "프로퍼티 여럿인 value class · copy · componentN 없음 · 같은 val (y, x) 가 이름으로 풀림 · JVM 은 일반 클래스",
         blogUrl = "",
         exampleType = ConstValue.FullValueClassExample
+    ),
+    ExampleObject(
+        lastUpdate = "26. 12. 24",
+        title = "Compose 단계 읽기 · 역방향 쓰기",
+        description = "읽은 단계부터 다시 돈다 — 원문 5사례를 컴포지션 · 측정 · 그리기 횟수로",
+        blogUrl = "",
+        exampleType = ConstValue.PhaseReadsExample
     )
 )

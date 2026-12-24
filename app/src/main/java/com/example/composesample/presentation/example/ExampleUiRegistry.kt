@@ -226,6 +226,7 @@ import com.example.composesample.presentation.example.component.architecture.pat
 import com.example.composesample.presentation.example.component.architecture.pattern.remember.RememberPatternsExampleUI
 import com.example.composesample.presentation.example.component.architecture.pattern.retain.RetainApiExampleUI
 import com.example.composesample.presentation.example.component.architecture.development.compose17.Compose17FeaturesExampleUI
+import com.example.composesample.presentation.example.component.architecture.development.performance.PhaseReadsExampleUI
 import com.example.composesample.presentation.example.component.architecture.development.performance.StabilityAnnotationsExampleUI
 import com.example.composesample.presentation.example.component.architecture.development.test.ComposeTestingExampleUI
 import com.example.composesample.presentation.example.component.architecture.state.ComposeSnapshotExampleUI
@@ -433,6 +434,7 @@ import com.example.composesample.util.ConstValue.DataStoreExample
 import com.example.composesample.util.ConstValue.DateTimePickerExample
 import com.example.composesample.util.ConstValue.SensorFusionCompassExample
 import com.example.composesample.util.ConstValue.HapticFeedbackExample
+import com.example.composesample.util.ConstValue.PhaseReadsExample
 import com.example.composesample.util.ConstValue.StabilityAnnotationsExample
 import com.example.composesample.util.ConstValue.PredictiveBackExample
 import com.example.composesample.util.ConstValue.SpringTweenSnapExample
@@ -685,6 +687,7 @@ val exampleUiRegistry: Map<String, @Composable (onBackEvent: () -> Unit) -> Unit
     HapticFeedbackExample to { onBackEvent -> HapticFeedbackExampleUI(onBackEvent) },
     BiometricAuthExample to { onBackEvent -> BiometricAuthExampleUI(onBackEvent) },
     StabilityAnnotationsExample to { onBackEvent -> StabilityAnnotationsExampleUI(onBackEvent) },
+    PhaseReadsExample to { onBackEvent -> PhaseReadsExampleUI(onBackEvent) },
     KoinCompilerPluginExample to { onBackEvent -> KoinCompilerPluginExampleUI(onBackEvent) },
     FeatureFlagExample to { onBackEvent -> FeatureFlagExampleUI(onBackEvent) },
     AutofillExample to { onBackEvent -> AutofillExampleUI(onBackEvent) },
