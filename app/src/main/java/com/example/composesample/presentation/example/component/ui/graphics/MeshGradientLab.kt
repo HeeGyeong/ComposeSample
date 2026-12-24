@@ -11,7 +11,8 @@ import kotlin.math.roundToInt
 
 /**
  * Mesh Gradient 예제의 순수 계산 — 렌더러 선택 · 분할 수 거울 · OkLab 기대값과의 차이(JVM 단위 테스트 대상).
- * 근거는 ui-graphics 1.13.1 소스(MeshGradientRenderer.android.kt · MeshGradientTessellation.kt).
+ * 근거는 ui-graphics 1.13.1 소스(MeshGradientRenderer.android.kt · MeshGradientTessellation.kt) — 이 앱이 쓰는 1.14.0-alpha02 도
+ * 두 파일이 같다(달라진 것은 drawVertices 렌더러의 Paint 색뿐).
  */
 internal object MeshGradientLab {
 

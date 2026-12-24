@@ -38,7 +38,7 @@ A human-readable collection of **intentional deferrals, version constraints, and
 - **Revisit**: move the two examples to the new APIs, then take the newest 1.6.0 alpha / beta and delete the lint ignore; or follow the stable 1.6.0 / Compose 1.14.0 BOM when it ships.
 
 ### runtime-tracing — debug builds only, startup initializer removed (2026-12-10, #190)
-- **Current**: `androidx.compose.runtime:runtime-tracing` (BOM, 1.13.1) is a `debugImplementation` (dependency approved by the user on 2026-12-10). Its `RecompositionTracingReceiver` is exported without a permission, so any app on the device could switch recomposition tracing on; release builds do not contain it, and the recomposition-cause card in the Perfetto example says so instead of running.
+- **Current**: `androidx.compose.runtime:runtime-tracing` (BOM 1.13.1, resolved to 1.14.0-alpha02 since #200 — same manifest and class names, so the initializer removal below still applies) is a `debugImplementation` (dependency approved by the user on 2026-12-10). Its `RecompositionTracingReceiver` is exported without a permission, so any app on the device could switch recomposition tracing on; release builds do not contain it, and the recomposition-cause card in the Perfetto example says so instead of running.
 - **Startup initializer removed (debug manifest)**: `ComposeTracingInitializer.dependencies()` pulls in `ConnectedProfilerTracingInitializer` by `Class.forName`, which brings back the empty trace file per process start that #124 removed (3 launches -> 3 files; with the removal -> 0). The card runs the same initializer through `AppInitializer` when the user prepares it, or when the card opens with tracing already switched on. **Trade-off**: the documented adb-only flow (`START_RECOMPOSE_TRACING`) records nothing in this app until the card has been opened in that process.
 - **Measured limit**: in debug, a state write made from a function HotSwan interprets has no app frame in the recorded stack (83 frames, 17 of them interpreter frames); the card's excluded writer shows `file:line`. Reading cost with both switches on is tens of times higher (2.86-4.46 ms vs 0.03-0.10 ms for 51 reads), so turn both off before measuring performance.
 
@@ -171,7 +171,7 @@ None.
   There is no Java exception, so nothing in the app can catch it.
 - Cause: a use-after-free in Android 14's hwui. A recorded `DrawMesh` keeps a `const Mesh&` and `SkiaDisplayList::mMeshes`
   keeps raw pointers, so a display list does not keep its meshes alive. The native mesh is freed by `NativeAllocationRegistry`
-  once the Java `android.graphics.Mesh` has been collected. Compose 1.13.1's `MeshGradientRendererV34Impl` creates one `Mesh`
+  once the Java `android.graphics.Mesh` has been collected. Compose 1.13.1's `MeshGradientRendererV34Impl` (unchanged in 1.14.0-alpha02) creates one `Mesh`
   per patch and replaces the whole array whenever the subdivision count, size or patch count changes (5–11 times per second
   for the animated 3×3 grid), dropping the old meshes. If a GC frees them before the next sync, a RenderThread-only frame
   (`CanvasContext::prepareAndDraw` runs with `TreeInfo::MODE_RT_ONLY`; RenderThread animations such as the platform

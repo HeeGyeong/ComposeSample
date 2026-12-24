@@ -144,7 +144,9 @@ package com.example.composesample.presentation.example.component.ui.graphics
  *   Mesh 를 다시 만들기 때문으로 본다(V34 렌더러가 Painter 마다 자기 직전 분할과 비교). 호환 모드는 소프트웨어 캔버스라 첫 Painter 만 써서
  *   13.3~13.9 · 15.0~15.9 · 16.9~17.2ms 로 전과 같다
  * - Compose 1.14.0-alpha02 는 drawVertices 렌더러의 Paint 를 흰색으로 바꿨다(b/531056914 — kModulate 에서 꼭짓점 색 유지).
- *   V34 렌더러(MeshGradientRendererV34Impl)는 1.13.1 과 같다 — 아래 Android 14 크래시도 그대로
+ *   V34 렌더러(MeshGradientRendererV34Impl)는 1.13.1 과 같다 — 아래 Android 14 크래시도 그대로.
+ *   이 앱은 #200(2026-12-24)부터 1.14.0-alpha02 를 쓴다 — 카드 문구를 맞추고, Pixel 8 API 36 에뮬(Paint 색 무시)에서 색 6줄 · 판정 ·
+ *   서명 차이가 올리기 전과 같음을 확인(DOC-114-DRIFT-01). 곱하는 기기에서는 자동 판정이 켜지지 않는 것이 정상
  *
  * ### ⚠️ Android 14 — 움직이는 메시 + ripple 이면 RenderThread 가 죽는다 (#199 — SM-A725F debug 재현 · 기기 libhwui 디스어셈블)
  * - android14 hwui 소스: https://android.googlesource.com/platform/frameworks/base/+/refs/heads/android14-release/libs/hwui/Mesh.h

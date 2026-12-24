@@ -23,7 +23,7 @@ Clean Architecture 기반으로 구성되어 있으며, 원하는 예제를 쉽�
 - Kotlin 2.5.0
 - Android Studio
 - AGP 9.5.3(내장 Kotlin) / Gradle 9.9.4
-- ComposeBom 2026.12.00 (Compose 1.13.1 · Material3 1.5.0) · compileSdk 37.1
+- ComposeBom 2026.12.00 + Material3 1.6.0-alpha02 (Compose 1.14.0-alpha02 로 해석 — #200) · compileSdk 37.2
 - Compile SDK 37
 - Target SDK 35
 - Min SDK 24
