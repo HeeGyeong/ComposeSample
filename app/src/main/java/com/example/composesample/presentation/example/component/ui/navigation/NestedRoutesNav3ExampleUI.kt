@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -505,7 +506,8 @@ private fun RealNavBackStackDemoCard() {
 private fun RealStateManagementDemoCard() {
     val entryDecorator = remember { EntryDecoratorSimulator() }
     var currentRoute by remember { mutableStateOf("HomeRoute") }
-    var inputText by rememberSaveable(currentRoute) { mutableStateOf("") }
+    // 라우트가 바뀌면 키가 달라져 새 상태 — rememberTextFieldState 는 키를 받지 않아 rememberSaveable + Saver 로 쓴다
+    val inputTextState = rememberSaveable(currentRoute, saver = TextFieldState.Saver) { TextFieldState() }
     var rotationCount by remember { mutableIntStateOf(0) }
 
 
@@ -608,8 +610,7 @@ private fun RealStateManagementDemoCard() {
                     Spacer(modifier = Modifier.height(8.dp))
 
                     OutlinedTextField(
-                        value = inputText,
-                        onValueChange = { inputText = it },
+                        state = inputTextState,
                         label = { Text("rememberSaveable로 저장되는 상태", fontSize = 11.sp) },
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(

@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.byValue
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -62,7 +65,9 @@ fun RoomIndexExampleUI(onBackEvent: () -> Unit) {
     val singleDao = remember { db.singleIndexDao() }
     val compositeDao = remember { db.compositeIndexDao() }
 
-    var seedSize by remember { mutableStateOf("20000") }
+    // 숫자만 · 최대 6자 — 값 기반 onValueChange 필터를 InputTransformation 으로(사용자 입력에만 적용)
+    val seedSizeState = rememberTextFieldState("20000")
+    val seedSize = seedSizeState.text.toString()
     var rowCount by remember { mutableIntStateOf(0) }
 
     // age 범위 조회(min~max) 벤치마크 결과
@@ -131,8 +136,8 @@ fun RoomIndexExampleUI(onBackEvent: () -> Unit) {
             Text("현재 행 수(각 테이블): $rowCount", fontSize = 13.sp)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
-                value = seedSize,
-                onValueChange = { seedSize = it.filter { c -> c.isDigit() }.take(6) },
+                state = seedSizeState,
+                inputTransformation = InputTransformation.byValue { _, proposed -> proposed.filter { c -> c.isDigit() }.take(6) },
                 label = { Text("시드 행 수 (최대 100000)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()

@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -79,9 +80,12 @@ fun FocusRestorerExampleUI(onBackEvent: () -> Unit) {
 @Composable
 private fun BasicFocusRestorerExample() {
     var showDialog by remember { mutableStateOf(false) }
-    var text1 by remember { mutableStateOf("") }
-    var text2 by remember { mutableStateOf("") }
-    var text3 by remember { mutableStateOf("") }
+    val text1State = rememberTextFieldState()
+    val text1 = text1State.text.toString()
+    val text2State = rememberTextFieldState()
+    val text2 = text2State.text.toString()
+    val text3State = rememberTextFieldState()
+    val text3 = text3State.text.toString()
     val focusRequester1 = remember { FocusRequester() }
     
     Card(
@@ -112,8 +116,7 @@ private fun BasicFocusRestorerExample() {
                 modifier = Modifier.focusRestorer()
             ) {
                 TextField(
-                    value = text1,
-                    onValueChange = { text1 = it },
+                    state = text1State,
                     label = { Text("첫 번째 필드") },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -123,8 +126,7 @@ private fun BasicFocusRestorerExample() {
                 Spacer(modifier = Modifier.height(8.dp))
                 
                 TextField(
-                    value = text2,
-                    onValueChange = { text2 = it },
+                    state = text2State,
                     label = { Text("두 번째 필드") },
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -132,8 +134,7 @@ private fun BasicFocusRestorerExample() {
                 Spacer(modifier = Modifier.height(8.dp))
                 
                 TextField(
-                    value = text3,
-                    onValueChange = { text3 = it },
+                    state = text3State,
                     label = { Text("세 번째 필드") },
                     modifier = Modifier.fillMaxWidth()
                 )

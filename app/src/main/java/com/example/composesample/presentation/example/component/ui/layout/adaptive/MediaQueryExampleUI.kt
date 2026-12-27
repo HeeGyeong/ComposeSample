@@ -37,7 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.UiMediaScope
 import androidx.compose.ui.UiMediaScope.FoldOrientation
 import androidx.compose.ui.UiMediaScope.FoldState
-import androidx.compose.ui.derivedMediaQuery
+import androidx.compose.ui.computedMediaQuery
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.mediaQuery
 import androidx.compose.ui.text.font.FontFamily
@@ -85,7 +85,7 @@ fun MediaQueryExampleUI(onBackEvent: () -> Unit) {
             item { MediaQueryConceptCard() }
             item { MediaQueryActivationCard(integrationEnabled = integrationEnabled) }
             item { MediaQueryDeviceValuesCard(integrationEnabled = integrationEnabled) }
-            item { MediaQueryVsDerivedCard() }
+            item { MediaQueryVsComputedCard() }
             item { MediaQueryBranchCard(integrationEnabled = integrationEnabled) }
             item { MediaQuerySummaryCard() }
         }
@@ -244,19 +244,19 @@ private fun MediaQueryDeviceValuesCard(integrationEnabled: Boolean) {
     }
 }
 
-// ==================== 4. mediaQuery vs derivedMediaQuery ====================
+// ==================== 4. mediaQuery vs computedMediaQuery ====================
 
 @OptIn(ExperimentalMediaQueryApi::class)
 @Composable
-private fun MediaQueryVsDerivedCard() {
+private fun MediaQueryVsComputedCard() {
     // 실제 창 크기는 앱이 마음대로 바꿀 수 없으므로, 두 API 의 리컴포지션 차이만
     // 관측하기 위해 폭만 슬라이더로 조작하는 시뮬레이션 UiMediaScope 를 제공한다.
     var simulatedWidth by remember { mutableFloatStateOf(360f) }
     val simulatedScope = remember { SimulatedUiMediaScope { simulatedWidth.dp } }
     val plainCounter = remember { CompositionCounter() }
-    val derivedCounter = remember { CompositionCounter() }
+    val computedCounter = remember { CompositionCounter() }
 
-    ExampleCard(title = "mediaQuery vs derivedMediaQuery (실측)", titleColor = Color(0xFF6A1B9A)) {
+    ExampleCard(title = "mediaQuery vs computedMediaQuery (실측)", titleColor = Color(0xFF6A1B9A)) {
         Text(
             text = "두 API 는 같은 질의를 받지만 리컴포지션 범위가 다릅니다. 아래 슬라이더로 시뮬레이션 창 폭을 " +
                     "움직이면서 각 자식이 몇 번 리컴포지션됐는지 세어 봅니다. 기준은 ${BREAKPOINT.value.roundToInt()}dp 입니다.",
@@ -289,15 +289,15 @@ private fun MediaQueryVsDerivedCard() {
         }
 
         Spacer(modifier = Modifier.height(10.dp))
-        CompositionLocalProvider(LocalUiMediaScope provides simulatedScope) {
-            PlainQueryProbe(counter = plainCounter)
-            Spacer(modifier = Modifier.height(6.dp))
-            DerivedQueryProbe(counter = derivedCounter)
-        }
+        SimulatedQueryProbes(
+            scope = simulatedScope,
+            plainCounter = plainCounter,
+            computedCounter = computedCounter
+        )
 
         Spacer(modifier = Modifier.height(10.dp))
         Text(
-            text = "mediaQuery 리컴포지션 ${plainCounter.count}회 / derivedMediaQuery ${derivedCounter.count}회",
+            text = "mediaQuery 리컴포지션 ${plainCounter.count}회 / computedMediaQuery ${computedCounter.count}회",
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             color = Color(0xFF6A1B9A)
@@ -305,7 +305,7 @@ private fun MediaQueryVsDerivedCard() {
         Spacer(modifier = Modifier.height(6.dp))
         OutlinedButton(onClick = {
             plainCounter.reset()
-            derivedCounter.reset()
+            computedCounter.reset()
         }) {
             Text(text = "카운터 초기화", fontSize = 12.sp)
         }
@@ -313,9 +313,14 @@ private fun MediaQueryVsDerivedCard() {
         Spacer(modifier = Modifier.height(10.dp))
         Text(
             text = "mediaQuery 는 질의를 그 자리에서 평가해 Boolean 을 돌려주므로, 람다가 읽은 값이 1dp만 바뀌어도 " +
-                    "호출한 컴포저블이 다시 컴포즈됩니다. derivedMediaQuery 는 derivedStateOf 로 감싸 State<Boolean> 을 " +
+                    "호출한 컴포저블이 다시 컴포즈됩니다. computedMediaQuery 는 computedStateOf 로 감싸 State<Boolean> 을 " +
                     "돌려주므로 결과가 실제로 뒤집힐 때만 읽는 쪽을 깨웁니다. 슬라이더를 기준선 한쪽에서만 움직여 보면 " +
-                    "왼쪽 카운터만 계속 오르는 것이 보입니다.",
+                    "왼쪽 카운터만 계속 오르는 것이 보입니다. Compose 1.14.0-alpha02 부터 derivedMediaQuery(derivedStateOf — " +
+                    "값을 캐시)는 deprecated 되고 이쪽으로 바뀌었습니다. computedStateOf 는 캐시하지 않고 읽을 때마다 다시 " +
+                    "계산하지만, 결과가 같으면 읽은 쪽을 무효화하지 않는 것은 같습니다(deprecated 문구: 가벼운 계산엔 이쪽이 더 빠르다). " +
+                    "주의: LocalUiMediaScope 를 제공하는 CompositionLocalProvider 를 슬라이더 값처럼 자주 바뀌는 상태를 읽는 " +
+                    "스코프에 두면, 그 스코프가 다시 돌 때마다 Provider 안의 자식은 인자가 같아도 건너뛰지 못해 두 카운터가 똑같이 " +
+                    "오릅니다. 그래서 이 카드는 제공 지점을 인자가 바뀌지 않는 별도 컴포저블로 떼어 두었습니다.",
             fontSize = 12.sp,
             color = Color(0xFF616161),
             lineHeight = 17.sp
@@ -327,7 +332,7 @@ private fun MediaQueryVsDerivedCard() {
                 val isWide: Boolean = mediaQuery { windowWidth >= 600.dp }
 
                 // 결과가 뒤집힐 때만 리컴포지션
-                val isWide: Boolean by derivedMediaQuery { windowWidth >= 600.dp }
+                val isWide: Boolean by computedMediaQuery { windowWidth >= 600.dp }
             """.trimIndent(),
             borderColor = Color(0xFF6A1B9A)
         )
@@ -348,14 +353,36 @@ private fun PlainQueryProbe(counter: CompositionCounter) {
     )
 }
 
-/** derivedMediaQuery 를 호출하는 자식 — 결과 Boolean 이 뒤집힐 때만 리컴포지션된다. */
+/**
+ * 시뮬레이션 스코프 제공 + 두 탐침. CompositionLocalProvider 를 카드 본문에 두지 않고 따로 떼어 둔 이유:
+ * Provider 를 부른 스코프가 무효화돼 다시 돌면(runtime GapComposer.startProvider — skipping 이 false 라 providers 맵을
+ * 새로 만들고 providersInvalid 를 켠다) 그 안의 자식은 인자가 같아도 건너뛰지 못한다. 카드 본문은 슬라이더 값 · 카운터
+ * 글자를 읽어 매 프레임 다시 도므로, 제공 지점이 본문에 있으면 computedMediaQuery 탐침도 매번 다시 컴포즈돼 두 카운터가
+ * 똑같이 올랐다(Pixel 8 API 36 에뮬 실측: 기준선 한쪽에서 30 / 30 — derivedMediaQuery 판도 32 / 32).
+ * 인자가 모두 같은 이 함수는 건너뛰어지고, 탐침은 자기가 읽은 상태로만 무효화된다.
+ */
 @OptIn(ExperimentalMediaQueryApi::class)
 @Composable
-private fun DerivedQueryProbe(counter: CompositionCounter) {
-    val isWide by derivedMediaQuery { windowWidth >= BREAKPOINT }
+private fun SimulatedQueryProbes(
+    scope: SimulatedUiMediaScope,
+    plainCounter: CompositionCounter,
+    computedCounter: CompositionCounter
+) {
+    CompositionLocalProvider(LocalUiMediaScope provides scope) {
+        PlainQueryProbe(counter = plainCounter)
+        Spacer(modifier = Modifier.height(6.dp))
+        ComputedQueryProbe(counter = computedCounter)
+    }
+}
+
+/** computedMediaQuery 를 호출하는 자식 — 결과 Boolean 이 뒤집힐 때만 리컴포지션된다. */
+@OptIn(ExperimentalMediaQueryApi::class)
+@Composable
+private fun ComputedQueryProbe(counter: CompositionCounter) {
+    val isWide by computedMediaQuery { windowWidth >= BREAKPOINT }
     SideEffect { counter.increment() }
     ProbeRow(
-        label = "derivedMediaQuery",
+        label = "computedMediaQuery",
         result = isWide,
         color = Color(0xFF2E7D32)
     )
@@ -433,7 +460,7 @@ private fun MediaQuerySummaryCard() {
             "우회 불가" to "obtainUiMediaScope() 는 internal — 직접 만들 수 없다",
             "질의 대상" to "크기 2 + 자세·포인터·키보드·시청거리 + 카메라/마이크",
             "mediaQuery" to "즉시 평가 Boolean. 값이 바뀔 때마다 리컴포지션",
-            "derivedMediaQuery" to "State<Boolean>. 결과가 뒤집힐 때만 리컴포지션",
+            "computedMediaQuery" to "State<Boolean>. 결과가 뒤집힐 때만 리컴포지션(1.14 전엔 derivedMediaQuery)",
             "테스트" to "UiMediaScope 는 인터페이스 — 직접 구현해 provide 하면 대체 가능"
         )
         points.forEach { (title, desc) ->

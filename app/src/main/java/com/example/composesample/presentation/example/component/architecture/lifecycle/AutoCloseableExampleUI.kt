@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -39,7 +41,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -466,7 +467,8 @@ private fun ServiceStatusItem(status: ServiceStatusInfo) {
 
 @Composable
 private fun ItemsServiceCard(items: List<String>, onAddItem: (String) -> Unit) {
-    var newItem by remember { mutableStateOf("") }
+    val newItemState = rememberTextFieldState()
+    val newItem = newItemState.text.toString()
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -510,8 +512,7 @@ private fun ItemsServiceCard(items: List<String>, onAddItem: (String) -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedTextField(
-                    value = newItem,
-                    onValueChange = { newItem = it },
+                    state = newItemState,
                     modifier = Modifier.weight(1f),
                     placeholder = { Text("새 아이템 입력", fontSize = 12.sp) },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -523,7 +524,7 @@ private fun ItemsServiceCard(items: List<String>, onAddItem: (String) -> Unit) {
                     onClick = {
                         if (newItem.isNotBlank()) {
                             onAddItem(newItem)
-                            newItem = ""
+                            newItemState.clearText()
                         }
                     },
                     modifier = Modifier
@@ -616,7 +617,8 @@ private fun ItemsServiceCard(items: List<String>, onAddItem: (String) -> Unit) {
 
 @Composable
 private fun CustomersServiceCard(customers: List<String>, onAddCustomer: (String) -> Unit) {
-    var newCustomer by remember { mutableStateOf("") }
+    val newCustomerState = rememberTextFieldState()
+    val newCustomer = newCustomerState.text.toString()
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -660,8 +662,7 @@ private fun CustomersServiceCard(customers: List<String>, onAddCustomer: (String
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedTextField(
-                    value = newCustomer,
-                    onValueChange = { newCustomer = it },
+                    state = newCustomerState,
                     modifier = Modifier.weight(1f),
                     placeholder = { Text("새 고객 입력", fontSize = 12.sp) },
                     colors = OutlinedTextFieldDefaults.colors(
@@ -673,7 +674,7 @@ private fun CustomersServiceCard(customers: List<String>, onAddCustomer: (String
                     onClick = {
                         if (newCustomer.isNotBlank()) {
                             onAddCustomer(newCustomer)
-                            newCustomer = ""
+                            newCustomerState.clearText()
                         }
                     },
                     modifier = Modifier

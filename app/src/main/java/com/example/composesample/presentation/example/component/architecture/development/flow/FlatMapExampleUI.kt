@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -1118,7 +1120,8 @@ private fun createErrorFlow(
 
 @Composable
 private fun SearchDemoCard() {
-    var searchQuery by remember { mutableStateOf("") }
+    val searchQueryState = rememberTextFieldState()
+    val searchQuery = searchQueryState.text.toString()
     var searchResults by remember { mutableStateOf(listOf<String>()) }
     var isSearching by remember { mutableStateOf(false) }
     var searchLog by remember { mutableStateOf(listOf<String>()) }
@@ -1171,12 +1174,11 @@ private fun SearchDemoCard() {
             Spacer(modifier = Modifier.height(16.dp))
 
             OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
+                state = searchQueryState,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("검색어 입력 (2글자 이상)", fontSize = 12.sp) },
                 placeholder = { Text("예: Android", fontSize = 12.sp) },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Color(0xFF7B1FA2),
                     focusedLabelColor = Color(0xFF7B1FA2)

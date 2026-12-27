@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -26,7 +27,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,10 +46,11 @@ fun DataCacheExampleUI(
     val viewModelStoreOwner = checkNotNull(LocalViewModelStoreOwner.current)
     val dataCacheViewModel =
         koinViewModel<DataCacheViewModel>(viewModelStoreOwner = viewModelStoreOwner)
-    val textState = remember { mutableStateOf("") }
+    val searchState = rememberTextFieldState()
+    val searchText = searchState.text.toString()
     // 저장 된 데이터를 그대로 가져옴. textState의 default 값은 빈 문자열이므로, 전체를 가져온다.
     // 검색어가 바뀔 때만 새 Flow — remember 없이 만들면 다시 그려질 때마다 새 Flow 라 수집(쿼리)이 매번 다시 시작된다
-    val userFlow = remember(textState.value) { dataCacheViewModel.searchUserName(textState.value) }
+    val userFlow = remember(searchText) { dataCacheViewModel.searchUserName(searchText) }
     val userList = userFlow.collectAsStateWithLifecycle(initialValue = emptyList())
 
     LazyColumn(
@@ -94,10 +95,10 @@ fun DataCacheExampleUI(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         Text(
-                            text = if (textState.value.trim().isEmpty()) {
+                            text = if (searchText.trim().isEmpty()) {
                                 "UserData"
                             } else {
-                                "UserData start with (${textState.value.trim()})"
+                                "UserData start with (${searchText.trim()})"
                             } + " ${userList.value.size}",
                             fontWeight = FontWeight.Bold
                         )
@@ -105,8 +106,7 @@ fun DataCacheExampleUI(
                         Spacer(modifier = Modifier.height(10.dp))
 
                         TextField(
-                            value = textState.value,
-                            onValueChange = { textState.value = it },
+                            state = searchState,
                             modifier = Modifier.fillMaxWidth(),
                             placeholder = { Text(text = "Search User Name") }
                         )

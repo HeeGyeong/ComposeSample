@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -189,7 +192,7 @@ fun UpdateRememberExample(
     var textState by remember { mutableStateOf("Default") }
 
     Column(modifier = Modifier.padding(16.dp)) {
-        TextField(
+        StringStateTextField(
             value = textState,
             onValueChange = { change ->
                 textState = change
@@ -234,24 +237,55 @@ fun RememberUpdateTestText(text: String) {
     Text("rememberUpdatedText : $rememberUpdatedText")
     Text("rememberTextByApply : $rememberTextByApply")
 
-    TextField(
+    StringStateTextField(
         value = rememberTextBy,
         onValueChange = { change ->
             rememberTextBy = change
         }
     )
 
-    TextField(
+    StringStateTextField(
         value = rememberText.value,
         onValueChange = { change ->
             rememberText.value = change
         }
     )
 
-    TextField(
+    // apply 로 매 컴포지션 text 를 다시 넣으므로, 여기서 입력해도 다음 컴포지션에 되돌아간다(값 제어 그대로)
+    StringStateTextField(
         value = rememberTextByApply,
         onValueChange = { change ->
             rememberTextByApply = change
         }
     )
+}
+
+/**
+ * String 상태를 그대로 쓰는 입력 칸 — 값 기반 TextField(value, onValueChange)가 material3 1.6.0-alpha02 에서 deprecated 되어
+ * TextFieldState 판 위에 같은 '값 제어'를 만든다. 이 예제는 String 상태를 어떻게 보관하느냐(remember · apply ·
+ * rememberUpdatedState)가 주제라 상태를 TextFieldState 로 바꾸지 않는다.
+ *
+ * - 사용자 입력: InputTransformation 이 편집 직후(같은 편집 안에서) 바뀐 글자를 onValueChange 로 알린다.
+ *   비동기 snapshotFlow 로 알리면 그 사이 컴포지션이 옛 value 로 칸을 덮어 입력이 사라진다.
+ * - 바깥 value: 컴포지션이 끝난 뒤(SideEffect) 칸과 다르면 칸을 value 로 맞춘다(프로그램 편집이라 InputTransformation 은
+ *   돌지 않는다). 컴포지션 안에서 바로 쓰면 방금 읽은 상태를 거꾸로 쓰는 것(backwards write)이라 피한다.
+ * - 칸 글자는 컴포지션에서 읽는다(shown). 바깥이 입력을 받아들이지 않으면(apply 처럼 되돌리면) value 가 그대로라 이 함수가
+ *   건너뛰어지는데, 칸 글자를 읽어 두면 입력이 이 함수를 다시 컴포즈해 칸이 value 로 되돌아간다 — 옛 값 기반 TextField 와 같다.
+ *   SideEffect 안에서만 읽으면 구독이 안 돼 입력한 글자가 칸에 남았다(에뮬 실측: 4번째 칸 'DefaultAC', 옛 판 'DefaultA').
+ */
+@Composable
+private fun StringStateTextField(value: String, onValueChange: (String) -> Unit) {
+    val state = rememberTextFieldState(value)
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+    val shown = state.text.toString()
+    SideEffect {
+        if (shown != value) state.setTextAndPlaceCursorAtEnd(value)
+    }
+    val notifyChange = remember {
+        InputTransformation {
+            val changed = asCharSequence().toString()
+            if (changed != originalText.toString()) latestOnValueChange(changed)
+        }
+    }
+    TextField(state = state, inputTransformation = notifyChange)
 }

@@ -13,8 +13,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -135,7 +137,8 @@ private fun LoginFormCard() {
     // LocalAutofillManager 는 자동완성 미지원 환경에서 null 일 수 있음
     val autofillManager = LocalAutofillManager.current
 
-    var username by remember { mutableStateOf("") }
+    val usernameState = rememberTextFieldState()
+    val username = usernameState.text.toString()
     // 비밀번호는 SecureTextField 의 TextFieldState — 저장 상태(Bundle)에 남지 않도록 remember
     val password = remember { TextFieldState() }
     var lastAction by remember { mutableStateOf("대기 중") }
@@ -163,10 +166,9 @@ private fun LoginFormCard() {
             Spacer(modifier = Modifier.height(12.dp))
 
             OutlinedTextField(
-                value = username,
-                onValueChange = { username = it },
+                state = usernameState,
                 label = { Text("아이디") },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 // 자동완성 힌트: 기존 사용자명
                 modifier = Modifier
                     .fillMaxWidth()
@@ -197,7 +199,7 @@ private fun LoginFormCard() {
                 }
                 OutlinedButton(
                     onClick = {
-                        username = ""
+                        usernameState.clearText()
                         password.clearText()
                         // 진행 중인 자동완성 세션 취소
                         autofillManager?.cancel()
@@ -226,10 +228,13 @@ private fun LoginFormCard() {
 private fun RegistrationFormCard() {
     val autofillManager = LocalAutofillManager.current
 
-    var newId by remember { mutableStateOf("") }
+    val newIdState = rememberTextFieldState()
+    val newId = newIdState.text.toString()
     val newPw = remember { TextFieldState() }
-    var email by remember { mutableStateOf("") }
-    var postal by remember { mutableStateOf("") }
+    val emailState = rememberTextFieldState()
+    val email = emailState.text.toString()
+    val postalState = rememberTextFieldState()
+    val postal = postalState.text.toString()
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -254,10 +259,9 @@ private fun RegistrationFormCard() {
             Spacer(modifier = Modifier.height(12.dp))
 
             OutlinedTextField(
-                value = newId,
-                onValueChange = { newId = it },
+                state = newIdState,
                 label = { Text("새 아이디") },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics { contentType = ContentType.NewUsername }
@@ -272,20 +276,18 @@ private fun RegistrationFormCard() {
             )
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
+                state = emailState,
                 label = { Text("이메일") },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics { contentType = ContentType.EmailAddress }
             )
             Spacer(modifier = Modifier.height(8.dp))
             OutlinedTextField(
-                value = postal,
-                onValueChange = { postal = it },
+                state = postalState,
                 label = { Text("우편번호") },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier
                     .fillMaxWidth()
                     .semantics { contentType = ContentType.PostalCode }

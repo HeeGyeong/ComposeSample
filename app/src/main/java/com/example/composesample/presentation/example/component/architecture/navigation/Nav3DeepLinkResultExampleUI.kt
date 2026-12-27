@@ -16,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -279,7 +281,8 @@ private fun DeepLinkCard(
 ) {
     var report by remember { mutableStateOf<DeepLinkReport?>(null) }
     var selected by rememberSaveable { mutableStateOf("") }
-    var custom by rememberSaveable { mutableStateOf("https://$SHOP_HOST/c/shoes") }
+    val customState = rememberTextFieldState("https://$SHOP_HOST/c/shoes")
+    val custom = customState.text.toString()
 
     DeepLinkSectionCard(title = "1. 딥링크 매칭 — 요청 하나를 모든 매처에") {
         DeepLinkBody(
@@ -299,10 +302,9 @@ private fun DeepLinkCard(
             }
         }
         OutlinedTextField(
-            value = custom,
-            onValueChange = { custom = it },
+            state = customState,
             label = { Text("직접 입력한 URI", fontSize = 11.sp) },
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.fillMaxWidth()
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

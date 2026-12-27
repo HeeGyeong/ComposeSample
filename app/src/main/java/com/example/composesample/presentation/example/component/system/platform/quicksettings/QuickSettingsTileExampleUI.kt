@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -606,7 +607,8 @@ private fun MemoInputDialog(
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
-    var memoText by remember { mutableStateOf("") }
+    val memoTextState = rememberTextFieldState()
+    val memoText = memoTextState.text.toString()
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
@@ -630,8 +632,7 @@ private fun MemoInputDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 OutlinedTextField(
-                    value = memoText,
-                    onValueChange = { memoText = it },
+                    state = memoTextState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(120.dp),

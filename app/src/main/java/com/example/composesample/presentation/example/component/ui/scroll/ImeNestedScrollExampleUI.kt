@@ -23,6 +23,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.Card
@@ -33,10 +36,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -236,7 +236,8 @@ private fun ImeChatMessageBubble(message: String) {
 
 @Composable
 private fun ImeMessageInputBar() {
-    var text by remember { mutableStateOf("") }
+    val textState = rememberTextFieldState()
+    val text = textState.text.toString()
 
     Row(
         modifier = Modifier
@@ -245,17 +246,16 @@ private fun ImeMessageInputBar() {
         verticalAlignment = Alignment.CenterVertically
     ) {
         OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
+            state = textState,
             modifier = Modifier.weight(1f),
             placeholder = { Text(text = "메시지를 입력하세요", fontSize = 13.sp) },
-            singleLine = true
+            lineLimits = TextFieldLineLimits.SingleLine
         )
 
         Spacer(modifier = Modifier.width(8.dp))
 
         IconButton(
-            onClick = { text = "" },
+            onClick = { textState.clearText() },
             modifier = Modifier.background(Color(0xFF6200EE), CircleShape)
         ) {
             Icon(

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
@@ -126,16 +127,17 @@ fun UITestExampleUI(onBackEvent: () -> Unit) {
         }
 
         // 세 번째 테스트 후 코드 구현
-        var firstNumber by remember { mutableStateOf("") }
-        var secondNumber by remember { mutableStateOf("") }
+        val firstNumberState = rememberTextFieldState()
+        val firstNumber = firstNumberState.text.toString()
+        val secondNumberState = rememberTextFieldState()
+        val secondNumber = secondNumberState.text.toString()
         var result by remember { mutableStateOf("") }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         // 숫자 입력 필드들
         OutlinedTextField(
-            value = firstNumber,
-            onValueChange = { firstNumber = it },
+            state = firstNumberState,
             label = { Text("첫 번째 숫자") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier
@@ -161,8 +163,7 @@ fun UITestExampleUI(onBackEvent: () -> Unit) {
         Spacer(modifier = Modifier.height(8.dp))
 
         OutlinedTextField(
-            value = secondNumber,
-            onValueChange = { secondNumber = it },
+            state = secondNumberState,
             label = { Text("두 번째 숫자") },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier

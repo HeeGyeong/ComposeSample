@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.byValue
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -63,8 +66,11 @@ fun RoomFtsSearchExampleUI(onBackEvent: () -> Unit) {
     val docDao = remember { db.docDao() }
     val ftsDao = remember { db.docFtsDao() }
 
-    var seedSize by remember { mutableStateOf("5000") }
-    var query by remember { mutableStateOf("kotlin") }
+    // 숫자만 · 최대 6자 — 값 기반 onValueChange 필터를 InputTransformation 으로(사용자 입력에만 적용)
+    val seedSizeState = rememberTextFieldState("5000")
+    val seedSize = seedSizeState.text.toString()
+    val queryState = rememberTextFieldState("kotlin")
+    val query = queryState.text.toString()
     var rowCount by remember { mutableIntStateOf(0) }
     var likeResult by remember { mutableStateOf<SearchResult?>(null) }
     var matchResult by remember { mutableStateOf<SearchResult?>(null) }
@@ -109,8 +115,8 @@ fun RoomFtsSearchExampleUI(onBackEvent: () -> Unit) {
             Text("현재 행 수: $rowCount", fontSize = 13.sp)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(
-                value = seedSize,
-                onValueChange = { seedSize = it.filter { c -> c.isDigit() }.take(6) },
+                state = seedSizeState,
+                inputTransformation = InputTransformation.byValue { _, proposed -> proposed.filter { c -> c.isDigit() }.take(6) },
                 label = { Text("시드 행 수 (최대 100000)") },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
@@ -142,8 +148,7 @@ fun RoomFtsSearchExampleUI(onBackEvent: () -> Unit) {
 
         SectionCardFts(title = "검색 실행") {
             OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
+                state = queryState,
                 label = { Text("검색어 (FTS 는 'kotl*' 같은 prefix 지원)") },
                 modifier = Modifier.fillMaxWidth()
             )

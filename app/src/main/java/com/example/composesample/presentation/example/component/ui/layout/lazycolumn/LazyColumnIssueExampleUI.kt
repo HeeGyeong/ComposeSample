@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -58,6 +59,6 @@ fun InputBoxContent() {
         modifier = Modifier
             .fillMaxWidth()
             .fillMaxHeight(),
-        value = "", onValueChange = {}
+        state = rememberTextFieldState()
     )
 }

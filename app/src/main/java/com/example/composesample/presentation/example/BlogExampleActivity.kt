@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.OutlinedTextField
@@ -35,6 +37,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreProvider
 import androidx.compose.runtime.getValue
@@ -360,10 +364,17 @@ private fun SearchTextField(
     onSearchTextChange: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // 검색어의 원본은 ViewModel(StateFlow). 칸은 처음 값만 받아 TextFieldState 로 들고, 입력은 snapshotFlow 로 올린다
+    // (값 기반 OutlinedTextField 는 material3 1.6.0-alpha02 부터 deprecated — DEPRECATION-114-01). 처음 내보내는 값은 같은 문자열이라
+    // StateFlow 가 걸러 낸다
+    val state = rememberTextFieldState(searchText)
+    val latestOnSearchTextChange by rememberUpdatedState(onSearchTextChange)
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect { latestOnSearchTextChange(it) }
+    }
     OutlinedTextField(
+        state = state,
         modifier = modifier.height(52.dp),
-        value = searchText,
-        onValueChange = onSearchTextChange,
         placeholder = {
             Text(text = "제목 · 설명으로 검색", color = Color.Black)
         },
@@ -380,7 +391,7 @@ private fun SearchTextField(
             focusedTextColor = Color.Black,
             unfocusedTextColor = Color.Black,
         ),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
     )
 }
 

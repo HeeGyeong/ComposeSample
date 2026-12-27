@@ -41,7 +41,10 @@ package com.example.composesample.presentation.example.component.ui.layout.adapt
  *   - viewingDistance : Near(폰·태블릿) / Medium(자동차) / Far(TV)
  *   - hasCamera / hasMicrophone : Boolean
  * - mediaQuery { }        : 질의를 즉시 평가해 Boolean 반환. 람다가 읽은 값이 바뀌면 호출한 쪽이 리컴포지션
- * - derivedMediaQuery { } : derivedStateOf 로 감싼 State<Boolean> 반환. 결과가 뒤집힐 때만 리컴포지션
+ * - computedMediaQuery { } : computedStateOf 로 감싼 State<Boolean> 반환. 결과가 뒤집힐 때만 리컴포지션
+ *   (Compose 1.14.0-alpha02 에서 derivedMediaQuery { } — derivedStateOf, 값 캐시 — 가 ReplaceWith("computedMediaQuery(query)") 로
+ *   deprecated. computedStateOf(runtime, @StateFactoryMarker · 실험 표시 없음)는 캐시하지 않고 읽을 때마다 다시 계산하지만
+ *   결과가 정책상 같으면 읽은 쪽을 무효화하지 않는다 — 4번 카드는 DEPRECATION-114-01(2026-12-24)에서 옮김)
  * - 두 함수 모두 LocalUiMediaScope 를 consume 하므로, 이 CompositionLocal 이 제공돼야만 동작한다.
  *
  * 활성화(이 API 를 쓸 때 가장 먼저 막히는 지점):
@@ -57,7 +60,12 @@ package com.example.composesample.presentation.example.component.ui.layout.adapt
  *
  * 테스트/프리뷰:
  * - UiMediaScope 는 인터페이스라 직접 구현해 CompositionLocalProvider 로 갈아끼울 수 있다.
- *   예제의 mediaQuery/derivedMediaQuery 비교 카드가 이 방식으로 창 폭을 시뮬레이션한다.
+ *   예제의 mediaQuery/computedMediaQuery 비교 카드가 이 방식으로 창 폭을 시뮬레이션한다.
+ * - 제공 지점 함정(2026-12-24 에뮬 실측으로 발견): CompositionLocalProvider 를 부른 스코프가 무효화돼 다시 돌면
+ *   runtime 의 startProvider 가 providers 맵을 새로 만들고 providersInvalid 를 켜(skipping 이 false 라서) 그 안의 자식은
+ *   인자가 같아도 건너뛰지 못한다. 비교 카드는 처음에 Provider 를 슬라이더 값 · 카운터 글자를 읽는 카드 본문에 두어
+ *   기준선 한쪽에서 mediaQuery 30 / computedMediaQuery 30(derivedMediaQuery 판 32 / 32)으로 차이가 안 보였다 →
+ *   제공 지점을 인자가 모두 같은 SimulatedQueryProbes 로 떼어 해결. 질의 차이를 보이려면 Provider 위 스코프를 조용히 둘 것.
  * - 이때 windowWidth 는 값이 아니라 getter 로 둬야 질의 시점에 스냅샷 상태를 읽는다.
  *
  * AdaptiveLayout(WindowSizeClass) 예제와의 차이:
