@@ -119,7 +119,7 @@ class TextInputMigrationTest {
     fun RichContent_빈_칸에만_안내_문구가_보인다() {
         rule.setContent { RichContentTextInputExampleUI(onBackEvent = {}) }
         val list = rule.onNode(hasScrollToNodeAction())
-        list.performScrollToNode(hasText("receiveContent 적용 TextField"))
+        list.performScrollToNode(hasText("contentReceiver 적용 TextField"))
         rule.onNodeWithText("텍스트 입력 또는 이미지 붙여넣기...").assertExists()
         rule.onNode(hasSetTextAction()).performTextInput("hi")
         rule.waitForIdle()
