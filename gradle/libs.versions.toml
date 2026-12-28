@@ -424,7 +424,12 @@ koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koinComp
 # 핫 리로드가 오동작하면 2.1.0 으로 IDE 플러그인과 함께 내릴 것 (상세: ComposeHotReloadGuide.md).
 # 2026-12-23 2.4.1 → 2.4.2(DEP-CURRENCY-59 사용자 승인, 2026-12-16 발행): 기준 클래스를 처음 실행할 때 읽어 시작 직후 debug Java 힙 218MB → 5MB ·
 #   JDK 21 typeSwitch 해석(노트 기준 — jvmTarget 17 고정은 유지) · 런타임 ASM 9.11.1. 제외 목록은 계속 필요. IDE 플러그인도 2.4.2 로 맞출 것.
-hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version = "2.4.2" }
+# 2026-12-28 2.4.2 → 2.4.3(DEP-CURRENCY-62 사용자 승인, 2026-12-24 발행): 로컬 단위 테스트가 인터프리터 없이 돈다(클래스는 여전히
+#   재작성된 것 — 예전처럼 인터프리터로 돌리려면 -Photswan.unitTestBaseline=true, 제외 목록 점검은 이걸로) · 플러그인 ASM 이 빌드 전체의
+#   ASM 을 9.11.1 로 올리던 것이 사라져 AGP 의 9.9 그대로 · Activity 가 없는 프로세스(:remote · :isolated 서비스)에서는 HotSwan 을 시작하지
+#   않는다 · 제외한 클래스의 재정의 메서드를 바르게 부른다. 요약 줄 · release APK 는 그대로, 제외 목록은 계속 필요.
+#   compiledUntilEdited(매 프레임 코드를 편집 전까지 컴파일된 채로)는 기본 꺼짐 — 켜지 않았다. IDE 플러그인도 2.4.3 으로 맞출 것.
+hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version = "2.4.3" }
 
 [libraries]
 # Core-dependencies

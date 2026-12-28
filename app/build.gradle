@@ -1,7 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    // Compose Hot Reload(HotSwan) 2.4.2(2026-12-23 상향, 2.0.0 으로 재활성화) — 변환 태스크는 debug 빌드에만 붙는다(release 태스크 그래프에는 없음).
+    // Compose Hot Reload(HotSwan) 2.4.3(2026-12-28 상향, 2.0.0 으로 재활성화) — 변환 태스크는 debug 빌드에만 붙는다(release 태스크 그래프에는 없음).
     // 1.2.1 이 Kotlin 2.4.0 컴파일러 확장 등록 API 와 충돌해(ClassCastException) 2026-06-16 부터 주석 처리했던 줄을
     // 2026-09-15 2.0.0 으로 재활성화했다. 2.0 공식 요구는 AGP 9.x — 2026-09-29 AGP 9.4.1 상향으로 공식 지원 범위 안에 들어왔다
     // (SKIPPED 42개 목록 상향 전후 동일 + 실기기 logcat "HotSwanV2: v2 server listening" 확인).
@@ -38,6 +38,9 @@ android {
 }
 
 // HotSwan(debug 핫 리로드)에서 뺄 클래스 — 실행 결과가 release 와 달라지는 것들(실기기 실측, ComposeHotReloadGuide.md)
+// 2.4.3 부터 testDebugUnitTest 는 인터프리터 없이 돈다 — 아래에서 '단위 테스트에서 재현'한 항목(리플렉션 · checked 예외 감싸기)은
+//   -Photswan.unitTestBaseline=true 를 줘야 재현된다(Power-Assert 의 NotImplementedError 는 재작성된 본문 탓이라 기본 실행에서도 난다).
+//   기기의 debug 앱은 여전히 인터프리터로 돌아 모두 계속 뺀다(2026-12-28 실측: 제외 없이 기본 1/590 · 플래그 9/590 실패).
 // Power-Assert 와 함께 쓸 때의 두 가지 문제:
 // - PowerAssertChecksKt: @PowerAssert 함수 안의 PowerAssert.explanation 은 Power-Assert 플러그인이 바꿔 넣는 intrinsic 인데,
 //   HotSwan 이 실행하는 본문에는 그 치환이 없어 원래 스텁이 불려 NotImplementedError 가 난다(JVM 단위 테스트도 동일).

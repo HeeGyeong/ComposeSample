@@ -1,6 +1,6 @@
 # Compose Hot Reload (HotSwan) Guide
 
-> ## Current Status — Enabled on `main` with HotSwan 2.4.2 (re-enabled 2026-09-15 on 2.0.0, patched 2026-09-22, 2.1.0 on 2026-10-01, 2.4.1 on 2026-12-10, 2.4.2 on 2026-12-23)
+> ## Current Status — Enabled on `main` with HotSwan 2.4.3 (re-enabled 2026-09-15 on 2.0.0, patched 2026-09-22, 2.1.0 on 2026-10-01, 2.4.1 on 2026-12-10, 2.4.2 on 2026-12-23, 2.4.3 on 2026-12-28)
 >
 > **History.** From 2026-06-16 to 2026-09-15 the plugin line in `app/build.gradle` was commented out, because
 > hotswan-compiler 1.2.1 broke the Kotlin 2.4.0 compiler:
@@ -56,6 +56,33 @@
 > The debug APK now also carries D8 API stubs for framework classes newer than minSdk (`SYNTHETIC`, `<clinit>` throws
 > `NoClassDefFoundError`); they are unrelated to HotSwan and the release APK is unchanged.
 >
+> **2.4.2 → 2.4.3 (2026-12-28, DEP-CURRENCY-62, approved by the user).** A fix release (2026-12-24). Checks run before
+> committing (Kotlin 2.5.0, Pixel 8 API 36 emulator):
+> - Resolution changes only the three HotSwan coordinates (`interpreter-runtime` / `-core` / `protocol`) in the debug
+>   configurations, and the release APK is byte-identical (1,574 entries, same CRCs and size)
+> - **HotSwan's ASM no longer replaces AGP's.** In `buildEnvironment`, 2.4.2 lifted every `org.ow2.asm` module of the build
+>   to 9.11.1; on 2.4.3 they resolve to the 9.9 that AGP asks for
+> - The summary line is identical: `8390/15860 methods rewritten on 1503 user classes (7470 skipped); 1161/1922 _INTERP
+>   siblings emitted`
+> - **Local unit tests run without the interpreter.** `packageDebugUnitTestInterpBaseline` no longer runs and
+>   `testDebugUnitTest` passes 590 of 590 as before; the slowest interpreted cases got faster (`A2uiDemoScriptTest` 1.32 s →
+>   0.08 s, `RibbonPathTest` 0.37 s → 0.02 s). The test classpath still holds the rewritten classes — only the interpreter
+>   is gone. `-Photswan.unitTestBaseline=true` brings it back; instrumented tests on a device are still interpreted
+> - **The exclusions are still needed.** With every `exclude(...)` commented out, the default run fails 1 of 590 (Power-Assert's
+>   `NotImplementedError`, so that one comes from the rewritten body rather than the interpreter) and the run with
+>   `-Photswan.unitTestBaseline=true` 9 of 590 — the same kinds as on 2.4.2 (reflection 5, wrapped checked exceptions 3,
+>   Power-Assert 1). The debug app on the device still runs interpreted, so the interpreter-only cases still apply there; to
+>   reproduce one of them in a JVM test, pass the flag
+> - **Service processes no longer start HotSwan.** Opening the multi-process example (`:remote` and `:isolated` services):
+>   on 2.4.2 `:remote` started a second reload server (`v2 server listening on 127.0.0.1:8602 (port file written)`, after the
+>   main process's 8601) and the app's port file then read 8602, and `:isolated` logged `HOT RELOAD IS OFF … EACCES` among 37
+>   HotSwan lines. On 2.4.3 both log once that HotSwan starts only in a process hosting one of the app's Activities, and the
+>   port file keeps the main process's 8601. No crash on either version
+> - Full render audit before/after: 232/232 screens, identical sizes, no crash
+> - Not adopted: `compiledUntilEdited` (new in 2.4.3, off by default — per-frame code stays compiled until it is edited)
+>
+> No hot reload was performed: no HotSwan IDE plugin is installed in Android Studio on this machine. Install the 2.4.3 one first.
+>
 > **2.4.1 → 2.4.2 (2026-12-23, DEP-CURRENCY-59, approved by the user).** A fix-only release (2026-12-16). Checks run before
 > committing (Kotlin 2.5.0, Pixel 8 API 36 emulator; both sides on core 1.20.0):
 > - Resolution changes only the five HotSwan coordinates and the ASM they bring (9.7.1 → 9.11.1) in the debug configurations;
@@ -72,7 +99,7 @@
 > - The notes say `SwitchBootstraps.typeSwitch` is now evaluated. That was not measured here and the bytecode target stays at
 >   17 (see "What the interpreter cannot execute" below)
 >
-> No hot reload was performed: no HotSwan IDE plugin is installed in Android Studio on this machine. Install the 2.4.2 one first.
+> No hot reload was performed: no HotSwan IDE plugin is installed in Android Studio on this machine. Install the matching IDE plugin first.
 >
 > **2.1.0 → 2.4.1 (2026-12-10, DEP-CURRENCY-49, approved by the user).** The Android-relevant notes since 2.1.0: 2.2.0 stops
 > putting HotSwan into release builds and profileable builds (this project only ever applied it to debug, so the release
@@ -229,7 +256,9 @@ The interpreter runs an ordinary (non-inline, non-suspend) Kotlin lambda as a `j
 lambda, `Proxy` wraps it in `java.lang.reflect.UndeclaredThrowableException`. Any caller that catches the checked type
 misses it. Debug builds only — the release variant has no HotSwan transform. A JVM unit test is affected too when the
 lambda lives in app code: `testDebugUnitTest` runs the debug variant's transformed classes (measured 2026-10-12 with
-`OriginFailoverTest`, see below); only lambdas written in the test sources themselves are left alone.
+`OriginFailoverTest`, see below); only lambdas written in the test sources themselves are left alone. Since HotSwan 2.4.3
+(2026-12-28) `testDebugUnitTest` runs without the interpreter, so the wrapping reproduces in a JVM test only with
+`-Photswan.unitTestBaseline=true` (the debug app on the device still runs interpreted).
 
 Where it bites: `runInterruptible { Thread.sleep(…) }`. When the coroutine is cancelled, the thread is interrupted and
 `Thread.sleep` throws `InterruptedException`. `runInterruptible` is supposed to catch that and turn it into a
@@ -822,11 +851,11 @@ Two consequences worth knowing:
 
 ## Version Requirements
 
-- **HotSwan 2.4.x (current: 2.4.2):** adds Kotlin 2.5.0 (2.3.21+ keep working, per the 2.3.0 notes), AGP 9.x, device API 28+ — runs here on Kotlin 2.5.0 (2.4.21 until 2026-12-11) / AGP 9.5.3 / Gradle 9.9.4 (see "Current Status")
+- **HotSwan 2.4.x (current: 2.4.3):** adds Kotlin 2.5.0 (2.3.21+ keep working, per the 2.3.0 notes), AGP 9.x, device API 28+ — runs here on Kotlin 2.5.0 (2.4.21 until 2026-12-11) / AGP 9.5.3 / Gradle 9.9.4 (see "Current Status")
 - **HotSwan 2.0.x–2.1.x:** Kotlin 2.3.x–2.4.x, AGP 9.x (official), IntelliJ IDEA / Android Studio 2025.1+, device API 28+ — fails on Kotlin 2.5.0 (`NoSuchMethodError` on `IrPluginContext.getMessageCollector()`)
 - **HotSwan 1.3.5–1.3.7:** Kotlin 2.4.0 or later (projects on Kotlin 2.2.x–2.3.x should stay on 1.3.4)
 - **HotSwan 1.2.1:** Kotlin 2.3.x — fails at compiler-extension registration on Kotlin 2.4.0
-- The Gradle plugin adds its runtime dependency and the required compiler flags itself — no extra dependency is needed. The only configuration block in this project is the `hotSwanCompiler { exclude(...) }` list (Power-Assert and the other cases above; still needed on 2.4.2)
+- The Gradle plugin adds its runtime dependency and the required compiler flags itself — no extra dependency is needed. The only configuration block in this project is the `hotSwanCompiler { exclude(...) }` list (Power-Assert and the other cases above; still needed on 2.4.3)
 
 ## Installation (Gradle setup already applied to the project)
 
@@ -838,7 +867,7 @@ Two consequences worth knowing:
 **libs.versions.toml:**
 ```toml
 [plugins]
-hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version = "2.4.2" }
+hotswan-compiler = { id = "com.github.skydoves.compose.hotswan.compiler", version = "2.4.3" }
 ```
 
 **root build.gradle:**
@@ -858,7 +887,7 @@ alias(libs.plugins.hotswan.compiler)
 
 ## Notes
 
-- **The IDE and Gradle plugin versions must match** (current Gradle plugin: 2.4.2)
+- **The IDE and Gradle plugin versions must match** (current Gradle plugin: 2.4.3)
 - When you update the IDE plugin, also change the version in `libs.versions.toml`
 - Structural changes (class hierarchy changes, adding interfaces, etc.) may require an app restart
 - Hot Reload is a development convenience tool and does not affect the final build — its tasks are absent from the release task graph
