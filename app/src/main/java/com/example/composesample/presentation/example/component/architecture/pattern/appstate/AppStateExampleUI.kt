@@ -1,6 +1,7 @@
 package com.example.composesample.presentation.example.component.architecture.pattern.appstate
 
 import androidx.appstate.statestore.StateStore
+import androidx.appstate.transform.listener
 import androidx.appstate.transform.transform
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +24,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,7 +42,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 /*
- * AppState(#163) — androidx.appstate 1.0.0-alpha02. Compose runtime 을 UI 밖 상태 계층으로 쓰는 StateStore · transform 과
+ * AppState(#163) — androidx.appstate 1.0.0-alpha05(DEP-CURRENCY-60 에서 alpha02 → alpha05). Compose runtime 을 UI 밖 상태 계층으로 쓰는 StateStore · transform 과
  * DataStore 동기화를 시나리오 함수(AppStateLab.kt)로 재고, 위쪽 라이브 카드에서는 화면 둘이 한 StateStore 를 나눠 쓰는 모양을 보인다.
  */
 
@@ -64,7 +66,7 @@ fun AppStateExampleUI(onBackEvent: () -> Unit) {
         item { VersionCard() }
         item { LiveStoreCard(store) }
         item { KeyIdentityCard() }
-        item { AutoClearCard() }
+        item { ResetCard() }
         item { TierBranchCard() }
         item { PersistenceCard() }
         item { TestingCard() }
@@ -86,7 +88,7 @@ private fun Header(onBackEvent: () -> Unit) {
         }
         Column {
             Text("AppState — StateStore · Transform", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Body)
-            Text("androidx.appstate 1.0.0-alpha02 · UI 밖에서 도는 Compose runtime", fontSize = 12.sp, color = Muted)
+            Text("androidx.appstate 1.0.0-alpha05 · UI 밖에서 도는 Compose runtime", fontSize = 12.sp, color = Muted)
         }
     }
 }
@@ -94,17 +96,42 @@ private fun Header(onBackEvent: () -> Unit) {
 /** 잰 기기 — 카드의 '잰 것' 문구 */
 private const val MEASURED_ON = "Pixel 8 API 36 에뮬 debug · JVM 단위 테스트 같은 결과"
 
+/** ② 카드 '잰 것' */
+private val RESET_FACTS = arrayOf(
+    "alpha04 에서 autoClearKey 가 빠졌다 — 문서는 listener 안 LaunchedEffect(userId) 에서 기본값을 다시 쓰라고 한다. 같은 모양이라도 조건에 따라 결과가 갈렸다.",
+    "EveryChange: LaunchedEffect 는 listener 가 처음 컴포즈될 때도 한 번 돈다 → 다시 켠 앱의 복원된 장바구니를 바로 비웠고([]), 손님이 담은 [귤] 도 carol 로그인에서 사라졌다.",
+    "LogoutOnly(문서 예 userId == null): alice → bob 처럼 null 을 거치지 않는 전환에선 안 비워져 alice 의 [복원된 상품, 사과] 가 bob 에게 갔다. 손님 장바구니는 로그인 뒤에도 남는다.",
+    "UserLeft(이전 사용자를 remember 해 '로그인했던 사람이 떠날 때만'): 복원은 그대로 · bob 은 빈 장바구니 · 손님 [귤] 은 carol 로 넘어감. 위 라이브 카드가 이 함수를 쓴다.",
+    "비워도 CartKey 는 keys 에 남는다(StateStore 는 항목을 빼지 않는다 — 읽던 State 가 끊기지 않게). Recomposer 는 키 수와 상관없이 listener 하나에 하나(alpha02 의 자동 정리는 정리 안 된 키마다 하나가 남았다), scope 를 닫으면 0."
+)
+
+/** ④ 카드 '잰 것' */
+private val PERSIST_FACTS = arrayOf(
+    "로그아웃(프로필 null)은 여전히 파일에 안 쓰인다 — value != null 일 때만 쓴다(alpha02 와 같음). 2회차에 '민지' 가 되살아났다.",
+    "기본값으로 되돌린 장바구니(빈 목록)는 6ms 뒤 파일에 쓰였고 2회차에도 [] — 쓰기 조건이 '마지막으로 읽거나 쓴 값과 다름' 이라서다. 저장된 적 없는 키의 기본값은 쓰지 않는다(lastSynced 가 기본값에서 시작 — 소스).",
+    "복원은 키가 저장소에 들어온 뒤(누가 store[key] 로 읽은 뒤) 키마다 한 번 — 처음엔 기본값 'system', 5ms 뒤 'dark'. 아무도 읽지 않은 키는 복원되지 않는다.",
+    "3회차: 켜자마자 쓴 'light' 를 복원이 'dark' 로 덮었다 — 키의 복원(LaunchedEffect(Unit))이 파일 값을 조건 없이 set 하고, 복원 전엔 쓰기를 막는다. alpha02 에선 JVM 에서 한 번 'light' 가 남아(순서 경쟁) 단언이 흔들렸다.",
+    "저장 이름은 PersistToDataStore.name — 키 class 이름 · 패키지 · R8 과 상관없어졌다(alpha02 는 qualifiedName). 파일은 {name: 값 JSON 문자열} 맵 하나라 값이 한 번 더 이스케이프된다.",
+    "값 타입은 키가 준 KSerializer 로 다룬다 — kotlin-reflect 가 release 해석 그래프에서 빠졌다(372 → 371좌표). alpha02 는 allSupertypes 로 찾아 새 프로세스 첫 호출 91.6ms 가 들었다."
+)
+
 @Composable
 private fun VersionCard() {
-    LabCard(title = "왜 alpha02 인가") {
+    LabCard(title = "alpha02 → alpha05 에서 바뀐 것") {
         Note(
-            "alpha03(2026-11-18)의 transform 은 compose runtime-saveable 1.14.0-alpha01 · savedstate 1.6.0-alpha05 를 요구한다. 넣어 보니 앱 전체 해석이 " +
-                "Compose runtime 묶음 9좌표 1.13.0 → 1.14.0-alpha01 · savedstate 1.5.0 → 1.6.0-alpha06 · collection 1.6.0 → 1.7.0 으로 끌어올려졌다. " +
-                "이 예제는 그 대신 끌어올림이 없는 alpha02 를 쓴다(대신 kotlin-reflect 2.3.20 이 새로 들어온다). " +
-                "단 2026-12-24 부터 앱 전체가 이미 Compose 1.14.0-alpha02 · savedstate 1.6.0-alpha07 · collection 1.7.0 이다(material3 1.6.0-alpha02, #200) — " +
-                "이 이유는 지금 없다. alpha04 의 transform 은 runtime-saveable 1.14.0-alpha02 를 요구해 지금 앱과 맞고, alpha05 는 1.14.0-alpha03 을 요구한다. " +
-                "올릴지는 API 가 바뀌어 따로 정한다. " +
-                "alpha03 에서 바뀐 점 — PersistToDataStore<T> 가 이름 · KSerializer 를 직접 줘 리플렉션 제거, transform 안 rememberSaveable 용 SavedStateContainer, RunnableTransformScope.run — 은 가이드에 적었다."
+            "alpha03(11-18): PersistToDataStore<T> 가 저장 이름(name)과 KSerializer 를 키에서 직접 받는다 — alpha02 의 qualifiedName + kotlin-reflect 가 빠졌다. " +
+                "transform 람다 안 rememberSaveable 용 SavedStateContainer, 직접 돌리는 RunnableTransformScope.run 이 생겼다."
+        )
+        Note(
+            "alpha04(12-02): StateStoreKey 의 autoClearKey · shouldClearState 와 setState 의 자동 정리가 지워졌다. " +
+                "다른 키에 따라 비우는 일은 listener 로 트리거 키를 지켜보다 기본값을 다시 쓰는 것으로 직접 한다(② 카드)."
+        )
+        Note(
+            "alpha05(12-16): getState · setState · updateState 가 Map 모양의 get(store[key]) · set(store[key] = v) · put(이전 값 반환) · getOrPut · update · contains(in) 로 바뀌었다. " +
+                "StateStore 는 항목을 빼지 않는다(읽던 State 가 끊기지 않게) — 지우는 대신 기본값을 쓴다. 초기값 없는 launchTransform 오버로드 · RunnableTransformScope(dispatcher) 생성자가 생겼다."
+        )
+        Note(
+            "왜 지금: alpha03 이 끌어올리던 Compose 1.14 알파를 앱 전체가 이미 쓴다(1.14.0-alpha03, DEP-CURRENCY-61). alpha05 의 transform 이 요구하는 runtime-saveable 1.14.0-alpha03 과 같아 해석이 더 오르지 않는다."
         )
     }
 }
@@ -115,32 +142,36 @@ private fun VersionCard() {
 private fun LiveStoreCard(store: StateStore) {
     // transform(컴포저블 오버로드) — 이 화면의 코루틴 scope 에 묶인 헤드리스 컴포지션이 등급을 읽어 정책을 만든다
     val policy by transform(initialValue = "준비 전") {
-        when (val tier = store.getState(TierKey).value) {
+        when (val tier = store[TierKey].value) {
             Tier.Free -> "광고 + 저화질 (${tier.name})"
             Tier.Premium -> "광고 없음 · 고화질 (${tier.name})"
         }
     }
+    // 사용자가 바뀌면 장바구니 비우기 — alpha04 에서 autoClearKey 가 빠져 listener 를 직접 띄운다(② 의 UserLeft 와 같은 함수)
+    LaunchedEffect(store) {
+        listener { CartResetOnUserChange(store, ResetPolicy.UserLeft) }
+    }
     LabCard(title = "라이브 — 두 화면이 한 StateStore 를 읽는다") {
         Note("위 줄은 '설정 화면', 아래 줄은 '플레이어 화면' 이라고 생각한다. 둘은 서로를 모르고 같은 store 와 키만 안다.")
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = { store.setState(TierKey, Tier.Free) }) { Text("Free", fontSize = 12.sp) }
-            OutlinedButton(onClick = { store.setState(TierKey, Tier.Premium) }) { Text("Premium", fontSize = 12.sp) }
-            OutlinedButton(onClick = { store.updateState(VisitCountKey) { it + 1 } }) { Text("방문 +1", fontSize = 12.sp) }
+            OutlinedButton(onClick = { store[TierKey] = Tier.Free }) { Text("Free", fontSize = 12.sp) }
+            OutlinedButton(onClick = { store[TierKey] = Tier.Premium }) { Text("Premium", fontSize = 12.sp) }
+            OutlinedButton(onClick = { store.update(VisitCountKey) { it + 1 } }) { Text("방문 +1", fontSize = 12.sp) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedButton(onClick = { store.setState(UserIdKey, "alice") }) { Text("alice", fontSize = 12.sp) }
-            OutlinedButton(onClick = { store.setState(UserIdKey, "bob") }) { Text("bob", fontSize = 12.sp) }
-            OutlinedButton(onClick = { store.updateState(CartKey) { it + "상품${it.size + 1}" } }) { Text("장바구니 +1", fontSize = 12.sp) }
+            OutlinedButton(onClick = { store[UserIdKey] = "alice" }) { Text("alice", fontSize = 12.sp) }
+            OutlinedButton(onClick = { store[UserIdKey] = "bob" }) { Text("bob", fontSize = 12.sp) }
+            OutlinedButton(onClick = { store.update(CartKey) { it + "상품${it.size + 1}" } }) { Text("장바구니 +1", fontSize = 12.sp) }
         }
         Mono(
             "플레이어: ${policy}\n" +
-                "방문 ${store.getState(VisitCountKey).value} · 사용자 ${store.getState(UserIdKey).value ?: "손님"}\n" +
-                "장바구니 ${store.getState(CartKey).value}\n" +
+                "방문 ${store[VisitCountKey].value} · 사용자 ${store[UserIdKey].value ?: "손님"}\n" +
+                "장바구니 ${store[CartKey].value}\n" +
                 "store.keys ${store.keys.map { it::class.simpleName }}"
         )
         Note(
-            "장바구니는 autoClearKey = UserIdKey — 사용자를 바꾸면 빠진다. 단 이 카드는 장바구니를 늘 읽고(getState) 있어서, " +
-                "'장바구니 +1' 이 첫 setState 가 아니게 되면 감시가 안 걸린다(아래 ② 의 ReadFirst)."
+            "장바구니는 이 화면이 띄운 listener 가 비운다 — 로그인했던 사람이 바뀌면 빈 목록으로(손님 → 로그인은 그대로). " +
+                "비워도 CartKey 는 store.keys 에 남는다(StateStore 는 항목을 빼지 않는다)."
         )
     }
 }
@@ -156,13 +187,14 @@ private fun KeyIdentityCard() {
                 "object VisitCountKey : StateStoreKey<Int>(0)\n" +
                 "// 인스턴스마다 다른 키\n" +
                 "class VisitCountClassKey : StateStoreKey<Int>(0)\n\n" +
-                "store.setState(VisitCountKey, 3)\n" +
-                "store.setState(VisitCountClassKey(), 3)\n" +
-                "store.getState(VisitCountClassKey()).value // ?"
+                "store[VisitCountKey] = 3\n" +
+                "store[VisitCountClassKey()] = 3\n" +
+                "VisitCountClassKey() in store   // ?\n" +
+                "store[VisitCountClassKey()].value // ?"
         )
         RunButton("실행", tag = "runKeyIdentity") { result = runKeyIdentity() }
         result?.let {
-            Mono("object 키 다시 읽기 ${it.objectRead} · class 키 새 인스턴스로 읽기 ${it.classRead} · store.keys ${it.keyCount}개")
+            Mono("object 키 다시 읽기 ${it.objectRead} · 새 인스턴스 in ${it.freshInStore} · 새 인스턴스로 읽기 ${it.classRead} · store.keys ${it.keyCount}개")
         }
         Facts(
             "object 키 3 · class 키 새 인스턴스 0 · keys 3 — StateStore 는 키를 SnapshotStateMap 의 키로 쓰고, StateStoreKey 는 equals 를 고치지 않은 open class 다. " +
@@ -171,39 +203,39 @@ private fun KeyIdentityCard() {
     }
 }
 
-// ==================== ② 자동 정리 ====================
+// ==================== ② 사용자가 바뀌면 비우기 ====================
 
 @Composable
-private fun AutoClearCard() {
+private fun ResetCard() {
     val scope = rememberCoroutineScope()
-    var results by remember { mutableStateOf<List<AutoClearResult>>(emptyList()) }
+    var results by remember { mutableStateOf<List<ResetResult>>(emptyList()) }
     var running by remember { mutableStateOf(false) }
-    LabCard(title = "② autoClearKey — 사용자가 바뀌면 장바구니 지우기") {
+    LabCard(title = "② 사용자가 바뀌면 장바구니 비우기 — autoClearKey 대신 listener") {
         Code(
-            "object CartKey : StateStoreKey<List<String>>(\n" +
-                "    emptyList(), autoClearKey = UserIdKey)\n" +
-                "// 첫 setState 때 감시를 걸고 그때의 UserIdKey 값을 기억한다"
+            "scope.launch {\n" +
+                "  listener {\n" +
+                "    val userId by store[UserIdKey]\n" +
+                "    LaunchedEffect(userId) {\n" +
+                "      if (/* 조건 */) store[CartKey] = CartKey.defaultValue\n" +
+                "    } } }\n" +
+                "// 조건: 매번 · userId == null(문서 예) · 이전 사용자 != null && != userId"
         )
-        RunButton(if (running) "실행 중…" else "네 경우 실행", tag = "runAutoClear", enabled = !running) {
+        RunButton(if (running) "실행 중…" else "세 조건 실행", tag = "runReset", enabled = !running) {
             running = true
             scope.launch {
-                results = AutoClearCase.entries.map { runAutoClear(it) }
+                results = ResetPolicy.entries.map { runReset(it) }
                 running = false
             }
         }
         results.forEach { r ->
             Mono(
-                "${r.case.name}: ${r.case.label}\n  → ${if (r.cleared) "지워짐(${r.clearedAfterMillis}ms)" else "남음 ${r.cartAfter}"} · 남은 Recomposer +${r.leftoverRecomposers}",
-                color = if (r.case == AutoClearCase.ReadFirst || r.case == AutoClearCase.SameUser) Warn else Body
+                "${r.policy.name}: ${r.policy.label}\n" +
+                    r.steps.joinToString("\n") { "  ${it.action} → ${it.cart}" } +
+                    "\n  keys 에 남음 ${r.cartStillInKeys} · Recomposer +${r.recomposersWhileListening} → 닫은 뒤 +${r.recomposersAfter}",
+                color = if (r.policy == ResetPolicy.UserLeft) Body else Warn
             )
         }
-        Facts(
-            "Plain 8ms(JVM 3ms) 뒤 지워짐. ReadFirst 는 안 지워진다 — getState 가 기본값으로 키를 먼저 넣으면 setState 의 '처음 넣을 때만 감시' 조건(!contains)이 거짓이 된다. " +
-                "위 라이브 카드가 바로 이 상태라 사용자를 바꿔도 장바구니가 남는다.",
-            "Guest(null → alice)는 5ms 뒤 지워진다 — 감시는 첫 setState 때의 값과 비교하므로 손님 장바구니를 로그인 뒤로 넘기려면 이 방식은 안 맞다.",
-            "SameUser 는 남고 Recomposer 하나가 남는다 — 감시는 Dispatchers.Unconfined · SupervisorJob scope 의 헤드리스 컴포지션이라, 정리되기 전까지 store 와 함께 " +
-                "Recomposer.runningRecomposers 에 계속 남는다. 키마다 하나씩이다."
-        )
+        Facts(*RESET_FACTS)
     }
 }
 
@@ -218,13 +250,13 @@ private fun TierBranchCard() {
         Code(
             "// 헤드리스 컴포지션\n" +
                 "transform(\"준비 전\", scope) {\n" +
-                "  when (store.getState(TierKey).value) {\n" +
+                "  when (store[TierKey].value) {\n" +
                 "    Free -> \"광고 + 저화질\"\n" +
                 "    Premium -> {\n" +
                 "      // 이 분기에 있을 때만 수집\n" +
                 "      val q by quality.collectAsState()\n" +
                 "      \"광고 없음 · \$q\" } } }\n\n" +
-                "snapshotFlow { store.getState(TierKey).value }\n" +
+                "snapshotFlow { store[TierKey].value }\n" +
                 "  .flatMapLatest { if (it == Premium) quality.map { … } else flowOf(…) }\n" +
                 "  .stateIn(scope, Eagerly, \"준비 전\")"
         )
@@ -262,10 +294,12 @@ private fun PersistenceCard() {
     var running by remember { mutableStateOf(false) }
     LabCard(title = "④ syncToDataStore — 같은 파일로 앱을 세 번 켠다") {
         Code(
-            "object ThemeKey : StateStoreKey<String>(\"system\"), PersistToDataStore\n" +
-                "object ProfileKey : StateStoreKey<Profile?>(null), PersistToDataStore\n" +
-                "object SavedCartKey : StateStoreKey<List<String>>(emptyList(),\n" +
-                "    autoClearKey = UserIdKey), PersistToDataStore\n\n" +
+            "object ThemeKey : StateStoreKey<String>(\"system\"),\n" +
+                "    PersistToDataStore<String> {\n" +
+                "  override val name = \"theme\"\n" +
+                "  override val serializer = String.serializer() }\n" +
+                "// ProfileKey: Profile.serializer().nullable\n" +
+                "// SavedCartKey: ListSerializer(String.serializer())\n\n" +
                 "scope.launch { store.syncToDataStore(file.absolutePath, scope) }"
         )
         RunButton(if (running) "실행 중… (약 5초)" else "실행", tag = "runPersistence", enabled = !running) {
@@ -276,19 +310,11 @@ private fun PersistenceCard() {
             }
         }
         result?.let { r ->
-            Mono("kotlin-reflect allSupertypes 첫 호출 ${"%.1f".format(java.util.Locale.ROOT, r.reflectMillis)}ms (앱을 새로 켠 뒤 처음 누르면 초기화 비용 포함)")
             r.steps.forEach { Mono("${it.label}\n  ${it.detail}") }
-            Note("파일 안 키 이름(class qualifiedName): ${r.keyNames.joinToString { it.substringAfterLast('.') }} — 전체 이름 ${r.keyNames.firstOrNull() ?: ""}")
-            Mono(r.fileAfterFirstRun.replace(Regex("com\\.example\\.[\\w.]+\\.(\\w+Key)"), "…$1"))
+            Note("파일 안 이름(PersistToDataStore.name): ${r.keyNames.joinToString()} — 값은 각자 JSON 문자열로 한 번 더 감싸 들어간다")
+            Mono(r.fileAfterFirstRun)
         }
-        Facts(
-            "로그아웃(프로필 null)은 파일에 안 쓰인다 — syncToDataStore 는 value != null 일 때만 쓴다. 자동 정리로 빠진 장바구니도 파일에 남는다(keys 순회에서 빠질 뿐 지우지 않는다). 2회차에 둘 다 되살아났다.",
-            "복원은 키가 저장소에 들어온 뒤(누가 getState 한 뒤)에야 한다 — 처음엔 기본값 'system' 이 보이고 5ms 뒤 'dark'. 아무도 읽지 않은 키는 복원되지 않는다.",
-            "복원된 장바구니는 getState 가 먼저 넣은 키라 자동 정리 감시가 없다 — 2회차에 사용자를 바꿔도 남았다.",
-            "3회차: 복원이 끝나기 전에 쓴 'light' 를 복원이 'dark' 로 덮었다. 켜자마자 쓰는 값은 잃을 수 있다.",
-            "저장 이름은 키 class 의 qualifiedName — 키 이름 · 패키지를 바꾸거나 R8 이 이름을 바꾸면 옛 값을 못 찾는다(소스 — 이 앱 release 는 축소가 꺼져 있다).",
-            "alpha02 는 값 타입을 kotlin-reflect(allSupertypes)로 찾는다 — 새로 켠 앱의 첫 호출 91.6ms, 그 뒤 첫 저장 44ms(리플렉션이 첫 저장에 섞이면 510ms)."
-        )
+        Facts(*PERSIST_FACTS)
     }
 }
 
@@ -303,14 +329,16 @@ private fun TestingCard() {
                 "  val policy = scope.launchTransform(\"\") { … }\n" +
                 "  backgroundScope.launch(testDispatcher) { scope.run() }\n" +
                 "  advance()  // 대기 중인 재구성 한 번\n" +
-                "  store.setState(TierKey, Premium)\n" +
+                "  store[TierKey] = Premium\n" +
                 "  advance()\n" +
                 "  assertEquals(\"광고 없음 · HD\", policy.value) }"
         )
         Note("AppStateLabTest 가 이 모양 그대로 돈다(JVM 단위 테스트 — 기기 불필요).")
         Facts(
-            "JVM 단위 테스트에서는 android.os.Trace 를 목으로 막아야 한다 — 안 막으면 transform · 자동 정리 감시 · transformTest 의 컴포지션이 'Method beginSection in android.os.Trace not mocked' 로 죽는다. " +
-                "예외는 라이브러리 scope 안에서 stderr 로만 나가 테스트에는 '안 지워짐 · 값이 그대로' 로만 보였다."
+            "JVM 단위 테스트에서는 android.os.Trace 를 목으로 막아야 한다 — 안 막으면 transform · listener · transformTest 의 컴포지션이 'Method beginSection in android.os.Trace not mocked' 로 죽는다. " +
+                "예외는 라이브러리 scope 안에서 stderr 로만 나가 테스트에는 '값이 그대로' 로만 보였다.",
+            "같은 JVM 에서 transformTest 가 먼저 돌면 그 뒤 transform · listener 가 전역 쓰기를 못 본다 — GlobalSnapshotManager 가 프로세스에 한 번, 처음 run() 한 " +
+                "dispatcher(여기선 테스트 dispatcher)로 시작해서다. 테스트 이름을 바꾸자 JUnit 순서가 바뀌어 세 테스트가 '값이 그대로' 로 실패했다. Default 로 먼저 시작해 두면 이번엔 같은 JVM 에서 스냅샷 알림을 손으로 미는 다른 테스트와 겹쳐 흔들렸다 → AppStateLabTest 는 자기 스레드로 시작하고 클래스가 끝나면 닫는다."
         )
     }
 }

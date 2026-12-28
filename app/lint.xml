@@ -9,16 +9,6 @@
         <ignore path="src/main/res/drawable-nodpi/gif_lottie_sample.gif" />
     </issue>
     <!--
-        GradleDependency(androidx.appstate 만): AppState 예제(#163)는 1.0.0-alpha02 에 일부러 묶어 두었다(사용자 결정 2026-11-27).
-        alpha03 은 transform 이 compose runtime-saveable 1.14.0-alpha01 · savedstate 1.6.0-alpha05 를 요구해 앱 전체 Compose runtime 을
-        1.14.0-alpha01 로 끌어올린다(해석 diff 실측, gradle/libs.versions.toml 주석). AppState 가 정식 Compose 를 따라오면 이 줄을 지우고 올린다.
-        2026-12-24 #200 으로 앱 Compose 가 이미 1.14.0-alpha02 라 끌어올림 이유는 사라졌다(alpha04 는 그대로 맞음 · alpha05 는 runtime-saveable
-        1.14.0-alpha03 요구) — 올릴지는 사용자 결정 대기(DEP-CURRENCY-60).
-    -->
-    <issue id="GradleDependency">
-        <ignore regexp="androidx\.appstate" />
-    </issue>
-    <!--
         GradleDependency(androidx.web 만): WebContent 예제(#170)는 1.0.0-alpha01 에 일부러 둔다(사용자 승인 2026-12-10).
         alpha02 는 WebFeature.WEB_CONTENT 판정을 WebView 의 'WEB_CONTENT_V2' 로 묻는데, 정식 WebView 158.0.8127.92 의 기능 목록에는
         V1 이름만 있어(APK 바이트코드 대조) 같은 기기에서 미지원이 된다. V2 를 광고하는 정식 WebView 가 나오면 이 줄을 지우고 올린다.

@@ -1076,9 +1076,9 @@ val examples2026 = listOf(
         exampleType = ConstValue.ProgressiveBlurExample
     ),
     ExampleObject(
-        lastUpdate = "26. 11. 27",
+        lastUpdate = "26. 12. 28",
         title = "AppState — StateStore · Transform (alpha)",
-        description = "UI 밖에서 도는 Compose runtime 상태 계층 — 키 · 자동 정리 · 분기 수집 · DataStore 함정",
+        description = "UI 밖 Compose 상태 계층 — 키 · 리셋 조건 · 분기 수집 · DataStore 함정",
         blogUrl = "",
         exampleType = ConstValue.AppStateExample
     ),
