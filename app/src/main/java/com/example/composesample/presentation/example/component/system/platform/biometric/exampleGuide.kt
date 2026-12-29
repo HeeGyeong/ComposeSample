@@ -38,7 +38,8 @@ package com.example.composesample.presentation.example.component.system.platform
  *     그 미만에서는 **첫 번째 폴백만 쓰이고 나머지는 조용히 버려진다**(`multipleFallbackOptionsValid`, 바이트코드 확인).
  *     API 33 에서 여러 개를 넣어도 크래시는 없다(실측)
  *   - `CustomOption` 아이콘: `ICON_TYPE_PASSWORD`/`QR_CODE`/`ACCOUNT`/`GENERIC`(기본값)
- *   - 빌더 옵션: `setSubtitle`, `setMinStrength(Class2|Class3())`, `setIsConfirmationRequired`
+ *   - 빌더 옵션: `setSubtitle`, `setMinStrength(Class2|Class3(crypto))`, `setIsConfirmationRequired`,
+ *     `setContent(BodyContent)`, `setLogoRes/Bitmap/Description`(권한 필요) — 아래 #203 절
  * - `AuthenticationResultLauncher.launch(request)` / `cancel()`
  *
  * ### 결과 sealed 분기 (`AuthenticationResult` — alpha07 · beta01 동일)
@@ -69,8 +70,46 @@ package com.example.composesample.presentation.example.component.system.platform
  * - alpha05 → alpha07 마이그레이션: `NegativeButton("취소")` 제거(폴백 생략 또는 `CustomOption`),
  *   `title =`/`authFallback =` 이름 인자 대신 위치 인자, `when(result)` 에 `CustomFallbackSelected` 분기 추가
  *
+ * ### 1.4.0 본문 · 권한이 필요한 두 가지 · Class3 + CryptoObject (#203, 2026-12-29 — 카드 6 · 7 · 8)
+ * - 출처: Android 블로그 'Introducing the Refreshed AndroidX Biometric Libraries'(2026-12-15, Irene Ang · Austin Delgado)
+ *   https://developer.android.com/blog/posts/androidx-biometric-libraries-jetpack-compose-android
+ *   글은 '목록 본문' 과 'KeyAgreement · PresentationSession 지원' 을 한 줄씩 소개할 뿐이라 아래는 1.4.0 바이트코드 + 에뮬 실측
+ * - 실측 환경: Pixel_8_API_36 에뮬(SDK 36.0) debug — 임시 PIN 1111 + 지문 등록 뒤 측정하고 끝나면 지움(잠금 해제 · 지문 0개 확인)
+ * - `setContent(BodyContent)` 세 가지
+ *   - `PlainText(description)` → PromptInfo.setDescription — 어느 API 에서나 설명 줄
+ *   - `VerticalList(description, items)` → setContentView. 라이브러리(AuthenticationHandlerBiometricPrompt · BiometricFragment 둘 다)가
+ *     `SDK_INT >= 35` 일 때만 contentView · 로고를 플랫폼에 넘긴다 — 그 아래는 목록과 그 설명까지 사라지고 제목 · 부제만 남는다
+ *   - 한도는 라이브러리 빌더가 아니라 플랫폼 `PromptVerticalListContentView.Builder` 가 본다(getMaxItemCount 20 ·
+ *     getMaxEachItemCharacterNumber 640). 항목 21개 → `launch()` 호출 안에서 바로 `IllegalArgumentException: The number of list items
+ *     exceeds 20`(스택이 launch 까지 이어져 try 로 잡힌다 — 잡지 않았던 첫 빌드는 앱 크래시). 641자 항목은 예외 없이 640자 + "..."
+ *     로 잘린다. 같은 요청이 API 34 이하에서는 그냥 지나가 기기에 따라 크래시가 갈린다
+ *   - `ContentViewWithMoreOptionsButton(description)` 과 `setLogoRes` · `setLogoBitmap`(+ `setLogoDescription`) 은
+ *     `SET_BIOMETRIC_DIALOG_ADVANCED` 가 필요하다 — 실행 중 PackageManager 로 읽은 보호 수준 signature|privileged, 일반 앱은 못 받는다.
+ *     없으면 `launch()` 에서 바로 `SecurityException: Must have SET_BIOMETRIC_DIALOG_ADVANCED permission`(원격 예외, 둘 다 실측).
+ *     권한이 있으면 추가 옵션 버튼은 `sendErrorAndDismiss(22)` → Error 22(바이트코드만, 실행 확인 못 함).
+ *     기본 프롬프트에도 앱 아이콘 · 이름은 권한 없이 보인다
+ * - Class3 + CryptoObject(`BiometricCryptoLab.kt`)
+ *   - 키: `setUserAuthenticationRequired(true)` + API 30+ `setUserAuthenticationParameters(0, AUTH_BIOMETRIC_STRONG)`(그 아래 timeout -1)
+ *     + `setInvalidatedByBiometricEnrollment(true)`. AES-256-GCM 암호화 · EC P-256 SHA256withECDSA 서명
+ *   - 생체 미등록: 키 생성(KeyGenerator.init)에서 `InvalidAlgorithmParameterException ← IllegalStateException: At least one biometric
+ *     must be enrolled to create keys requiring user authentication for every use`
+ *   - 준비(Cipher.init · initSign)는 인증 없이 되고 연산이 막힌다: `IllegalBlockSizeException ← KeyStoreException: Key user not
+ *     authenticated (internal Keystore code: -26)` · `SignatureException ← 같은 원인`
+ *   - 프롬프트 성공 뒤 `Success.crypto` 의 Cipher/Signature 로 연산: 암호문 28 B(평문 12 + 태그 16) · IV 12 B / 서명 71 B · 공개 키
+ *     검증 true. 그 뒤에도 프롬프트 없이 쓰면 다시 막힌다(매번 인증)
+ *   - 지문을 하나 더 등록하면 두 키 모두 준비 단계에서 `KeyPermanentlyInvalidatedException: Key permanently invalidated` →
+ *     '키 지우기' 뒤 다시 만들면 새 지문으로 성공
+ *   - `getOperationHandle()` 은 Cipher/Signature 로 만든 객체에서 0(실측). `CryptoObject(operationHandle: Long)`(API 35+)은 다른
+ *     경로로 만든 Keystore 연산 핸들을 넘길 때 쓴다. `CryptoObject(KeyAgreement)` 는 API 36.1(SDK_INT_FULL) 부터라 이 에뮬(36.0)에서는
+ *     문구로만 둔다
+ * - debug(HotSwan) 함정: 준비 · 연산을 일반 람다로 넘겼더니 checked 예외(InvalidAlgorithmParameterException)가
+ *   `UndeclaredThrowableException` 으로 한 겹 감싸여 보였다 → 연산 종류를 enum(CryptoOp)으로 고르고 try 를 직접 쓴다(제외 목록 불필요)
+ * - 같은 에뮬에서 기존 1~5 재확인: 기본 · DeviceCredential 폴백 · Class3 → authType 2, CustomOption → CustomFallbackSelected
+ *   "비밀번호로 로그인", 폴백 여러 개 → 36.0(QPR2 미만)이라 첫 번째만 표시, 취소 → Error 10
+ *
  * ### 실기기 검증 한계
  * - 보유 기기(SM-A725F)는 지문 미등록이라 생체 다이얼로그 시나리오는 전부 Error 11 로 끝난다.
- *   CustomOption 을 눌러 CustomFallbackSelected 가 오는 경로는 지문을 등록한 기기에서 수동 확인이 필요하다
+ *   CustomOption → CustomFallbackSelected 경로는 지문을 임시 등록한 에뮬(Pixel 4 API 30 · Pixel 8 API 36)에서 확인했다
+ * - API 34 이하에서 본문 목록 · 로고가 그냥 빠지는 것은 바이트코드로만 확인 — 이 Mac 의 34 이하 AVD 는 쓰지 않는다
  * - DeviceCredential 프롬프트는 보안 창이라 screencap/uiautomator 로 내용을 볼 수 없다
  */

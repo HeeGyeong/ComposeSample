@@ -92,6 +92,7 @@ HotSwan's "SKIPPED" notices for app stood at 115 after the 2026-12-07 audit work
 | Issue | Count | Reason |
 |-------|-------|--------|
 | `MissingPermission` | 4 sites | location/notification examples check the permission at runtime and return early; lint cannot follow the flow |
+| `MissingPermission` | 2 sites | `BiometricAuthExampleUI` card 7 (#203) builds the more-options body and the logo without `SET_BIOMETRIC_DIALOG_ADVANCED` on purpose: the permission is signature|privileged, and the `SecurityException` that `launch()` throws without it is what the card measures (caught by `launchGuarded`) |
 | `RestrictedApi` | 3 sites | `PictureInPictureParamsCompat.toPictureInPictureParams()` is `@RestrictTo`, and demonstrating that conversion is the point of the example |
 | `ViewModelConstructorInComposable` | 2 sites | `PreviewExampleUI` demonstrates preview-only ViewModel construction |
 | `DisallowLookaheadAnimationVisualDebug` | 1 site | see the section below — the debug tool is the subject of that screen |

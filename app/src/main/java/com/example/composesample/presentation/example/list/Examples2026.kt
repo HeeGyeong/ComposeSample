@@ -383,9 +383,9 @@ val examples2026 = listOf(
         exampleType = ConstValue.MultiTableInsertExample
     ),
     ExampleObject(
-        lastUpdate = "26. 04. 30",
+        lastUpdate = "26. 12. 29",
         title = "Biometric Auth in Compose",
-        description = "rememberAuthenticationLauncher로 생체 인증 가용성 진단과 폴백 처리",
+        description = "가용성 · 폴백 · 본문 목록 한도 · 권한 함정 · Class3 실제 암호화/서명",
         blogUrl = "",
         exampleType = ConstValue.BiometricAuthExample
     ),
