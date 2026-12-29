@@ -4,12 +4,19 @@ import com.example.composesample.presentation.example.component.architecture.dev
 import com.example.composesample.presentation.example.component.architecture.development.flow.CancelCase
 import com.example.composesample.presentation.example.component.architecture.development.flow.CatchCase
 import com.example.composesample.presentation.example.component.architecture.development.flow.CollectMode
+import com.example.composesample.presentation.example.component.architecture.development.flow.ErrorHandlerCase
 import com.example.composesample.presentation.example.component.architecture.development.flow.FAILING_VALUE
+import com.example.composesample.presentation.example.component.architecture.development.flow.RETRY_COUNT
 import com.example.composesample.presentation.example.component.architecture.development.flow.ShareCase
+import com.example.composesample.presentation.example.component.architecture.development.flow.ThrownKind
 import com.example.composesample.presentation.example.component.architecture.development.flow.runCancelCase
 import com.example.composesample.presentation.example.component.architecture.development.flow.runCatchCase
+import com.example.composesample.presentation.example.component.architecture.development.flow.runErrorCatchCase
 import com.example.composesample.presentation.example.component.architecture.development.flow.runShareCase
 import com.example.composesample.presentation.example.component.architecture.development.flow.runTwoCollectors
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -152,4 +159,88 @@ class FlowPitfallsLabTest {
         assertEquals(emptyList(), result.received)
         assertEquals("launch 가 취소로 끝남(부모에 실패 전파 없음)", result.outcome)
     }
+
+    // ==================== 5. catch 는 Error 까지 잡는다 ====================
+
+    /** 기대값 — 폴백(-1)으로 끝나면 escapedType null, 밖으로 나오면 그 타입 이름 */
+    private data class ErrorExpectation(val upstreamRuns: Int, val handlerCalls: Int, val escapedType: String?)
+
+    private fun expected(handler: ErrorHandlerCase, thrown: ThrownKind): ErrorExpectation {
+        val thrownType = when (thrown) {
+            ThrownKind.IO -> "IOException"
+            ThrownKind.ILLEGAL_STATE -> "IllegalStateException"
+            ThrownKind.ASSERTION -> "AssertionError"
+            ThrownKind.NOT_IMPLEMENTED -> "NotImplementedError"
+            ThrownKind.STACK_OVERFLOW -> "StackOverflowError"
+        }
+        val retried = (RETRY_COUNT + 1).toInt()
+        return when (handler) {
+            ErrorHandlerCase.CATCH_ALL, ErrorHandlerCase.RUN_CATCHING -> ErrorExpectation(1, 1, null)
+            ErrorHandlerCase.RETRY_DEFAULT -> ErrorExpectation(retried, 1, null)
+            ErrorHandlerCase.RETHROW_ERRORS -> ErrorExpectation(1, 1, if (thrown.isError) thrownType else null)
+            ErrorHandlerCase.ONLY_IO -> ErrorExpectation(1, 1, if (thrown == ThrownKind.IO) null else thrownType)
+            ErrorHandlerCase.RETRY_IO ->
+                if (thrown == ThrownKind.IO) ErrorExpectation(retried, 1, null) else ErrorExpectation(1, 1, thrownType)
+        }
+    }
+
+    @Test
+    fun `처리 방식 6가지 x 던진 것 5가지 — 상류 실행 · 핸들러 호출 · 받은 값 · 밖으로 나온 타입`() = runTest {
+        ErrorHandlerCase.entries.forEach { handler ->
+            ThrownKind.entries.forEach { thrown ->
+                val result = runErrorCatchCase(handler, thrown)
+                val want = expected(handler, thrown)
+                val name = "${handler.name} / ${thrown.name}"
+
+                assertEquals(want.upstreamRuns, result.upstreamRuns, name)
+                assertEquals(want.handlerCalls, result.handlerCalls, name)
+                assertEquals(if (want.escapedType == null) listOf(-1) else emptyList(), result.received, name)
+                assertEquals(want.escapedType, result.escaped?.substringBefore(':'), name)
+            }
+        }
+    }
+
+    @Test
+    fun `catch 로 폴백하면 AssertionError 도 -1 이 되어 밖으로 나오지 않는다`() = runTest {
+        val result = runErrorCatchCase(ErrorHandlerCase.CATCH_ALL, ThrownKind.ASSERTION)
+
+        assertEquals(listOf(-1), result.received)
+        assertNull(result.escaped)
+    }
+
+    @Test
+    fun `TODO() 는 NotImplementedError — Exception 이 아니라 Error 다`() = runTest {
+        val result = runErrorCatchCase(ErrorHandlerCase.RETHROW_ERRORS, ThrownKind.NOT_IMPLEMENTED)
+
+        assertEquals("NotImplementedError: An operation is not implemented: not written yet", result.escaped)
+    }
+
+    @Test
+    fun `retry 기본 조건은 Error 에도 상류를 다시 돌린다`() = runTest {
+        val result = runErrorCatchCase(ErrorHandlerCase.RETRY_DEFAULT, ThrownKind.STACK_OVERFLOW)
+
+        assertEquals(4, result.upstreamRuns)
+        assertEquals(listOf(-1), result.received)
+    }
+
+    @Test
+    fun `Error 만 다시 던지는 catch 는 IllegalStateException 을 여전히 삼킨다`() = runTest {
+        val result = runErrorCatchCase(ErrorHandlerCase.RETHROW_ERRORS, ThrownKind.ILLEGAL_STATE)
+
+        assertEquals(listOf(-1), result.received)
+        assertNull(result.escaped)
+    }
+
+    @Test
+    fun `진짜 재귀로 난 StackOverflowError 도 catch 가 삼킨다`() = runTest {
+        var handlerCalls = 0
+        val received = flow<Int> { emit(recurseForever(0)) }
+            .catch { cause -> handlerCalls++; if (cause is StackOverflowError) emit(-1) else throw cause }
+            .toList()
+
+        assertEquals(1, handlerCalls)
+        assertEquals(listOf(-1), received)
+    }
+
+    private fun recurseForever(depth: Int): Int = recurseForever(depth + 1) + 1
 }

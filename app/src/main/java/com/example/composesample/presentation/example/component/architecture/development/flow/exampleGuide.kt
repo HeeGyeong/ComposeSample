@@ -88,4 +88,25 @@ package com.example.composesample.presentation.example.component.architecture.de
  *   화면은 실패 값을 1 로 바꾸고, x = 1000 칩으로 원문 그대로의 결과도 보여 준다
  * - conflate 예제의 '고친 코드'는 conflate 를 지우면서 delay(500) 도 delay(100) 으로 함께 바꿨다(설명 없음)
  * - 맺음말은 '다섯 가지 질문'이라 하고 네 가지만 적었다
+ *
+ * ### catch 는 Error 까지 잡는다 — 5번 카드 (#205, 2026-12-29)
+ * - 출처: Chetan Gupta, "My Kotlin Flow Refused to Crash, and That's the Bug" (Android Weekly #758)
+ *   https://chetan-garg36.medium.com/my-kotlin-flow-refused-to-crash-and-thats-the-bug-a6e8ace86845
+ *   (본문은 Medium 403 이라 읽지 못함 — AW 요약 'catch 가 AssertionError 같은 치명 Error 를 숨김' 만 쓰고, 나머지는 아래 바이트코드 + 실측)
+ * - catch 소스: https://github.com/Kotlin/kotlinx.coroutines/blob/master/kotlinx-coroutines-core/common/src/flow/operators/Errors.kt
+ * - retry 공식 문서: https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/retry.html
+ * - coroutines 1.11.0 바이트코드(FlowKt__ErrorsKt): catchImpl 의 예외 표가 `java/lang/Throwable` · retry$default 는 횟수 Long.MAX_VALUE,
+ *   조건 람다(retry$1)는 `true` 를 돌려준다 → 인자 없는 retry() 는 Error 에도 끝없이 다시 돈다
+ * - 실측(처리 6 × 던진 것 5 = 30칸, JVM 단위 테스트와 Pixel_8_API_36 에뮬 debug 가 모두 같음):
+ *   - catch { emit(-1) } · retry(3) + catch · runCatching { first() }.getOrDefault(-1) → 다섯 가지 모두 -1, 밖으로 나온 것 없음
+ *     (retry(3) 은 상류 4번 — Error 에도 다시 돈다). AssertionError · TODO()(NotImplementedError) · StackOverflowError 가 '네트워크 실패' 처럼 보인다
+ *   - catch { if (it !is Exception) throw it; emit(-1) } → Error 셋은 밖으로, IOException · IllegalStateException 은 -1
+ *     (버그성 Exception 은 여전히 삼킴)
+ *   - catch { if (it !is IOException) throw it; emit(-1) } · retry(3) { it is IOException } → IOException 만 -1(retry 는 상류 4번),
+ *     나머지 넷은 핸들러 1번 뒤 그대로 밖으로(retry 는 상류 1번)
+ * - StackOverflowError 는 직접 던진다 — 처리를 가르는 것은 타입이라, 디버그 인터프리터의 스택 깊이에 결과가 흔들리지 않게 했다.
+ *   진짜 재귀로 낸 것도 catch 가 같이 삼키는 것은 단위 테스트로 확인
+ * - debug(HotSwan) 확인: #203 에서 일반 람다 밖으로 나간 checked 예외가 UndeclaredThrowableException 으로 감싸인 적이 있어
+ *   flow 빌더 람다의 IOException 을 에뮬에서 봤다 — 감싸이지 않고 IOException 그대로('IOException 만 폴백' 이 -1)
+ * - runCatching 은 CancellationException 까지 잡는다 — suspend 호출을 감쌀 때는 4번 카드의 취소 규칙을 같이 본다
  */

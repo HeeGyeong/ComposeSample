@@ -992,9 +992,9 @@ val examples2026 = listOf(
         exampleType = ConstValue.MoleculePresenterExample
     ),
     ExampleObject(
-        lastUpdate = "26. 11. 03",
+        lastUpdate = "26. 12. 29",
         title = "Flow 함정 (다중 수집 · catch)",
-        description = "콜드 Flow 다중 수집의 중복 실행과 shareIn 공유, catch 가 잡는 범위",
+        description = "콜드 Flow 다중 수집 · shareIn 설정 · catch 범위와 Error 까지 삼키는 폴백",
         blogUrl = "",
         exampleType = ConstValue.FlowPitfallsExample
     ),

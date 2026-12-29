@@ -16,11 +16,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.retry
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -357,4 +359,117 @@ internal suspend fun runCancelCase(case: CancelCase): CancelResult = coroutineSc
         }
     }
     CancelResult(case, handlerCalls, handlerSaw, received.toList(), outcome)
+}
+
+// ==================== 5. catch 는 Error 까지 잡는다 ====================
+
+/** 상류가 던지는 것 — 앞의 둘은 Exception, 뒤의 셋은 Error(버그 · 치명) */
+internal enum class ThrownKind(val label: String, val code: String, val isError: Boolean) {
+    IO("IOException", "throw IOException(\"connection reset\")", false),
+    ILLEGAL_STATE("IllegalStateException", "error(\"state broken\")", false),
+    ASSERTION("AssertionError", "throw AssertionError(\"invariant broken\")", true),
+    NOT_IMPLEMENTED("TODO()", "TODO(\"not written yet\")", true),
+    STACK_OVERFLOW("StackOverflowError", "throw StackOverflowError(\"simulated\")", true)
+}
+
+/** 재시도 횟수 — retry(3) 은 처음 1번 + 다시 3번 = 상류 4번 */
+internal const val RETRY_COUNT = 3L
+
+internal enum class ErrorHandlerCase(val label: String, val code: String) {
+    CATCH_ALL(
+        "catch 로 폴백",
+        "upstream\n" +
+            "    .catch { emit(-1) }"
+    ),
+    RETHROW_ERRORS(
+        "Error 는 다시 던짐",
+        "upstream\n" +
+            "    .catch { if (it !is Exception) throw it; emit(-1) }"
+    ),
+    ONLY_IO(
+        "IOException 만 폴백",
+        "upstream\n" +
+            "    .catch { if (it !is IOException) throw it; emit(-1) }"
+    ),
+    RETRY_DEFAULT(
+        "retry(3) 기본 조건",
+        "upstream\n" +
+            "    .retry(3)\n" +
+            "    .catch { emit(-1) }"
+    ),
+    RETRY_IO(
+        "retry 도 IOException 만",
+        "upstream\n" +
+            "    .retry(3) { it is IOException }\n" +
+            "    .catch { if (it !is IOException) throw it; emit(-1) }"
+    ),
+    RUN_CATCHING(
+        "runCatching 으로 폴백",
+        "runCatching { upstream.first() }.getOrDefault(-1)"
+    )
+}
+
+internal data class ErrorCatchResult(
+    val handler: ErrorHandlerCase,
+    val thrown: ThrownKind,
+    val upstreamRuns: Int,
+    val handlerCalls: Int,
+    val received: List<Int>,
+    // 측정 함수 밖까지 빠져나온 것("타입: 메시지"). 폴백으로 끝났으면 null.
+    val escaped: String?
+)
+
+private fun throwKind(kind: ThrownKind): Nothing = when (kind) {
+    ThrownKind.IO -> throw IOException("connection reset")
+    ThrownKind.ILLEGAL_STATE -> error("state broken")
+    ThrownKind.ASSERTION -> throw AssertionError("invariant broken")
+    // 남은 할 일이 아니라 실험 대상 — 아직 안 쓴 코드에 둔 TODO() 가 던지는 NotImplementedError 는 Exception 이 아닌 Error 다
+    ThrownKind.NOT_IMPLEMENTED -> TODO("not written yet")
+    // 진짜 재귀로 만들지 않고 직접 던진다 — 결과를 가르는 것은 타입(VirtualMachineError)이고, 디버그 인터프리터의 스택 깊이와 무관하게 결정적이다
+    ThrownKind.STACK_OVERFLOW -> throw StackOverflowError("simulated")
+}
+
+internal suspend fun runErrorCatchCase(handler: ErrorHandlerCase, thrown: ThrownKind): ErrorCatchResult {
+    var upstreamRuns = 0
+    var handlerCalls = 0
+    val received = mutableListOf<Int>()
+    val upstream: Flow<Int> = flow {
+        upstreamRuns++
+        throwKind(thrown)
+    }
+    val escaped = try {
+        when (handler) {
+            ErrorHandlerCase.CATCH_ALL -> upstream
+                .catch { handlerCalls++; emit(-1) }
+                .collect { received += it }
+            ErrorHandlerCase.RETHROW_ERRORS -> upstream
+                .catch { handlerCalls++; if (it !is Exception) throw it; emit(-1) }
+                .collect { received += it }
+            ErrorHandlerCase.ONLY_IO -> upstream
+                .catch { handlerCalls++; if (it !is IOException) throw it; emit(-1) }
+                .collect { received += it }
+            ErrorHandlerCase.RETRY_DEFAULT -> upstream
+                .retry(RETRY_COUNT)
+                .catch { handlerCalls++; emit(-1) }
+                .collect { received += it }
+            ErrorHandlerCase.RETRY_IO -> upstream
+                .retry(RETRY_COUNT) { it is IOException }
+                .catch { handlerCalls++; if (it !is IOException) throw it; emit(-1) }
+                .collect { received += it }
+            ErrorHandlerCase.RUN_CATCHING -> {
+                val value = runCatching { upstream.first() }
+                    .onFailure { handlerCalls++ }
+                    .getOrDefault(-1)
+                received += value
+            }
+        }
+        null
+    } catch (e: CancellationException) {
+        // 화면을 떠나 측정 코루틴이 취소된 것은 결과가 아니다
+        throw e
+    } catch (e: Throwable) {
+        // 측정 경계 — Error 가 폴백을 지나 밖으로 나오는지 보는 것이 이 카드의 목적이라 Throwable 을 받아 기록한다
+        "${e::class.simpleName}: ${e.message}"
+    }
+    return ErrorCatchResult(handler, thrown, upstreamRuns, handlerCalls, received.toList(), escaped)
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +46,7 @@ import kotlinx.coroutines.launch
  * - 같은 콜드 Flow 를 두 곳에서 수집하면 업스트림이 두 번 돈다 → shareIn 으로 공유하고,
  *   replay · 재구독 설정이 늦게 온 구독자에게 무엇을 주는지까지 센다.
  * - catch 는 자기보다 위(상류)의 예외만 잡는다 → 연산자 순서 · collect 람다 · 취소/시간 초과와의 관계를 대조한다.
+ * - catch 는 Throwable 을 받아 Error 까지 삼킨다 → 폴백 catch · retry · runCatching 이 버그를 숨기는 것을 타입별로 센다(5번 카드, #205).
  * - 측정 함수는 같은 폴더의 FlowPitfallsLab.kt(JVM 단위 테스트 FlowPitfallsLabTest 와 공유).
  * - 참고 자료(URL/핵심 개념)는 같은 폴더의 exampleGuide.kt 의 "Flow 함정" 섹션 참고.
  */
@@ -70,6 +72,7 @@ fun FlowPitfallsExampleUI(onBackEvent: () -> Unit) {
             item { ShareSettingsCard() }
             item { CatchPositionCard() }
             item { CatchCancellationCard() }
+            item { CatchErrorCard() }
             item { ChecklistCard() }
         }
     }
@@ -90,6 +93,7 @@ private fun OverviewCard() {
         TableRow("catch 의 범위", "3 · 4번 카드 — 연산자 순서, 취소 · 시간 초과")
         TableRow("conflate 값 누락", "기존 'Flow Operators' 예제의 3번 카드(conflate)")
         TableRow("stateIn 이 안 시작", "기존 'Init Case Test Example' — stateIn(WhileSubscribed) 는 구독자가 붙어야 업스트림을 돌린다")
+        TableRow("폴백이 Error 를 삼킴", "5번 카드 — 다른 글(exampleGuide.kt)의 함정: catch · retry · runCatching 이 버그성 Error 까지 받는다")
         Spacer(modifier = Modifier.height(6.dp))
         CaptionText(
             "결과는 시간 대신 **횟수와 받은 값**으로 센다. 같은 측정 함수를 JVM 단위 테스트(가상 시간)에서도 돌려 판정을 고정했다."
@@ -335,7 +339,83 @@ private fun CatchCancellationCard() {
     }
 }
 
-// ==================== 5. 정리 ====================
+// ==================== 5. catch 는 Error 까지 잡는다 ====================
+
+@Composable
+private fun CatchErrorCard() {
+    val scope = rememberCoroutineScope()
+    var thrown by remember { mutableStateOf(ThrownKind.ASSERTION) }
+    var results by remember { mutableStateOf<List<ErrorCatchResult>>(emptyList()) }
+    var running by remember { mutableStateOf(false) }
+
+    SectionCard(title = "5. catch 는 Error 까지 잡는다 — 폴백이 버그를 숨길 때") {
+        BodyText(
+            "catch 연산자는 내부에서 **Throwable** 을 받는다(coroutines 1.11.0 바이트코드). 그래서 네트워크 폴백으로 단 " +
+                "catch { emit(-1) } 는 IOException 뿐 아니라 **AssertionError · TODO() · StackOverflowError 같은 Error** 도 삼키고, " +
+                "앱은 크래시 대신 -1 을 그리며 계속 돈다. 상류가 던질 것을 고르고 여섯 가지 처리 방식을 돌려 " +
+                "상류 실행 횟수 · 핸들러 호출 · 받은 값 · 밖으로 나온 것을 센다."
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        // 칩 5개는 한 줄에 다 안 들어가 가로 스크롤이면 뒤의 두 개가 화면 밖에 숨는다 → 줄바꿈 배치
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ThrownKind.entries.forEach { kind ->
+                FilterChip(
+                    selected = thrown == kind,
+                    onClick = { thrown = kind },
+                    label = { Text(text = kind.label, fontSize = 12.sp) }
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        CodeBlock("val upstream = flow<Int> { runs++; ${thrown.code} }")
+        ErrorHandlerCase.entries.forEach { case ->
+            Text(text = case.label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F))
+            CodeBlock(case.code)
+            Spacer(modifier = Modifier.height(6.dp))
+        }
+
+        DemoButton(text = if (running) "실행 중…" else "${thrown.label} 로 6가지 실행", color = Color(0xFFC62828)) {
+            if (!running) {
+                running = true
+                scope.launch {
+                    results = ErrorHandlerCase.entries.map { runErrorCatchCase(it, thrown) }
+                    running = false
+                }
+            }
+        }
+
+        if (results.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "${results.first().thrown.label} 결과",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF212121)
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            results.forEach { result ->
+                Text(text = result.handler.label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F))
+                ResultRow("상류 · 핸들러", "${result.upstreamRuns}번 · ${result.handlerCalls}번")
+                ResultRow("받은 값", if (result.received.isEmpty()) "없음" else result.received.joinToString())
+                ResultRow("밖으로", result.escaped ?: "없음(폴백으로 끝남)")
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            BodyText(
+                "Error 를 고르면 **catch 로 폴백 · retry(3) · runCatching 세 줄이 모두 -1 로 끝난다** — 버그가 화면에는 '네트워크 실패' 처럼 보인다. " +
+                    "retry 는 기본 조건이 { true } 라 Error 에도 상류를 ${RETRY_COUNT + 1}번 돌린다(재시도 횟수의 기본값은 Long.MAX_VALUE — retry() 만 쓰면 끝없이 돈다). " +
+                    "처리할 실패만 골라 받고(IOException) 나머지는 다시 던지면, Error 는 밖으로 나가 수집한 코루틴의 크래시로 드러난다."
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            CaptionText(
+                "'Error 는 다시 던짐'(it !is Exception) 은 Error 만 내보내고 IllegalStateException 같은 버그성 예외는 여전히 삼킨다 — 기대하는 실패 타입만 받는 쪽이 더 좁다. " +
+                    "runCatching 은 CancellationException 까지 잡으므로 suspend 호출을 감쌀 때는 4번 카드의 취소 규칙도 함께 본다. " +
+                    "StackOverflowError 는 진짜 재귀 대신 직접 던진다 — 처리를 가르는 것은 타입이고, 디버그 인터프리터의 스택 깊이에 결과가 흔들리지 않게 했다(진짜 재귀는 단위 테스트에서 같은 결과)."
+            )
+        }
+    }
+}
+
+// ==================== 6. 정리 ====================
 
 @Composable
 private fun ChecklistCard() {
@@ -355,6 +435,10 @@ private fun ChecklistCard() {
         PitfallRow(
             "이 catch 는 어디까지 덮는가?",
             "자기보다 위만. 실패할 수 있는 일은 catch 위에 두고, 수집 코루틴의 취소는 catch 가 알아서 다시 던진다."
+        )
+        PitfallRow(
+            "이 폴백은 무엇을 실패로 보는가?",
+            "catch · retry · runCatching 은 Error 까지 받는다. 처리할 타입(IOException 등)만 골라 받고 나머지는 다시 던져 크래시로 드러낸다."
         )
     }
 }
