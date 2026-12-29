@@ -2,6 +2,7 @@ package com.example.composesample.presentation.example.component.architecture.li
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.clearText
@@ -39,6 +41,8 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,12 +50,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.composesample.presentation.MainHeader
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
@@ -108,6 +114,7 @@ fun AutoCloseableExampleUI(
                     viewModel::disconnectNetwork
                 )
             }
+            item { ClearRulesCard() }
         }
     }
 }
@@ -223,7 +230,7 @@ private fun ManualCloseControlCard(
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "각 서비스를 수동으로 close()하거나, ViewModel의 onCleared()를 시뮬레이션할 수 있습니다",
+                text = "각 서비스를 수동으로 close()하거나, clear() 가 하는 일(등록 순서대로 close)을 흉내 낼 수 있습니다. 진짜 clear() 는 맨 아래 카드에서 잰다",
                 fontSize = 12.sp,
                 color = Color.Gray
             )
@@ -298,7 +305,7 @@ private fun ManualCloseControlCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    "🔴 ViewModel.onCleared() 시뮬레이션 (모든 서비스 종료)",
+                    "🔴 clear() 흉내 — 세 서비스 close() (onCleared 는 빈 훅)",
                     color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
@@ -866,5 +873,112 @@ private fun NetworkServiceCard(
                 }
             }
         }
+    }
+}
+
+// ==================== 실제 clear() 로 재는 닫힘 규칙 (#207) ====================
+
+@Composable
+private fun ClearRulesCard() {
+    val scope = rememberCoroutineScope()
+    var runs by remember { mutableStateOf<List<ClearRun>>(emptyList()) }
+    var running by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFE8EAF6)),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "🧪 실제 clear() 로 재기 — 키 자원 · 닫힘 순서 · scope 주입",
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF283593)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "시나리오마다 새 ViewModelStore 에 ViewModel 을 만들고 store.clear() 를 부른다 — ViewModel.clear() 는 internal 이라 " +
+                    "앱이 부를 수 있는 진짜 경로가 이것이다. 무엇이 어떤 순서로 닫혔는지 적는다.",
+                fontSize = 12.sp,
+                color = Color(0xFF555555),
+                lineHeight = 17.sp
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            ClearScenario.entries.forEach { scenario ->
+                Text(text = scenario.label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF37474F))
+                LabCodeBlock(scenario.code)
+                Spacer(modifier = Modifier.height(6.dp))
+            }
+            Button(
+                onClick = {
+                    if (!running) {
+                        running = true
+                        scope.launch {
+                            val sync = ClearScenario.entries
+                                .filter { it != ClearScenario.SHARED_SCOPE }
+                                .map { runClearScenario(it) }
+                            runs = sync + runSharedScope()
+                            running = false
+                        }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3949AB)),
+                shape = RoundedCornerShape(8.dp)
+            ) {
+                Text(if (running) "실행 중…" else "7가지 실행", color = Color.White, fontSize = 13.sp)
+            }
+
+            if (runs.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+                runs.forEach { run ->
+                    Text(text = run.scenario.label, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF283593))
+                    run.lines.forEach { line ->
+                        Text(
+                            text = line,
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = if (line.startsWith("close(") || line.contains("취소")) Color(0xFFC62828) else Color(0xFF424242),
+                            lineHeight = 15.sp
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                Text(
+                    text = "clear() 는 키 자원을 넣은 순서대로 → 생성자 · 키 없는 자원을 넣은 순서대로 닫은 뒤 onCleared() 를 부른다(역순이 아니다). " +
+                        "기본 viewModelScope 는 처음 읽은 순간 키 자원 자리에 들어가고, 생성자로 주입한 scope 는 맨 먼저 취소된다 — " +
+                        "어느 쪽이든 onCleared() 에서는 이미 취소돼 있어 거기서 launch 하면 돌지 않는다.",
+                    fontSize = 12.sp,
+                    color = Color(0xFF424242),
+                    lineHeight = 17.sp
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "같은 키로 다시 넣으면 이전 자원이 그 자리에서 닫히고, clear 가 시작된 뒤 넣은 자원은 바로 닫힌다. " +
+                        "다만 clear 는 키 맵을 비우지 않아 getCloseable 이 닫힌 자원을 그대로 돌려준다 — 확장 속성이 clear 뒤에 불리면 새로 만들지 않고 닫힌 것을 쓴다. " +
+                        "잠금 없는 확장 속성은 두 스레드가 처음 읽을 때 둘 다 만들어 한쪽이 쥔 것이 닫힌다(viewModelScope 는 전역 잠금으로 감쌈). " +
+                        "주입한 scope 는 clear 때 함께 취소되므로 applicationScope 같은 공유 scope 를 넘기면 다른 ViewModel 의 작업까지 끝난다.",
+                    fontSize = 11.sp,
+                    color = Color(0xFF757575),
+                    lineHeight = 16.sp
+                )
+            }
+        }
+    }
+}
+
+/** 코드는 접히면 읽기 어려워 가로 스크롤로 원문 모양을 유지한다 */
+@Composable
+private fun LabCodeBlock(text: String) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .background(Color(0xFF263238), RoundedCornerShape(6.dp))
+            .horizontalScroll(rememberScrollState())
+            .padding(10.dp)
+    ) {
+        Text(text = text, fontSize = 10.sp, fontFamily = FontFamily.Monospace, color = Color(0xFFECEFF1), lineHeight = 15.sp)
     }
 }

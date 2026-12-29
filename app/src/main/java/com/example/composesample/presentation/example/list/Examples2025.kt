@@ -159,9 +159,9 @@ val examples2025 = listOf(
         exampleType = ConstValue.CardCornersExample
     ),
     ExampleObject(
-        lastUpdate = "25. 10. 16",
+        lastUpdate = "26. 12. 29",
         title = "AutoCloseable ViewModel Pattern",
-        description = "ViewModel에서 AutoCloseable을 활용한 자동 리소스 정리 패턴",
+        description = "AutoCloseable 자원 정리 — 키 자원 · clear() 닫힘 순서 · scope 주입",
         exampleType = ConstValue.AutoCloseableExample
     ),
     ExampleObject(
