@@ -282,6 +282,8 @@ dependencies {
     implementation(libs.navigation3Ui)
     // Nav3 엔트리 범위 ViewModel(rememberViewModelStoreNavEntryDecorator) — #117 실물 카드(ViewModel 스코프 · SavedStateHandle · 탭별 백스택)
     implementation(libs.lifecycleViewmodelNavigation3)
+    // savedstate — SavedState 저장 층 예제(#208)가 SavedStateContainer · asContainer() 를 직접 쓴다(전이로 이미 1.6.0-rc01)
+    implementation(libs.androidxSavedstate)
 
     // A2UI(alpha) — 에이전트가 보낸 UI 트리 JSON 을 Material 3 Compose 로 렌더링(#120 A2uiRendering 예제)
     implementation(libs.a2uiModel)

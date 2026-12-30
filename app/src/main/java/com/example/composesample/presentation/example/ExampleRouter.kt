@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.key
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -35,7 +36,9 @@ import com.example.composesample.util.ConstValue.BottomNavigationExample
  * UTIL-01 리팩터: 146분기 when 모놀리식을 [exampleUiRegistry] (ExampleUiRegistry.kt) 로 분리.
  * 이 함수는 이동 타입(UI / ACTIVITY / EMPTY) 분기와 레지스트리 조회만 담당한다.
  * - UI: 레지스트리에서 onBackEvent 디스패처를 찾아 실행, 없으면 Dummy 폴백(기존 동작 보존).
- *   예제마다 자기 ViewModelStoreOwner 안에서 그린다 — 닫으면 그 예제의 ViewModel 이 onCleared 된다
+ *   예제마다 자기 ViewModelStoreOwner 안에서 그린다 — 닫으면 그 예제의 ViewModel 이 onCleared 된다.
+ *   owner 는 예제 키의 SaveableStateProvider 안에서 만든다 — 예제마다 자식 SavedStateRegistryOwner 가 생겨
+ *   예제 ViewModel 의 SavedStateHandle 이 프로세스 종료를 넘는다(#208)
  * - ACTIVITY: BottomNavigation 등 Activity 시작 후 상태 초기화
  * - EMPTY: 표시할 화면 없음
  */
@@ -44,6 +47,7 @@ fun ExampleCaseUI(
     exampleType: MutableState<String>,
     exampleMoveType: MutableState<ExampleMoveType>,
     viewModelStores: ViewModelStoreProvider,
+    savedStates: SaveableStateHolder,
     onBackEvent: () -> Unit
 ) {
     val context = LocalContext.current
@@ -77,9 +81,12 @@ fun ExampleCaseUI(
                         // 예제 하나가 ViewModelStoreOwner 하나 — 예제 안의 koinViewModel() · viewModel() 은 평소처럼 부르고
                         // 저장소 출처만 예제 범위로 바뀐다. 비우는 일은 호스트(BlogExampleScreen)가 예제를 닫을 때 한다
                         key(exampleType.value) {
-                            val exampleOwner = rememberViewModelStoreOwner(exampleType.value, viewModelStores)
-                            CompositionLocalProvider(LocalViewModelStoreOwner provides exampleOwner) {
-                                exampleContent(onBackEvent)
+                            // 저장 상태 칸을 먼저 연다 — 안에서 만든 owner 가 LocalSavedStateRegistryOwner(예제 전용)를 받는다
+                            savedStates.SaveableStateProvider(exampleType.value) {
+                                val exampleOwner = rememberViewModelStoreOwner(exampleType.value, viewModelStores)
+                                CompositionLocalProvider(LocalViewModelStoreOwner provides exampleOwner) {
+                                    exampleContent(onBackEvent)
+                                }
                             }
                         }
                     } else {

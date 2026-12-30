@@ -222,6 +222,7 @@ import com.example.composesample.presentation.example.component.architecture.nav
 import com.example.composesample.presentation.example.component.architecture.modularization.ModularizationExampleUI
 import com.example.composesample.presentation.example.component.architecture.lifecycle.AutoCloseableExampleUI
 import com.example.composesample.presentation.example.component.architecture.lifecycle.ComposeLifecycleOwnerExampleUI
+import com.example.composesample.presentation.example.component.architecture.lifecycle.savedstate.SavedStateLayerExampleUI
 import com.example.composesample.presentation.example.component.architecture.pattern.compositionLocal.StaticDynamicCompositionLocalExampleUI
 import com.example.composesample.presentation.example.component.architecture.pattern.compositionLocal.tree.CompositionLocalTreeExampleUI
 import com.example.composesample.presentation.example.component.architecture.pattern.remember.RememberPatternsExampleUI
@@ -245,6 +246,7 @@ import com.example.composesample.util.ConstValue.AnimationExample
 import com.example.composesample.util.ConstValue.ApiDisconnectExample
 import com.example.composesample.util.ConstValue.AutoCloseableExample
 import com.example.composesample.util.ConstValue.ComposeLifecycleOwnerExample
+import com.example.composesample.util.ConstValue.SavedStateLayerExample
 import com.example.composesample.util.ConstValue.AutofillExample
 import com.example.composesample.util.ConstValue.DeterministicImageTestExample
 import com.example.composesample.util.ConstValue.AutoSizingTextExample
@@ -724,4 +726,5 @@ val exampleUiRegistry: Map<String, @Composable (onBackEvent: () -> Unit) -> Unit
     AppStateExample to { onBackEvent -> AppStateExampleUI(onBackEvent) },
     ProfilingManagerExample to { onBackEvent -> ProfilingManagerExampleUI(onBackEvent) },
     SystemBarAppearanceExample to { onBackEvent -> SystemBarAppearanceExampleUI(onBackEvent) },
+    SavedStateLayerExample to { onBackEvent -> SavedStateLayerExampleUI(onBackEvent) },
 )

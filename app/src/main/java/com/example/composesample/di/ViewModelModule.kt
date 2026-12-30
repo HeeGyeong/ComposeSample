@@ -1,6 +1,7 @@
 package com.example.composesample.di
 
 import com.example.composesample.presentation.example.BlogExampleViewModel
+import com.example.composesample.presentation.example.component.architecture.lifecycle.savedstate.SavedStateLayerViewModel
 import com.example.composesample.presentation.example.component.ui.dynamic.A2uiDemoViewModel
 import com.example.coordinator.CoordinatorViewModel
 import com.example.composesample.presentation.example.component.architecture.development.concurrency.CoroutineBridgesViewModel
@@ -115,6 +116,8 @@ val viewModelModule: Module = module {
     viewModel { WebContentViewModel() }
     viewModel { CoroutineBridgesViewModel() }
     viewModel { MoleculePresenterViewModel() }
+    // SavedStateHandle 은 koinViewModel 이 넘긴 CreationExtras 로 만든다(예제 owner 의 레지스트리에 실린다 — #208)
+    viewModel { SavedStateLayerViewModel(get()) }
     viewModel { CoordinatorViewModel(get(), get()) }
     viewModel {
         AutoCloseableExampleViewModel(

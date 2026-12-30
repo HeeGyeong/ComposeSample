@@ -44,6 +44,7 @@ import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ComposeUiFlags
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -170,12 +171,20 @@ fun BlogExampleScreen(
     // - owner 가 컴포지션을 떠나도 저장소는 비워지지 않는다 → 예제가 닫힐 때 clearKey 로 직접 비운다.
     //   재생성 중(isChangingConfigurations)에는 비우지 않는다 — 곧 같은 예제가 다시 컴포즈된다
     val exampleViewModelStores = rememberViewModelStoreProvider()
+    // 열린 예제마다 저장 상태 칸도 따로 준다(#208) — SaveableStateProvider(key) 가 키마다 자식 SavedStateRegistryOwner 를 주므로
+    // 예제 owner 가 그 레지스트리에 자기 SavedStateHandlesProvider 를 단다(Nav3 엔트리와 같은 방식).
+    // 전에는 예제 owner 가 액티비티 레지스트리를 같이 썼다 — 거기엔 액티비티의 provider 가 이미 있어 예제 owner 는 자기 것을 달지 않고,
+    // 액티비티 provider 는 액티비티 저장소의 핸들만 저장한다 → 예제 ViewModel 의 SavedStateHandle 이 프로세스 종료 뒤 빈 값으로 돌아왔다
+    // (SavedState 저장 층 예제 2번 카드, Pixel_8_API_36 실측)
+    val exampleSavedStates = rememberSaveableStateHolder()
     val hostActivity = LocalActivity.current
     val openExampleKey = if (exampleOpen) exampleType.value else ""
     DisposableEffect(openExampleKey) {
         onDispose {
             if (openExampleKey.isNotEmpty() && hostActivity?.isChangingConfigurations != true) {
                 exampleViewModelStores.clearKey(openExampleKey)
+                // 닫은 예제의 rememberSaveable · SavedStateHandle 저장분도 버린다 — 다시 열면 처음 상태(전과 같은 동작)
+                exampleSavedStates.removeState(openExampleKey)
             }
         }
     }
@@ -196,6 +205,7 @@ fun BlogExampleScreen(
             exampleType = exampleType,
             exampleMoveType = exampleMoveType,
             viewModelStores = exampleViewModelStores,
+            savedStates = exampleSavedStates,
         ) {
             exampleType.value = ""
         }

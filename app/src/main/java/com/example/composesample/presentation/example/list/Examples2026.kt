@@ -1130,5 +1130,12 @@ val examples2026 = listOf(
         description = "androidx.text 1.0.0 — 열 수 · 글자 방향 · 가로짜기 · 루비 · 권점을 재다",
         blogUrl = "",
         exampleType = ConstValue.VerticalTextExample
+    ),
+    ExampleObject(
+        lastUpdate = "26. 12. 30",
+        title = "SavedState 저장 층",
+        description = "기본값 생략 · enum 순번 · saved { } 의 프로세스 종료 복원 · 컨테이너",
+        blogUrl = "",
+        exampleType = ConstValue.SavedStateLayerExample
     )
 )
