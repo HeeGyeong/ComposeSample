@@ -752,6 +752,32 @@ exclude("com.example.composesample.presentation.example.component.architecture.d
 The coroutines library's own reflective lookup (`getMethod("copyForStackTraceRecovery")` during stack trace
 recovery) was not affected - library classes are not rewritten, only the app's.
 
+### An example that reads NPE frames and Kotlin null-check messages — five platform-type classes are excluded
+
+Found while writing the Java platform types example (#209). Each scenario catches a `NullPointerException` and shows the
+first stack frame in the example's package ("where it failed") and the message Kotlin's null check put there (method
+and lambda names included). In the debug APK the rewrite copies each scenario method to `name$hotswanCompiled` and
+renames the lambda to `tagLine_hotswanCompiled$lambda$0` (dexdump); the two Java classes of the example are not
+rewritten. Pixel 8 API 36 emulator, HotSwan 2.4.3:
+
+| Build | "Where it failed", scenarios ①-⑤ | Messages |
+|---|---|---|
+| debug, HotSwan as configured | "(outside this package)" for all five | not recorded |
+| release (debug-key signed, no R8) | `ProfileRepository.declaredNickname`, `ProfileRenderer.headerLength`, … | `method ProfileRenderer.tagLine$lambda$0, parameter it`, … |
+| debug, five classes excluded (current setup) | same as release | same as release, character for character |
+
+The classes that run the scenarios are excluded; the screen file still hot-reloads:
+
+```groovy
+exclude("com.example.composesample.presentation.example.component.architecture.development.language.platformtype.PlatformTypeLabKt")
+exclude("com.example.composesample.presentation.example.component.architecture.development.language.platformtype.ProfileRepository")
+exclude("com.example.composesample.presentation.example.component.architecture.development.language.platformtype.ProfileRenderer")
+exclude("com.example.composesample.presentation.example.component.architecture.development.language.platformtype.KotlinNicknameListener")
+exclude("com.example.composesample.presentation.example.component.architecture.development.language.platformtype.ProfileCard")
+```
+
+This is the same loss of "where" as the debug crash stacks below, seen from inside the app.
+
 ### A `private var` in an `object` or at the top level reads back its initial value under the dispatch rewrite
 
 Found while writing the clipboard / text processing example (#146). `ProcessTextLog` (an `object`) numbered its records

@@ -164,6 +164,14 @@ hotSwanCompiler {
     //   을 받았다(Pixel 8 API 36 에뮬 — createNote · listNotes). 이름에 '$' 가 있어 작은따옴표 문자열.
     exclude('com.example.composesample.presentation.example.component.system.ai.appfunctions.$NoteFactory')
     exclude('com.example.composesample.presentation.example.component.system.ai.appfunctions.$BaseSampleNoteAppFunctionService_AppFunctionInventory')
+    // Java 플랫폼 타입(#209): 예제가 재는 것이 NPE 의 스택 맨 위 프레임과 Kotlin 검사 메시지(메서드 · 람다 이름)다.
+    //   재작성되면 메서드가 '이름$hotswanCompiled' 로 복제되고 람다가 tagLine_hotswanCompiled$lambda$0 으로 바뀌어,
+    //   debug 화면의 '터진 곳' 이 ①~⑤ 모두 '(이 패키지 밖)' 으로 나왔다(Pixel 8 API 36 에뮬 — release 는 함수 이름). Java 두 클래스는 재작성되지 않는다.
+    exclude("com.example.composesample.presentation.example.component.architecture.development.language.platformtype.PlatformTypeLabKt")
+    exclude("com.example.composesample.presentation.example.component.architecture.development.language.platformtype.ProfileRepository")
+    exclude("com.example.composesample.presentation.example.component.architecture.development.language.platformtype.ProfileRenderer")
+    exclude("com.example.composesample.presentation.example.component.architecture.development.language.platformtype.KotlinNicknameListener")
+    exclude("com.example.composesample.presentation.example.component.architecture.development.language.platformtype.ProfileCard")
 }
 
 // Power-Assert(PowerAssertExample) — 단언 실패 메시지에 식의 중간값을 펼쳐 넣는 컴파일러 플러그인.

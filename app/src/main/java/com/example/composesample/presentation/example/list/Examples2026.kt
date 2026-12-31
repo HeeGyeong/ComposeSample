@@ -1137,5 +1137,12 @@ val examples2026 = listOf(
         description = "기본값 생략 · enum 순번 · saved { } 의 프로세스 종료 복원 · 컨테이너",
         blogUrl = "",
         exampleType = ConstValue.SavedStateLayerExample
+    ),
+    ExampleObject(
+        lastUpdate = "26. 12. 31",
+        title = "Java 플랫폼 타입 (String!)",
+        description = "Java 의 null 이 터지는 곳 · 주석의 컴파일 오류 · R8 이 지우는 메시지",
+        blogUrl = "",
+        exampleType = ConstValue.PlatformTypeExample
     )
 )
