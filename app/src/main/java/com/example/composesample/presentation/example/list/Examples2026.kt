@@ -1144,5 +1144,12 @@ val examples2026 = listOf(
         description = "Java 의 null 이 터지는 곳 · 주석의 컴파일 오류 · R8 이 지우는 메시지",
         blogUrl = "",
         exampleType = ConstValue.PlatformTypeExample
+    ),
+    ExampleObject(
+        lastUpdate = "26. 12. 31",
+        title = "Room 3.0",
+        description = "드라이버별 FTS5 · trigram 한국어 검색 · 새 트랜잭션 API · @Upsert 충돌",
+        blogUrl = "",
+        exampleType = ConstValue.Room3Example
     )
 )

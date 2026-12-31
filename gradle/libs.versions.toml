@@ -177,6 +177,11 @@ material = "1.13.1"
 material3 = "1.6.0-alpha03"
 material3WindowSizeClass = "1.6.0-alpha03"
 room = "2.8.5"
+# Room 3.0(#210, 2026-12-31 사용자 승인) — 새 패키지 androidx.room3 라 2.8.5 와 나란히 둔다. aar minCompileSdk 34 · minAGP 8.1.1 · minSdk 23.
+# androidx.sqlite 를 2.6.2 → 2.7.1 로 끌어올린다(Room 2.8.5 · WorkManager 도 같이 씀 — 참조 멤버 전부 링크 · 기존 Room 예제 기기 확인).
+# sqlite-bundled 는 room3 3.0.3 이 가리키는 sqlite 와 같은 2.7.1 로 맞춘다.
+room3 = "3.0.3"
+sqliteBundled = "2.7.1"
 # Retrofit 3.0.0 — okhttp 4.12.0 · (converter-gson) gson 2.13.1 을 요구하지만 둘 다 logging-interceptor(okhttp 5.4.0)·Ktor(gson 2.14.0) 쪽 요구보다 낮아 해석은 그대로다.
 retrofit = "3.0.0"
 # ktor-serialization-gson 3.5.2 가 2.14.0 을 요구해 해석 결과에 맞춘다(retrofit converter-gson 3.0.0 의 요구 2.13.1 보다 높다).
@@ -448,6 +453,10 @@ material3WindowSizeClass = { module = "androidx.compose.material3:material3-wind
 roomRuntime = { module = "androidx.room:room-runtime", version.ref = "room" }
 roomKtx = { module = "androidx.room:room-ktx", version.ref = "room" }
 roomCompiler = { module = "androidx.room:room-compiler", version.ref = "room" }
+# Room 3.0(#210) — 컴파일러는 KSP 전용. 번들 드라이버는 SQLite 네이티브 라이브러리를 APK 에 넣는다.
+room3Runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3" }
+room3Compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3" }
+sqliteBundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqliteBundled" }
 # Room DAO 가 PagingSource 를 반환하려면 필요한 Paging3 통합 아티팩트.
 # room-runtime 에 포함되지 않은 별도 모듈이라, 없으면 KSP 가
 # "Cannot find required type element androidx.room.paging.LimitOffsetPagingSource" 로 실패한다.

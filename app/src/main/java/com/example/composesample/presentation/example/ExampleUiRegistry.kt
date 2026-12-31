@@ -52,6 +52,7 @@ import com.example.composesample.presentation.example.component.data.repository.
 import com.example.composesample.presentation.example.component.data.room.MultiTableInsertExampleUI
 import com.example.composesample.presentation.example.component.data.room.RoomFtsSearchExampleUI
 import com.example.composesample.presentation.example.component.data.room.RoomIndexExampleUI
+import com.example.composesample.presentation.example.component.data.room3.Room3ExampleUI
 import com.example.composesample.presentation.example.component.data.sse.SSEExampleUI
 import com.example.composesample.presentation.example.component.interaction.clickevent.ClickEventExampleUI
 import com.example.composesample.presentation.example.component.interaction.drag.DragAndDropExampleUI
@@ -331,6 +332,7 @@ import com.example.composesample.util.ConstValue.ImeNestedScrollExample
 import com.example.composesample.util.ConstValue.NestedScrollingExample
 import com.example.composesample.util.ConstValue.NewShadowApiExample
 import com.example.composesample.util.ConstValue.MultiTableInsertExample
+import com.example.composesample.util.ConstValue.Room3Example
 import com.example.composesample.util.ConstValue.RoomFtsSearchExample
 import com.example.composesample.util.ConstValue.RoomIndexExample
 import com.example.composesample.util.ConstValue.PagingExample
@@ -730,4 +732,5 @@ val exampleUiRegistry: Map<String, @Composable (onBackEvent: () -> Unit) -> Unit
     SystemBarAppearanceExample to { onBackEvent -> SystemBarAppearanceExampleUI(onBackEvent) },
     SavedStateLayerExample to { onBackEvent -> SavedStateLayerExampleUI(onBackEvent) },
     PlatformTypeExample to { onBackEvent -> PlatformTypeExampleUI(onBackEvent) },
+    Room3Example to { onBackEvent -> Room3ExampleUI(onBackEvent) },
 )

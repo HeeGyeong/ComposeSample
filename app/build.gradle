@@ -249,6 +249,10 @@ dependencies {
     implementation(libs.bundles.paging)
     // Room DAO 가 PagingSource 를 반환하기 위한 Room-Paging3 통합 (RemoteMediator 예제)
     implementation(libs.roomPaging)
+    // Room 3.0(#210) — androidx.room3 는 2.x 와 패키지가 달라 한 모듈에 같이 둔다. KSP 처리기도 room-compiler 와 나란히 돈다
+    implementation(libs.room3Runtime)
+    implementation(libs.sqliteBundled)
+    ksp(libs.room3Compiler)
 
     // Glance Widget
     implementation(libs.bundles.glance)
