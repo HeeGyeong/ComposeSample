@@ -75,6 +75,7 @@ import com.example.composesample.presentation.example.component.system.security.
 import com.example.composesample.presentation.example.component.system.security.HardwareKeystoreExampleUI
 import com.example.composesample.presentation.example.component.system.security.IpcExportedComponentExampleUI
 import com.example.composesample.presentation.example.component.system.security.ScreenshotDetectionExampleUI
+import com.example.composesample.presentation.example.component.system.security.tls.ClientHelloExampleUI
 import com.example.composesample.presentation.example.component.system.platform.haptic.HapticFeedbackExampleUI
 import com.example.composesample.presentation.example.component.system.platform.process.MultiProcessExampleUI
 import com.example.composesample.presentation.example.component.system.platform.predictiveback.PredictiveBackExampleUI
@@ -240,6 +241,7 @@ import com.example.composesample.presentation.example.component.architecture.sta
 import com.example.composesample.util.ConstValue.AgslShaderTuningExample
 import com.example.composesample.util.ConstValue.AnimatedContentExample
 import com.example.composesample.util.ConstValue.AppSecurityExample
+import com.example.composesample.util.ConstValue.ClientHelloExample
 import com.example.composesample.util.ConstValue.RequestSigningExample
 import com.example.composesample.util.ConstValue.HardwareKeystoreExample
 import com.example.composesample.util.ConstValue.IpcExportedComponentExample
@@ -733,4 +735,5 @@ val exampleUiRegistry: Map<String, @Composable (onBackEvent: () -> Unit) -> Unit
     SavedStateLayerExample to { onBackEvent -> SavedStateLayerExampleUI(onBackEvent) },
     PlatformTypeExample to { onBackEvent -> PlatformTypeExampleUI(onBackEvent) },
     Room3Example to { onBackEvent -> Room3ExampleUI(onBackEvent) },
+    ClientHelloExample to { onBackEvent -> ClientHelloExampleUI(onBackEvent) },
 )

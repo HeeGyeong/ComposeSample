@@ -1151,5 +1151,12 @@ val examples2026 = listOf(
         description = "드라이버별 FTS5 · trigram 한국어 검색 · 새 트랜잭션 API · @Upsert 충돌",
         blogUrl = "",
         exampleType = ConstValue.Room3Example
+    ),
+    ExampleObject(
+        lastUpdate = "26. 12. 31",
+        title = "TLS ClientHello",
+        description = "앱이 제안하는 키 교환 방식 · 양자 내성 여부 · 조각난 첫 메시지",
+        blogUrl = "",
+        exampleType = ConstValue.ClientHelloExample
     )
 )
